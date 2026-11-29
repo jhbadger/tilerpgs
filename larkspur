@@ -81,29 +81,20 @@ Keys
 The tiles are drawn by the code below (MAID_SHAPE, PERSON_SHAPES, ART and
 draw_terrain).  --selftest builds every map, room, level and tune of a few
 households without opening a window.
+
+The engine it shares with the other tilerpgs is in tilerpg/, beside
+this script (copy the two together); what's here is the game's own.
 """
 
-import array
-import atexit
 import datetime
-import glob
 import json
 import math
 import os
-import plistlib
-import queue
 import random
 import re
-import shutil
-import struct
-import subprocess
 import sys
-import tempfile
-import threading
 import time
-import wave
 import zlib
-import base64
 from collections import namedtuple, deque
 try:
     import tkinter as tk
@@ -111,24 +102,22 @@ try:
 except ImportError:                 # a Python with only Kivy: see main()
     tk = tkfont = None
 
-ANDROID = hasattr(sys, "getandroidapilevel") or "ANDROID_ROOT" in os.environ
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import tilerpg                                  # noqa: E402
+from tilerpg.core import (                        # noqa: E402
+    ANDROID, HOME_DIR, DIRS, blank, load_saved, pack_bits, unpack_bits, cap,
+    wrap)
+from tilerpg.art import (                         # noqa: E402
+    art_pixels, shade, grid_of, speckle, rect, disc)
+from tilerpg.sound import Sound                   # noqa: E402
+from tilerpg.ui import (                          # noqa: E402
+    Gamepad, MONO, TEXT_SIZES, S, F, MOVE_KEYS)
+from tilerpg.build import icon_mix, main          # noqa: E402
+import tilerpg.game                               # noqa: E402
+
+tilerpg.use(globals())     # the engine reads the game's settings from here
 
 
-def home_dir():
-    """Where the save and the music cache go: your home folder, or, if
-    that can't be written to (as may be so in the Android app built with
-    --build-android), the app's own private folder."""
-    home = os.path.expanduser("~")
-    if home != "~" and os.access(home, os.W_OK):
-        return home
-    for d in (os.environ.get("ANDROID_PRIVATE"), os.getcwd(),
-              tempfile.gettempdir()):
-        if d and os.access(d, os.W_OK):
-            return d
-    return home
-
-
-HOME_DIR = home_dir()
 SAVE_FILE = os.path.join(HOME_DIR, ".larkspur.json")
 
 # ── Time ─────────────────────────────────────────────────────────────────────
@@ -171,8 +160,6 @@ DUNGEON_FLOOR = {"dfloor", "cobweb", "puddle", "hay", "stairs_up",
                  "stairs_down"}
 INDOORS = {"marble", "runner", "parquet", "rug", "lamp"}
 SPRITES = set()                 # filled in when the art is drawn
-DIRS = ((0, -1), (0, 1), (-1, 0), (1, 0))
-MAX_ZOOM = 6
 
 # ── Dice ─────────────────────────────────────────────────────────────────────
 
@@ -809,117 +796,6 @@ MONSTERS = {
                     "It loses interest in you."),
 }
 
-# ── Drawing ──────────────────────────────────────────────────────────────────
-
-
-def art_pixels(palette, rows):
-    if len(rows) != 16 or any(len(r) != 16 for r in rows):
-        raise ValueError("tile art must be 16 x 16")
-    return [[None if ch == "." else palette[ch] for ch in r] for r in rows]
-
-
-def shade(c, f):
-    r, g, b = (int(c[i:i + 2], 16) for i in (1, 3, 5))
-    return "#%02x%02x%02x" % tuple(max(0, min(255, int(v * f)))
-                                    for v in (r, g, b))
-
-
-def mix(a, b, t):
-    ra, ga, ba = (int(a[i:i + 2], 16) for i in (1, 3, 5))
-    rb, gb, bb = (int(b[i:i + 2], 16) for i in (1, 3, 5))
-    return "#%02x%02x%02x" % (round(ra + (rb - ra) * t),
-                              round(ga + (gb - ga) * t),
-                              round(ba + (bb - ba) * t))
-
-
-def grid_of(c):
-    return [[c] * 16 for _ in range(16)]
-
-
-def speckle(g, rng, colors, p):
-    for y in range(16):
-        for x in range(16):
-            if rng.random() < p:
-                g[y][x] = rng.choice(colors)
-
-
-def rect(g, x0, y0, x1, y1, c):
-    for y in range(max(0, y0), min(16, y1 + 1)):
-        for x in range(max(0, x0), min(16, x1 + 1)):
-            g[y][x] = c
-
-
-def disc(g, cx, cy, r, c, rng=None, jitter=0.0):
-    for y in range(16):
-        for x in range(16):
-            d = math.hypot(x - cx, y - cy)
-            if d <= r + (rng.uniform(-jitter, jitter) if rng else 0):
-                g[y][x] = c
-
-
-def stone_blocks(rng, base, mortar, bw=6, bh=4):
-    g = grid_of(mortar)
-    for row in range(16 // bh):
-        off = (row % 2) * (bw // 2)
-        for x in range(-bw, 16, bw):
-            c = shade(base, rng.uniform(0.88, 1.1))
-            rect(g, x + off, row * bh, x + off + bw - 2, row * bh + bh - 2, c)
-    return g
-
-
-def planks(rng, base, seam, vertical=False, width=4):
-    g = grid_of(base)
-    for y in range(16):
-        for x in range(16):
-            a, b = (x, y) if vertical else (y, x)
-            if a % width == width - 1:
-                g[y][x] = seam
-            elif rng.random() < 0.08:
-                g[y][x] = shade(base, 0.9)
-    for i in range(4):          # butt joints
-        a = rng.randrange(16)
-        b = i * width + rng.randrange(width - 1)
-        if vertical:
-            g[a][min(15, b)] = seam
-        else:
-            g[min(15, b)][a] = seam
-    return g
-
-
-def roof(rng, base):
-    g = grid_of(base)
-    dark = shade(base, 0.72)
-    for y in range(16):
-        if y % 4 == 3:
-            for x in range(16):
-                g[y][x] = dark
-        else:
-            for x in range((y // 4) * 2 % 4, 16, 4):
-                g[y][x] = shade(base, 0.85)
-    speckle(g, rng, [shade(base, 1.12)], 0.06)
-    return g
-
-
-def speckle_within(g, rng, inside, colours, p):
-    for y in range(16):
-        for x in range(16):
-            if g[y][x] == inside and rng.random() < p:
-                g[y][x] = rng.choice(colours)
-
-
-def bookshelf(rng):
-    g = grid_of("#4a3020")
-    for shelf in (1, 6, 11):
-        x = 1
-        while x < 15:
-            w = rng.choice((1, 1, 2))
-            c = rng.choice(("#7a1e1e", "#1e3a6a", "#2e5a2e", "#6a5a1e",
-                            "#3a2a4a", "#8a6a3a", "#1a1a1a"))
-            top = shelf + rng.choice((0, 0, 1))
-            rect(g, x, top, min(14, x + w - 1), shelf + 3, c)
-            x += w
-        rect(g, 0, shelf + 4, 15, shelf + 4, "#2e1c10")
-    return g
 
 # ── Larkspur's people ────────────────────────────────────────────────────────
 #
@@ -2051,95 +1927,6 @@ def all_tiles():
         tiles[name + "@1"] = px[1:] + [[None] * 16]     # a bob: up a pixel
     return tiles
 
-
-# Drawing every tile and turning it into RGBA, pixel by pixel in Python, is
-# most of the time a slow tablet takes to start, so the RGBA is kept in a
-# file between runs, named by a checksum of this script: editing the art
-# makes it again.
-
-TILE_CACHE_FORMAT = 1
-
-
-def tile_rgba():
-    """name -> (RGBA bytes, darkened RGBA bytes or None for a sprite), and
-    name -> average colour of each terrain tile; from the cache if it's
-    there.  Like all_tiles(), it fills in SPRITES."""
-    path = None
-    try:
-        with open(os.path.abspath(globals()["__file__"]), "rb") as fh:
-            sig = zlib.crc32(fh.read())
-        path = os.path.join(MUSIC_CACHE, "tiles-%d-%08x.bin" % (
-            TILE_CACHE_FORMAT, sig))
-        with open(path, "rb") as fh:
-            rgba, avg = unpack_tiles(fh.read())
-    except (KeyError, OSError, ValueError, TypeError, IndexError,
-            zlib.error):
-        rgba, avg = make_tile_rgba(all_tiles())
-        if path:
-            save_tiles(path, rgba, avg)
-        return rgba, avg
-    for name, (_, dark) in rgba.items():
-        if dark is None:
-            SPRITES.add(name.split("@")[0])
-    return rgba, avg
-
-
-def make_tile_rgba(tiles):
-    rgba, avg = {}, {}
-    clear = b"\0\0\0\0"
-    for name, px in tiles.items():
-        sprite = name.split("@")[0] in SPRITES
-        flat, dark = bytearray(), bytearray()
-        for row in px:
-            for c in row:
-                if not c:
-                    flat += clear
-                    dark += clear
-                    continue
-                flat += bytes.fromhex(c[1:]) + b"\xff"
-                if not sprite:
-                    dark += bytes.fromhex(shade(c, 0.36)[1:]) + b"\xff"
-        rgba[name] = (bytes(flat), None if sprite else bytes(dark))
-        if not sprite:
-            avg[name] = "#%02x%02x%02x" % tuple(
-                sum(flat[i::4]) // 256 for i in range(3))
-    return rgba, avg
-
-
-def save_tiles(path, rgba, avg):
-    head = json.dumps([[n, d is not None, avg.get(n)]
-                       for n, (_, d) in rgba.items()]).encode()
-    body = b"".join(f + (d or b"") for f, d in rgba.values())
-    try:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        for old in os.listdir(os.path.dirname(path)):
-            if old.startswith("tiles-") and old.endswith(".bin"):
-                os.remove(os.path.join(os.path.dirname(path), old))
-        tmp = path + ".tmp"
-        with open(tmp, "wb") as fh:
-            fh.write(zlib.compress(len(head).to_bytes(4, "big") + head +
-                                   body, 1))
-        os.replace(tmp, path)
-    except OSError:
-        pass
-
-
-def unpack_tiles(data):
-    data = zlib.decompress(data)
-    n = int.from_bytes(data[:4], "big")
-    pos, rgba, avg = 4 + n, {}, {}
-    for name, has_dark, colour in json.loads(data[4:pos]):
-        size = 1024 * (2 if has_dark else 1)
-        chunk = data[pos:pos + size]
-        if len(chunk) != size:
-            raise ValueError("short tile cache")
-        pos += size
-        rgba[name] = (chunk[:1024], chunk[1024:] if has_dark else None)
-        if colour:
-            avg[name] = colour
-    if pos != len(data):
-        raise ValueError("long tile cache")
-    return rgba, avg
 
 # ── The Hall and its grounds ─────────────────────────────────────────────────
 #
@@ -3279,10 +3066,6 @@ def role_talk(world, role):
     return talk, greet
 
 
-def blank(w, h, tile):
-    return [[tile] * w for _ in range(h)]
-
-
 def make_dungeon(world, lid, level, flags):
     """One level below or beyond: rooms and passages, its troublemakers and
     its things, the same each time it is made (but for what's been done)."""
@@ -3500,9 +3283,7 @@ CLUES = {
 
 # ── Sound ────────────────────────────────────────────────────────────────────
 
-RATE = 22050
 MUSIC_CACHE = os.path.join(HOME_DIR, ".cache", "larkspur")
-MUSIC_VOLUME = 0.6              # relative to the sound effects
 
 # ── Music ────────────────────────────────────────────────────────────────────
 #
@@ -3564,510 +3345,14 @@ MUSIC = {
     },
 }
 TUNE_OF = {"city": "city", "inside": "inside", "dungeon": "dungeon"}
-NOTE_STEPS = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 
-
-def note_number(name):
-    """MIDI note number of a name such as 'C#4' or 'Bb3'."""
-    n = NOTE_STEPS[name[0]] + 12 * (int(name[-1]) + 1)
-    return n + name[1:-1].count("#") - name[1:-1].count("b")
-
-
-def freq_of(midi):
-    return 440.0 * 2 ** ((midi - 69) / 12)
-
-
-def chord_note(chord, token):
-    """Pitch of pattern token R/T/F<octave> over a chord such as 'F#m'."""
-    minor = chord.endswith("m")
-    root = note_number((chord[:-1] if minor else chord) + token[1])
-    return root + {"R": 0, "T": 3 if minor else 4, "F": 7}[token[0]]
-
-
-def synth_note(buf, start, n, freq, wave, duty, gain):
-    att = int(0.004 * RATE)
-    rel = max(1, min(int(0.025 * RATE), n // 3))
-    step = freq / RATE
-    for k in range(min(n, len(buf) - start)):
-        ph = (k * step) % 1.0
-        if wave == "square":
-            v = 1.0 if ph < duty else -1.0
-        else:
-            v = 4 * ph - 1 if ph < 0.5 else 3 - 4 * ph
-        env = gain * (1 - 0.3 * k / n)
-        if k < att:
-            env *= k / att
-        elif k > n - rel:
-            env *= (n - k) / rel
-        buf[start + k] += v * env
-
-
-def synth_drum(buf, start, kind, rng):
-    if kind == "k":                                  # falling sine thump
-        n = int(0.12 * RATE)
-        for k in range(min(n, len(buf) - start)):
-            t = k / RATE
-            buf[start + k] += 0.35 * (1 - k / n) ** 2 * math.sin(
-                2 * math.pi * (110 * t - 160 * t * t))
-        return
-    n, gain, a = ((int(0.11 * RATE), 0.12, 0.75) if kind == "s"
-                  else (int(0.03 * RATE), 0.06, 0.95))
-    y = x_prev = 0.0
-    for k in range(min(n, len(buf) - start)):
-        x = rng.uniform(-1, 1)
-        y = a * (y + x - x_prev)                     # high-passed noise
-        x_prev = x
-        buf[start + k] += y * gain * (1 - k / n) ** 2
-
-
-def render_tune(tune):
-    step = int(RATE * 60 / tune["tempo"])
-    chords = tune["chords"].split()
-    bar = tune["bar"]
-    nsteps = len(chords) * bar
-    buf = [0.0] * (nsteps * step)
-
-    def play(tokens, wave, duty, gain, pitch):
-        i = 0
-        while i < len(tokens):
-            j = i + 1
-            while j < len(tokens) and tokens[j] == "-":
-                j += 1
-            if tokens[i] not in ".-":
-                synth_note(buf, i * step, (j - i) * step,
-                           freq_of(pitch(i, tokens[i])), wave, duty, gain)
-            i = j
-
-    melody = tune["melody"].replace("|", " ").split()
-    if len(melody) != nsteps:
-        raise ValueError("melody has %d steps, not %d" % (len(melody), nsteps))
-    wave, duty, gain = tune["lead"]
-    play(melody, wave, duty, gain, lambda i, t: note_number(t))
-    for wave, duty, gain, pattern in tune["voices"]:
-        play(pattern.split() * len(chords), wave, duty, gain,
-             lambda i, t: chord_note(chords[i // bar], t))
-    rng = random.Random(1)
-    for i, t in enumerate(tune["drums"].split() * len(chords)):
-        if t != ".":
-            synth_drum(buf, i * step, t, rng)
-    return [v * MUSIC_VOLUME for v in buf]
-
-
-# Players.  Each starts a WAV file and returns a handle that, like a
-# subprocess, has poll() (None while it plays) and terminate().  On the
-# desktop that is a command-line player; Android has none, so there the game
-# uses Android's MediaPlayer through pyjnius, or failing that SDL's mixer.
-
-class CommandPlayer:
-    def __init__(self, cmd):
-        self.cmd = cmd
-
-    def start(self, path):
-        return subprocess.Popen(self.cmd + [path], stdout=subprocess.DEVNULL,
-                                stderr=subprocess.DEVNULL)
-
-    @classmethod
-    def find(cls):
-        for cmd in (["afplay"], ["paplay"], ["aplay", "-q"]):
-            if shutil.which(cmd[0]):
-                return cls(cmd)
-
-
-class MediaPlayer:
-    """Android's android.media.MediaPlayer, reached through pyjnius (pip
-    install pyjnius in Pydroid)."""
-
-    class Handle:
-        def __init__(self, mp):
-            self.mp = mp
-
-        def poll(self):
-            if self.mp is None:
-                return 0
-            try:
-                if self.mp.isPlaying():
-                    return None
-            except Exception:
-                pass
-            self.terminate()
-            return 0
-
-        def terminate(self):
-            if self.mp is not None:
-                try:
-                    self.mp.stop()
-                except Exception:
-                    pass
-                self.mp.release()
-                self.mp = None
-
-    def __init__(self, cls):
-        self.cls = cls
-
-    def start(self, path):
-        mp = self.cls()
-        try:
-            mp.setDataSource(path)
-            mp.prepare()
-            mp.start()
-        except Exception as e:
-            mp.release()
-            raise OSError(str(e))
-        return self.Handle(mp)
-
-    @classmethod
-    def find(cls):
-        try:
-            import importlib
-            jnius = importlib.import_module("jnius")
-            return cls(jnius.autoclass("android.media.MediaPlayer"))
-        except Exception:
-            return None
-
-
-class MixerPlayer:
-    """SDL's mixer, through pygame.  Pydroid chooses how to run a script
-    from the modules it imports, so the module's name is put together at
-    run time: a Tk game must not be started as an SDL one."""
-
-    class Handle:
-        def __init__(self, channel, snd):
-            self.channel, self.snd = channel, snd
-
-        def poll(self):
-            ch = self.channel
-            if ch and ch.get_busy() and ch.get_sound() is self.snd:
-                return None
-            return 0
-
-        def terminate(self):
-            if self.poll() is None:
-                self.channel.stop()
-
-    def __init__(self, mixer):
-        self.mixer = mixer
-        self.sounds = {}
-
-    def start(self, path):
-        snd = self.sounds.get(path)
-        if snd is None:
-            try:
-                snd = self.sounds[path] = self.mixer.Sound(path)
-            except Exception as e:
-                raise OSError(str(e))
-        return self.Handle(snd.play(), snd)
-
-    @classmethod
-    def find(cls):
-        try:
-            import importlib
-            os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
-            mixer = importlib.import_module("py" + "game.mixer")
-            mixer.init(RATE, -16, 1, 512)
-            mixer.set_num_channels(8)
-            return cls(mixer)
-        except Exception:
-            return None
-
-
-def find_player():
-    player = CommandPlayer.find()
-    if not player and ANDROID:
-        player = MediaPlayer.find()
-    return player or MixerPlayer.find()
-
-
-class Sound:
-    def __init__(self):
-        self.muted = False
-        self.music_off = False
-        self.tune = None            # the tune that should be playing
-        self.music_proc = None
-        self.music_playing = None
-        self.music_deadline = 0     # when the playing loop should be over
-        self.player = find_player()
-        self.files = {}
-        self.tunes = {}
-        self.lengths = {}           # tune file: seconds
-        self.procs = []             # effects still playing
-        if self.player:
-            atexit.register(self.stop_music)
-            self.dir = tempfile.mkdtemp(prefix="larkspur-")
-            atexit.register(shutil.rmtree, self.dir, True)
-
-    def begin(self):
-        """Make the effects and the music, on a thread of their own.  The
-        game calls this once its window is up: Python runs one thread at a
-        time, so making them while the game loads only slows the loading
-        (much, on a slow tablet), and until they're made nothing plays."""
-        if self.player and not getattr(self, "begun", False):
-            self.begun = True
-            threading.Thread(target=self.synthesize, daemon=True).start()
-
-    @staticmethod
-    def tone(buf, t0, freq, dur, wave_type="sine", gain=0.25, attack=0.005):
-        start = int(t0 * RATE)
-        n = int(dur * RATE)
-        need = start + n
-        if len(buf) < need:
-            buf.extend([0.0] * (need - len(buf)))
-        for k in range(n):
-            t = k / RATE
-            if t < attack:
-                env = 0.0001 * (gain / 0.0001) ** (t / attack)
-            else:
-                env = gain * (0.0001 / gain) ** ((t - attack) / (dur - attack))
-            ph = (freq * t) % 1.0
-            if wave_type == "sine":
-                v = math.sin(2 * math.pi * ph)
-            elif wave_type == "square":
-                v = 1.0 if ph < 0.5 else -1.0
-            else:  # triangle
-                v = 4 * ph - 1 if ph < 0.5 else 3 - 4 * ph
-            buf[start + k] += v * env
-
-    @staticmethod
-    def noise(buf, t0, dur, freq=800, gain=0.3):
-        """High-passed white-noise burst with an exponential decay."""
-        start = int(t0 * RATE)
-        n = int(dur * RATE)
-        need = start + n
-        if len(buf) < need:
-            buf.extend([0.0] * (need - len(buf)))
-        rc = 1 / (2 * math.pi * freq)
-        a = rc / (rc + 1 / RATE)
-        y = x_prev = 0.0
-        for k in range(n):
-            x = random.uniform(-1, 1)
-            y = a * (y + x - x_prev)
-            x_prev = x
-            env = gain * (0.0001 / gain) ** (k / n)
-            buf[start + k] += y * env
-
-    def write(self, name, buf, path=None):
-        path = path or os.path.join(self.dir, name + ".wav")
-        pcm = array.array("h", (int(max(-1.0, min(1.0, v)) * 32000)
-                                for v in buf + [0.0] * 200))
-        if sys.byteorder == "big":
-            pcm.byteswap()
-        with wave.open(path, "wb") as w:
-            w.setnchannels(1)
-            w.setsampwidth(2)
-            w.setframerate(RATE)
-            w.writeframes(pcm.tobytes())
-        self.files[name] = path
-        return path
-
-    def synthesize(self):
-        tone, noise = self.tone, self.noise
-        b = []
-        noise(b, 0, 0.07, 1400, 0.3)
-        tone(b, 0, 200, 0.07, "square", 0.08)
-        self.write("hit", b)
-        b = []
-        noise(b, 0, 0.06, 3500, 0.12)
-        self.write("miss", b)
-        b = []
-        tone(b, 0, 160, 0.12, "square", 0.14)
-        tone(b, 0.05, 110, 0.14, "square", 0.12)
-        self.write("hurt", b)
-        b = []
-        for i, f in enumerate((660, 495, 330, 220)):
-            tone(b, i * 0.06, f, 0.1, "triangle", 0.2)
-        self.write("kill", b)
-        b = []
-        tone(b, 0, 1318.5, 0.08, "triangle", 0.18)
-        tone(b, 0.06, 1760, 0.14, "triangle", 0.16)
-        self.write("gold", b)
-        b = []
-        for i, f in enumerate((523.25, 659.25, 783.99, 1046.5)):
-            tone(b, i * 0.09, f, 0.3, "triangle", 0.22)
-        self.write("level", b)
-        b = []
-        for i in range(3):
-            noise(b, i * 0.09, 0.06, 900 - i * 200, 0.2)
-        self.write("stairs", b)
-        b = []
-        noise(b, 0, 0.1, 500, 0.18)
-        tone(b, 0, 90, 0.1, "sine", 0.1)
-        self.write("door", b)
-        b = []
-        run = (392.0, 523.25, 659.25, 783.99, 1046.5)
-        for i, f in enumerate(run):
-            tone(b, i * 0.1, f, 0.45, "triangle", 0.25)
-        tone(b, 0.55, 1046.5, 0.8, "triangle", 0.2)
-        tone(b, 0.55, 1318.5, 0.8, "triangle", 0.15)
-        self.write("quest", b)
-        b = []
-        for i, f in enumerate((392.0, 349.2, 311.1, 261.6)):
-            tone(b, i * 0.22, f, 0.4, "square", 0.1)
-        self.write("death", b)
-        b = []
-        for i in range(8):
-            tone(b, i * 0.03, 400 + i * 90, 0.06, "sine", 0.15)
-        self.write("potion", b)
-        b = []
-        tone(b, 0, 110, 0.07, "square", 0.07)
-        self.write("bump", b)
-        b = []
-        tone(b, 0, 300, 0.12, "sine", 0.12)
-        tone(b, 0.04, 200, 0.2, "sine", 0.1)
-        noise(b, 0, 0.25, 300, 0.2)
-        self.write("fire", b)
-        b = []
-        noise(b, 0, 0.09, 2500, 0.18)
-        tone(b, 0, 600, 0.06, "square", 0.05)
-        self.write("throw", b)
-        b = []
-        for i in range(6):
-            tone(b, i * 0.035, 1200 + i * 260, 0.12, "sine", 0.12)
-        self.write("spell", b)
-        b = []
-        noise(b, 0, 0.18, 1800, 0.45)
-        tone(b, 0, 70, 0.2, "sine", 0.3)
-        self.write("shot", b)
-        b = []
-        for i, f in enumerate((587.3, 554.4, 415.3, 311.1)):
-            tone(b, i * 0.05, f, 0.5, "square", 0.06)
-            tone(b, i * 0.05, f * 1.06, 0.5, "square", 0.05)
-        self.write("horror", b)
-        b = []
-        for i in range(4):
-            tone(b, i * 0.5, 55, 0.12, "sine", 0.35)
-            tone(b, i * 0.5 + 0.16, 50, 0.12, "sine", 0.25)
-        self.write("heart", b)
-        b = []
-        for i in range(3):
-            tone(b, i * 0.3, 110, 0.6, "triangle", 0.18)
-            tone(b, i * 0.3, 164.8, 0.6, "triangle", 0.12)
-        self.write("chant", b)
-        self.synthesize_music()
-
-    def synthesize_music(self):
-        """Render each tune once; the WAVs are cached between runs, named
-        by a checksum of the tune so editing a tune re-renders it."""
-        order = sorted(MUSIC, key=lambda n: n != (self.tune or "city"))
-        for name in order:
-            tune = MUSIC[name]
-            sig = zlib.crc32(json.dumps([tune, RATE], sort_keys=True).encode())
-            path = os.path.join(MUSIC_CACHE, "%s-%08x.wav" % (name, sig))
-            if not os.path.exists(path):
-                try:
-                    os.makedirs(MUSIC_CACHE, exist_ok=True)
-                    tmp = path + ".tmp"
-                    self.write("music-" + name, render_tune(tune), tmp)
-                    os.replace(tmp, path)
-                except OSError:
-                    path = self.write("music-" + name, render_tune(tune))
-            with wave.open(path) as w:
-                self.lengths[path] = w.getnframes() / w.getframerate()
-            self.tunes[name] = path
-
-    # Music loops by restarting the player whenever it finishes; tick() is
-    # called a few times a second.
-
-    def tick(self):
-        want = None if self.music_off else self.tunes.get(self.tune)
-        proc = self.music_proc
-        if proc and proc.poll() is None and time.monotonic() > \
-                self.music_deadline:
-            self.stop_music()       # a stuck player: start it over
-            proc = None
-        if want == self.music_playing and proc and proc.poll() is None:
-            return
-        if want != self.music_playing or (proc and proc.poll() is not None):
-            self.stop_music()
-        if want:
-            try:
-                self.music_proc = self.player.start(want)
-                self.music_playing = want
-                self.music_deadline = (time.monotonic() +
-                                       self.lengths.get(want, 60) + 5)
-            except OSError:
-                self.music_off = True
-
-    def stop_music(self):
-        if self.music_proc and self.music_proc.poll() is None:
-            self.music_proc.terminate()
-        self.music_proc = self.music_playing = None
-
-    def play(self, name):
-        """Play an effect, unless too many are still going: if the system's
-        audio is stuck, players never exit, and they must not pile up."""
-        path = self.files.get(name)
-        if self.muted or not path:
-            return
-        self.procs = [p for p in self.procs if p.poll() is None]
-        if len(self.procs) >= 4:
-            return
-        try:
-            self.procs.append(self.player.start(path))
-        except OSError:
-            pass
-
-
-# ── Gamepad ──────────────────────────────────────────────────────────────────
-#
-# Tk knows nothing of gamepads, but on Linux (a Steam Deck included) the
-# kernel's joystick devices can be read directly: 8-byte events of time,
-# value, type (1 button, 2 axis) and number.  A thread reads them and hands
-# them to the Tk loop through a queue.  The numbers below are those of the
-# xpad driver (Xbox-style pads and Steam's virtual gamepad); edit them for
-# other pads.
-
-PAD_BUTTONS = {0: "a", 1: "b", 2: "x", 3: "y", 4: "lb", 5: "rb",
-               6: "view", 7: "start",
-               11: "left", 12: "right", 13: "up", 14: "down"}  # d-pad buttons
-PAD_STICK = (0, 1)              # left stick x, y axes
-PAD_HAT = (6, 7)                # d-pad x, y axes
-PAD_DEADZONE = 16000
-
-
-class Gamepad:
-    def __init__(self):
-        self.events = queue.Queue()
-        if sys.platform.startswith("linux"):
-            threading.Thread(target=self.read, daemon=True).start()
-
-    def read(self):
-        while True:
-            for path in sorted(glob.glob("/dev/input/js*")):
-                try:
-                    with open(path, "rb") as f:
-                        while True:
-                            data = f.read(8)
-                            if len(data) < 8:
-                                break
-                            _, value, kind, number = struct.unpack("IhBB",
-                                                                   data)
-                            if not kind & 0x80:     # skip the initial state
-                                self.events.put((kind, number, value))
-                except OSError:
-                    pass
-            time.sleep(2)                           # wait for one to appear
-
-
-# ── Persistence ──────────────────────────────────────────────────────────────
-
-def load_saved():
-    try:
-        with open(SAVE_FILE) as f:
-            return json.load(f)
-    except (OSError, ValueError):
-        return {}
-
-
-def pack_bits(b):
-    return base64.b64encode(zlib.compress(bytes(b))).decode()
-
-
-def unpack_bits(s, n):
-    b = bytearray(zlib.decompress(base64.b64decode(s)))
-    if len(b) != n:
-        raise ValueError("bad map")
-    return b
 
 # ── UI ───────────────────────────────────────────────────────────────────────
+
+# The window: its title and the look of it (see tilerpg/__init__.py).
+TITLE = "Larkspur Hall"     # the window's title
+BANNER = "LARKSPUR HALL"    # over the map (TITLE if not set)
+BANNER_FONT = ("Helvetica", 16, "bold")  # the banner's font
 
 PANEL = "#241a24"
 LOG_BG = "#1a121a"
@@ -4079,74 +3364,10 @@ BAD = "#f07070"
 TALK = "#a8d0f0"
 GOLD = "#f0d070"
 MAD = "#d0a0f0"
-MONO = ("Menlo", 12)
 LOG_TAGS = {"info": INK_DIM, "talk": TALK, "you": ACCENT, "bad": BAD,
             "good": GOOD, "gold": GOLD, "quest": ACCENT, "mad": MAD,
             "roll": "#7a6a70"}
 
-
-# ── Fitting the screen ──
-#
-# Every font is a named font sized in pixels, so the whole window can be
-# scaled to the screen: Game.fit() works out how big everything should be
-# from the window's size (a phone held upright gets a taller layout) and
-# set_fonts() resizes every font at once.
-
-FONTS = {}          # (family, size, style) -> tkfont.Font
-STD_FONTS = {}      # Tk's own fonts (buttons, dialogs): name -> pixels
-UI = [1.0]          # how much bigger than the design everything is
-PT = [1.0]          # pixels to a point, at the design size
-TEXT_SIZES = (0.8, 0.9, 1.0, 1.15, 1.3, 1.5, 1.75)
-
-
-def S(n):
-    """A length in pixels, scaled to the screen."""
-    return max(1, round(n * UI[0]))
-
-
-def font_px(size):
-    return -max(6, round(size * UI[0] * PT[0]))
-
-
-def F(family, size, style=""):
-    """A font that grows and shrinks with the window: (family, size,
-    style), which the display layer turns into one of its own."""
-    return (family, size, style or "")
-
-
-def tkf(font):
-    """F()'s font as a Tk font."""
-    f = FONTS.get(font)
-    if f is None:
-        family, size, style = font
-        f = FONTS[font] = tkfont.Font(
-            family=family, size=font_px(size),
-            weight="bold" if "bold" in style else "normal",
-            slant="italic" if "italic" in style else "roman")
-    return f
-
-
-def init_fonts(root):
-    PT[0] = 1.0 if ANDROID else float(root.tk.call("tk", "scaling"))
-    for name in tkfont.names(root):
-        if name.startswith("Tk"):
-            size = int(tkfont.nametofont(name).cget("size"))
-            STD_FONTS[name] = 13 if ANDROID else (
-                -size if size < 0 else size * PT[0])
-
-
-def set_fonts(u):
-    UI[0] = u
-    for (family, size, style), f in FONTS.items():
-        f.configure(size=font_px(size))
-    for name, px in STD_FONTS.items():
-        tkfont.nametofont(name).configure(size=-max(6, round(px * u)))
-
-MOVE_KEYS = {"Up": (0, -1), "w": (0, -1), "KP_Up": (0, -1), "KP_8": (0, -1),
-             "Down": (0, 1), "s": (0, 1), "KP_Down": (0, 1), "KP_2": (0, 1),
-             "Left": (-1, 0), "a": (-1, 0), "KP_Left": (-1, 0),
-             "KP_4": (-1, 0), "Right": (1, 0), "d": (1, 0),
-             "KP_Right": (1, 0), "KP_6": (1, 0)}
 
 PAGED = ('help',)     # text boxes shown a page at a time
 HELP = """LARKSPUR HALL
@@ -4189,1783 +3410,9 @@ Escape closes this; Space, Return or a tap turns the page.
 """
 
 
-# ── The display layer ───────────────────────────────────────────────────────
-# The game draws through two objects: a shell (the window round the map: the
-# bars, the side panel, the log, the "Ask about:" entry, the buttons, the new
-# character dialog, the clock and the keys) and a screen (the map: a grid of
-# tiles, two sprites, and an overlay of menus, the map and pages of text).
-# Here they are in Tk; further on, in Kivy. Screens count pixels from the top
-# left of the map.
+class Game(tilerpg.game.Game):
+    """Larkspur Hall itself, on the engine's Game (tilerpg/game.py)."""
 
-Key = namedtuple("Key", "keysym state")
-Key.__doc__ = """A key press, as Tk gives it: a keysym ("Up", "KP_8", "a",
-"question") and the state of the modifiers (0x04 Control, 0x08 Alt)."""
-Tap = namedtuple("Tap", "x y")
-Tap.__doc__ = """A tap or click on the map, in pixels from its top left."""
-
-# The form for ask_form, the dialogs that make a character (and the like):
-# a dict of
-#   heading      (text, font); subheading: a line under it, optional
-#   name         the name to start with (None: no name to type);
-#                name_label: "Name:" or the like
-#   sexes, sex   ((value, label), ...) beside the name, and which to start on
-#   fields       a list of dicts, each with a kind, and a column (0, 1...;
-#                the sheet comes after them all):
-#                  choice: key, label, values (a list, or a function of
-#                          who), default; bold, menu (a drop-down), cols
-#                  radios: key, values ((value, label), ...), default: a row
-#                  points: label, keys, line(key) -> its text, bump(key, d)
-#                  checks: label, items ((item, label, enabled), ...),
-#                          on(item) -> bool, toggle(item)
-#                  text:   fn(who) -> text; colour, font
-#   preview      fn(who) -> 16 rows of 16 "#rrggbb" (or None): a picture;
-#                preview_column, preview_zoom
-#   sheet        fn(who) -> [(text, colour, font), ...]: the right column
-#   actions      ((label, fn(who)), ...): buttons on the left; a fn that
-#                returns a str puts it in as the name, a dict {key: value}
-#                sets those choices
-#   renamed      fn(who) -> a new name, or None: asked at every change
-#   begin        the label of the button that's done; check(who) -> what's
-#                wrong, or None; cancel: False if it can't be cancelled
-#   size         the print size (12); sheet_wrap, kivy_width
-# who is {"name", "sex", and each choice's key: its value}.
-
-
-class TkScreen:
-    """The map in Tk: a canvas of tile images, two to a square (the ground
-    and what stands on it), a flash and a missile over them, and over all
-    of those the overlay."""
-
-    def __init__(self, canvas):
-        self.c = canvas
-        self.cells = []
-        self.fx = self.missile = None
-
-    def size(self):
-        return self.c.winfo_width(), self.c.winfo_height()
-
-    def load_tiles(self, tiles):
-        """16px images of all_tiles()'s pixel rows ("#rrggbb", or None for
-        nothing in a sprite), and darkened copies of the terrain for
-        squares remembered but not seen."""
-        self.base, self.dark = {}, {}
-        self.add_tiles(tiles)
-
-    def add_tiles(self, tiles):
-        """More tiles, or new looks for old ones, once the game's begun."""
-        for name, px in tiles.items():
-            img = tk.PhotoImage(width=16, height=16)
-            if name.split("@")[0] in SPRITES:
-                for y, row in enumerate(px):
-                    x = 0
-                    while x < 16:
-                        c = row[x]
-                        x1 = x
-                        while x1 < 16 and row[x1] == c:
-                            x1 += 1
-                        if c:
-                            img.put(c, to=(x, y, x1, y + 1))
-                        x = x1
-            else:
-                img.put(" ".join("{" + " ".join(r) + "}" for r in px))
-                dark = tk.PhotoImage(width=16, height=16)
-                dark.put(" ".join("{" + " ".join(shade(c, 0.36) for c in r)
-                                  + "}" for r in px))
-                self.dark[name] = dark
-            self.base[name] = img
-        if hasattr(self, "s"):
-            self.set_scale()
-
-    def set_scale(self, s=None):
-        self.s = s = s or getattr(self, "s", 1)
-        self.img = {n: i.zoom(s) for n, i in self.base.items()}
-        self.dimg = {n: i.zoom(s) for n, i in self.dark.items()}
-
-    def grid(self, cols, rows, ox, oy, ts):
-        """Clear everything, and lay out cols x rows empty squares of ts
-        pixels from ox, oy."""
-        c = self.c
-        c.delete("all")
-        self.cells = []
-        for j in range(rows):
-            for i in range(cols):
-                x, y = ox + i * ts, oy + j * ts
-                self.cells.append((
-                    c.create_image(x, y, anchor="nw", state="hidden"),
-                    c.create_image(x, y, anchor="nw", state="hidden")))
-        self.fx = c.create_image(0, 0, anchor="nw", state="hidden")
-        self.missile = c.create_image(0, 0, anchor="nw", state="hidden")
-
-    def cell(self, idx, layer, name):
-        """Show a tile in a square (layer 0 the ground, 1 what's on it):
-        None for nothing, "~name" for the darkened, remembered one."""
-        item = self.cells[idx][layer]
-        if name is None:
-            self.c.itemconfig(item, state="hidden")
-        elif name[0] == "~":
-            self.c.itemconfig(item, image=self.dimg[name[1:]],
-                              state="normal")
-        else:
-            self.c.itemconfig(item, image=self.img[name], state="normal")
-
-    def sprite(self, which, x, y, name):
-        """Show the "fx" or "missile" sprite at x, y (None hides it)."""
-        item = self.fx if which == "fx" else self.missile
-        if name is None:
-            self.c.itemconfig(item, state="hidden")
-            return
-        self.c.coords(item, x, y)
-        self.c.itemconfig(item, image=self.img[name], state="normal")
-        self.c.tag_raise(item)
-
-    # The overlay.
-
-    def clear_overlay(self):
-        self.c.delete("overlay")
-
-    def rect(self, x0, y0, x1, y1, fill="", outline="", width=1):
-        self.c.create_rectangle(x0, y0, x1, y1, fill=fill, outline=outline,
-                                width=width, tags="overlay")
-
-    def text(self, x, y, text, font, fill, anchor="center", justify="left"):
-        self.c.create_text(x, y, text=text, fill=fill, font=tkf(font),
-                           anchor=anchor, justify=justify, tags="overlay")
-
-    def measure(self, font, s):
-        return tkf(font).measure(s)
-
-    def linespace(self, font):
-        return tkf(font).metrics("linespace")
-
-    def text_size(self, text, font):
-        lines = text.split("\n")
-        return (max(self.measure(font, s) for s in lines),
-                len(lines) * self.linespace(font))
-
-    def map_image(self, rows, z, x, y):
-        """A picture of rows of "#rrggbb" colours, each pixel z square."""
-        img = tk.PhotoImage(width=len(rows[0]), height=len(rows))
-        img.put(" ".join("{" + " ".join(r) + "}" for r in rows))
-        self.map_img = img.zoom(z)
-        self.c.create_image(x, y, image=self.map_img, anchor="nw",
-                            tags="overlay")
-
-
-class TkShell:
-    """The window round the map, in Tk."""
-
-    def __init__(self, root):
-        self.root = root
-        self.dialog = None
-        self.small_dialog = None
-        self.tap_guard = 0          # until when a tap on the map is ignored
-        init_fonts(root)
-
-    def screen_height(self):
-        return self.root.winfo_screenheight()
-
-    def window_size(self):
-        return self.root.winfo_width(), self.root.winfo_height()
-
-    def build(self, game, buttons, big):
-        """The window's parts, with the buttons ((key, label, command), ...)
-        and the game listening to them; returns the screen."""
-        self.game = game
-        root = self.root
-        root.title("Larkspur Hall")
-        root.configure(bg=PANEL)
-        if not ANDROID:
-            root.minsize(760, 580)
-            root.geometry("1200x880" if big else "1000x740")
-
-        top = tk.Frame(root, bg=PANEL)
-        top.pack(fill="x")
-        tk.Label(top, text="LARKSPUR HALL", bg=PANEL, fg=ACCENT,
-                 font=tkf(F("Helvetica", 16, "bold"))).pack(
-                     side="left", padx=10, pady=6)
-        self.status = tk.Label(top, bg=PANEL, fg=INK_DIM,
-                               font=tkf(F("Helvetica", 12)))
-        self.status.pack(side="left", padx=10)
-        self.turns = tk.Label(top, bg=PANEL, fg=INK_DIM,
-                              font=tkf(F("Helvetica", 12)))
-        self.turns.pack(side="right", padx=10)
-
-        bar = self.bar = tk.Frame(root, bg=PANEL)
-        bar.pack(side="bottom", fill="x")
-        self.btn = {}
-        for key, label, cmd in buttons:
-            b = tk.Button(bar, text=label, command=cmd, width=6,
-                          highlightbackground=PANEL, takefocus=0)
-            self.btn[key] = b       # placed by arrange(), in one row or more
-
-        body = tk.Frame(root, bg=PANEL)
-        body.pack(fill="both", expand=True)
-        side = self.sidebar = tk.Frame(body, bg=PANEL, width=250)
-        side.pack(side="right", fill="y")
-        side.pack_propagate(False)
-        self.panelrow = tk.Frame(side, bg=PANEL)
-        self.panelrow.pack(fill="x")
-        mono = tkf(F(*MONO))
-        self.panel = tk.Label(self.panelrow, bg=PANEL, fg=INK, font=mono,
-                              justify="left", anchor="nw", wraplength=S(230))
-        self.panel.pack(side="left", fill="x", expand=True, anchor="n",
-                        padx=10, pady=(8, 0))
-        self.panel2 = tk.Label(self.panelrow, bg=PANEL, fg=INK, font=mono,
-                               justify="left", anchor="nw", wraplength=S(230))
-        self.condition = tk.Label(side, bg=PANEL, fg=BAD, justify="left",
-                                  anchor="nw",
-                                  font=tkf(F("Menlo", 12, "bold")),
-                                  wraplength=S(230))
-        self.condition.pack(fill="x", padx=10)
-
-        left = self.leftside = tk.Frame(body, bg=PANEL)
-        left.pack(side="left", fill="both", expand=True)
-        self.log = tk.Text(left, height=8, bg=LOG_BG, fg=INK, font=mono,
-                           wrap="word", bd=0, highlightthickness=0,
-                           padx=8, pady=4, state="disabled", takefocus=0)
-        self.log.pack(side="bottom", fill="x")
-        for tag, color in LOG_TAGS.items():
-            self.log.tag_configure(tag, foreground=color)
-        self.log.tag_configure("quest", font=tkf(F("Menlo", 12, "bold")))
-        self.talkbar = tk.Frame(left, bg=PANEL)
-        self.prompt = tk.Label(self.talkbar, text="Ask about:", bg=PANEL,
-                               fg=ACCENT, font=mono)
-        self.prompt.pack(side="left", padx=(8, 4), pady=4)
-        self.entry = tk.Entry(self.talkbar, bg=LOG_BG, fg=INK, font=mono,
-                              insertbackground=INK, highlightthickness=0,
-                              bd=1)
-        self.entry.pack(side="left", fill="x", expand=True, padx=(0, 8),
-                        pady=4)
-        self.entry.bind("<Return>", lambda e: game.on_entry() or "break")
-        self.entry.bind("<Escape>", lambda e: game.end_talk())
-        self.canvas = tk.Canvas(left, bg="black", highlightthickness=0)
-        self.canvas.pack(fill="both", expand=True)
-
-        self.canvas.bind("<Configure>", lambda e: game.layout())
-        root.bind("<Configure>", lambda e: e.widget is root and
-                  game.on_resize(), add="+")
-        self.canvas.bind("<ButtonPress-1>", game.tapped)
-        root.bind("<KeyPress>", game.on_key)
-        for k in ("Control-q", "Command-q"):
-            root.bind("<%s>" % k, lambda e: game.quit())
-        root.protocol("WM_DELETE_WINDOW", game.quit)
-        return TkScreen(self.canvas)
-
-    def set_ui_scale(self, u):
-        set_fonts(u)
-
-    def arrange(self, tall, W):
-        """Wide: the panel at the side, the buttons in a row; tall (a phone
-        held upright): the panel underneath, the buttons in rows."""
-        n = len(self.btn)
-        self.root.update_idletasks()
-        each = max(b.winfo_reqwidth() for b in self.btn.values()) + S(4)
-        rows = 2 if tall else 1
-        while rows < n and -(-n // rows) * each > W:
-            rows += 1
-        per = -(-n // rows)
-        for i, b in enumerate(self.btn.values()):
-            b.grid(row=i // per, column=i % per, sticky="ew", padx=S(2),
-                   pady=S(4))
-        for col in range(n):
-            self.bar.columnconfigure(col, weight=int(col < per),
-                                     uniform="b" if col < per else "")
-        sb = self.sidebar
-        sb.pack_forget()
-        if tall:
-            sb.pack_propagate(True)
-            sb.pack(side="bottom", fill="x", before=self.leftside)
-            wrapl = (W - S(50)) // 2
-        else:
-            sb.configure(width=S(250))
-            sb.pack_propagate(False)
-            sb.pack(side="right", fill="y", before=self.leftside)
-            wrapl = S(230)
-        for w in (self.panel, self.panel2, self.condition):
-            if int(w.cget("wraplength")):
-                w.configure(wraplength=wrapl if w is not self.condition or
-                            not tall else W - S(24))
-
-    # What the window shows round the map.
-
-    def set_status(self, text):
-        self.status.config(text=text)
-
-    def set_clock(self, text):
-        self.turns.config(text=text)
-
-    def set_condition(self, text):
-        self.condition.config(text=text)
-
-    def set_panel(self, first, second=None):
-        """The side panel, in one column, or two (a phone held upright)."""
-        self.panel.config(text="\n".join(first))
-        if second is None:
-            self.panel2.pack_forget()
-            return
-        self.panel2.config(text="\n".join(second))
-        if not self.panel2.winfo_manager():
-            self.panel2.pack(side="left", fill="x", expand=True, anchor="n",
-                             padx=(S(10), S(10)), pady=(S(8), 0))
-
-    def log_add(self, text, tag=None):
-        log = self.log
-        log.config(state="normal")
-        log.insert("end", text + "\n", tag or ())
-        n = int(log.index("end").split(".")[0])
-        if n > 500:
-            log.delete("1.0", "%d.0" % (n - 400))
-        log.config(state="disabled")
-        log.see("end")
-
-    def log_clear(self):
-        self.log.config(state="normal")
-        self.log.delete("1.0", "end")
-        self.log.config(state="disabled")
-
-    # The "Your interest:" entry.
-
-    def show_entry(self, focus):
-        self.talkbar.pack(side="bottom", fill="x", before=self.log)
-        self.prompt.config(text="Ask about:")
-        self.entry.delete(0, "end")
-        if focus:
-            self.entry.focus_set()
-
-    def set_prompt(self, text):
-        self.prompt.config(text=text)
-
-    def hide_entry(self):
-        self.talkbar.pack_forget()
-        self.canvas.focus_set()
-
-    def take_entry(self):
-        text = self.entry.get()
-        self.entry.delete(0, "end")
-        return text
-
-    # Time.
-
-    def after(self, ms, fn, *args):
-        return self.root.after(ms, fn, *args)
-
-    def after_idle(self, fn, *args):
-        return self.root.after_idle(fn, *args)
-
-    def cancel(self, job):
-        self.root.after_cancel(job)
-
-    # The new character dialog.
-
-    def open_dialog(self):
-        """Whether a dialog can open now (only one at a time)."""
-        dlg = self.dialog
-        try:
-            if dlg is not None and dlg.winfo_exists():
-                dlg.lift()
-                return False
-        except tk.TclError:
-            pass
-        return True
-
-    def close_dialog(self, dlg=None):
-        dlg = dlg or self.dialog
-        if dlg is not None:
-            try:
-                dlg.destroy()
-            except tk.TclError:
-                pass
-        if dlg is self.dialog:
-            self.dialog = None
-        # a tap on a dialog button can land on the map behind it
-        self.tap_guard = time.time() + 0.6
-
-    def grab(self, dlg):
-        try:
-            dlg.grab_set()
-        except tk.TclError:
-            pass
-
-    def ask_form(self, title, form, done):
-        """A dialog the game describes in form (see The form, above), which
-        carries on from its own buttons, calling done(who) with what was
-        chosen ({"name", "sex", and each choice's key}), or done(None) if
-        cancelled: on Android (Pydroid) wait_window doesn't wait."""
-        root = self.root
-        if not self.open_dialog():
-            return
-        dlg = self.dialog = tk.Toplevel(root, bg=PANEL, padx=18, pady=14)
-        dlg.title(title)
-        dlg.transient(root)
-        dlg.resizable(False, False)
-        text, font = form["heading"]
-        tk.Label(dlg, text=text, bg=PANEL, fg=ACCENT,
-                 font=tkf(font)).pack(anchor="w")
-        if form.get("subheading"):
-            tk.Label(dlg, text=form["subheading"], bg=PANEL, fg=INK_DIM,
-                     font=tkf(F("Helvetica", 11, "italic"))).pack(anchor="w")
-        name = None
-        sex = tk.StringVar(value=form.get("sex", ""))
-        if form.get("name") is not None or form.get("sexes"):
-            row = tk.Frame(dlg, bg=PANEL)
-            row.pack(fill="x", pady=(10, 4))
-        if form.get("name") is not None:
-            if form.get("name_label", "Name:"):
-                tk.Label(row, text=form.get("name_label", "Name:"),
-                         bg=PANEL, fg=INK,
-                         font=tkf(F("Helvetica", 13))).pack(side="left")
-            name = tk.Entry(row, bg=LOG_BG, fg=INK, insertbackground=INK,
-                            font=tkf(F(*MONO)), width=20,
-                            highlightthickness=0)
-            name.insert(0, form["name"])
-            name.pack(side="left", padx=8)
-        for s, label in form.get("sexes", ()):
-            tk.Radiobutton(row, text=label, variable=sex, value=s, bg=PANEL,
-                           fg=INK, selectcolor=LOG_BG, activebackground=PANEL,
-                           font=tkf(F("Helvetica", 12)),
-                           command=lambda: show()).pack(side="left")
-        cols = tk.Frame(dlg, bg=PANEL)
-        cols.pack(fill="x")
-        columns = []
-        for n in range(1 + max([f.get("column", 0) for f in form["fields"]] +
-                               [form.get("preview_column", 0)])):
-            c = tk.Frame(cols, bg=PANEL)
-            c.pack(side="left", anchor="n", padx=(0 if n == 0 else 14, 0))
-            columns.append(c)
-        right = tk.Frame(cols, bg=PANEL)
-        right.pack(side="left", anchor="n", padx=(14, 0))
-        small = F("Helvetica", form.get("size", 12))
-        head = F("Helvetica", form.get("size", 12), "bold")
-        var = {}                # choice key -> StringVar
-        boxes = {}              # choice key -> (frame, values shown)
-        lines = []              # (label, fn) refreshed by show()
-        checks = {}             # item -> IntVar
-        refresh = []
-
-        def heading(parent, label, top):
-            tk.Label(parent, text=label, bg=PANEL, fg=ACCENT,
-                     font=tkf(head)).pack(anchor="w", pady=(top, 0))
-
-        def fill_choice(f, who):
-            frame, shown = boxes[f["key"]]
-            values = f["values"](who) if callable(f["values"]) else \
-                f["values"]
-            if values == shown:
-                return
-            v = var[f["key"]]
-            if v.get() not in values:
-                v.set(values[0])
-            for w in frame.winfo_children():
-                w.destroy()
-            if f.get("menu"):
-                om = tk.OptionMenu(frame, v, *values,
-                                   command=lambda _=None: show())
-                om.config(bg=LOG_BG, fg=INK, highlightthickness=0,
-                          activebackground=LOG_BG, font=tkf(small),
-                          width=14, anchor="w")
-                om["menu"].config(font=tkf(small))
-                om.pack(side="left")
-            else:
-                for value in values:
-                    tk.Radiobutton(frame, text=value, variable=v,
-                                   value=value, bg=PANEL, fg=INK,
-                                   selectcolor=LOG_BG, activebackground=PANEL,
-                                   anchor="w", font=tkf(head if f.get("bold")
-                                                        else small),
-                                   command=lambda: show()).pack(fill="x")
-            boxes[f["key"]] = (frame, list(values))
-        top = {}
-        preview = None
-        if form.get("preview"):         # at the top of its column
-            z = form.get("preview_zoom", 8)
-            parent = columns[form.get("preview_column", 0)]
-            preview = tk.Canvas(parent, width=16 * z, height=16 * z,
-                                bg=LOG_BG, highlightthickness=0)
-            preview.pack(anchor="w", pady=(0, 8))
-            top[parent] = True
-        for f in form["fields"]:
-            parent = columns[f.get("column", 0)]
-            pad = 8 if top.get(parent) else 0
-            top[parent] = True
-            kind = f["kind"]
-            if kind == "choice":
-                var[f["key"]] = tk.StringVar(value=f["default"])
-                if f.get("menu"):
-                    r = tk.Frame(parent, bg=PANEL)
-                    r.pack(fill="x", pady=1)
-                    tk.Label(r, text=f["label"], bg=PANEL, fg=INK,
-                             font=tkf(small), width=f.get("label_width", 16),
-                             anchor="w").pack(side="left")
-                    frame = tk.Frame(r, bg=PANEL)
-                    frame.pack(side="left")
-                    top[parent] = False
-                else:
-                    heading(parent, f["label"], pad)
-                    frame = tk.Frame(parent, bg=PANEL)
-                    frame.pack(fill="x")
-                boxes[f["key"]] = (frame, None)
-                refresh.append(lambda who, f=f: fill_choice(f, who))
-            elif kind == "points":
-                heading(parent, f["label"], pad)
-                for k in f["keys"]:
-                    r = tk.Frame(parent, bg=PANEL)
-                    r.pack(fill="x")
-                    lab = tk.Label(r, bg=PANEL, fg=INK, font=tkf(F(*MONO)),
-                                   width=f.get("width", 14), anchor="w")
-                    lab.pack(side="left")
-                    lines.append((lab, lambda who, k=k, f=f: f["line"](k)))
-                    for d, t in ((-1, "-"), (1, "+")):
-                        tk.Button(r, text=t, width=1,
-                                  highlightbackground=PANEL,
-                                  command=lambda k=k, d=d, f=f: (
-                                      f["bump"](k, d), show())).pack(
-                                          side="left")
-            elif kind == "checks":
-                heading(parent, f["label"], pad)
-                for item, label, enabled in f["items"]:
-                    v = checks[item] = tk.IntVar(value=int(f["on"](item)))
-                    tk.Checkbutton(
-                        parent, text=label, variable=v, bg=PANEL, fg=INK,
-                        selectcolor=LOG_BG, activebackground=PANEL,
-                        anchor="w", font=tkf(small),
-                        state="normal" if enabled else "disabled",
-                        command=lambda item=item, f=f: (
-                            f["toggle"](item), show())).pack(fill="x")
-
-                def sync(who, f=f):
-                    for item, _, _ in f["items"]:
-                        checks[item].set(int(f["on"](item)))
-                refresh.append(sync)
-            elif kind == "radios":      # a row of choices, not a column
-                var[f["key"]] = tk.StringVar(value=f["default"])
-                r = tk.Frame(parent, bg=PANEL)
-                r.pack(anchor="w", pady=(pad, 0))
-                for value, label in f["values"]:
-                    tk.Radiobutton(r, text=label, variable=var[f["key"]],
-                                   value=value, bg=PANEL, fg=INK,
-                                   selectcolor=LOG_BG, activebackground=PANEL,
-                                   font=tkf(small),
-                                   command=lambda: show()).pack(side="left")
-            elif kind == "text":
-                lab = tk.Label(parent, bg=PANEL, fg=f.get("colour", INK),
-                               font=tkf(f.get("font", F(*MONO))),
-                               anchor="w", justify="left",
-                               wraplength=S(f.get("wrap", 240)))
-                lab.pack(fill="x", pady=(2, 2))
-                lines.append((lab, f["fn"]))
-        sheet_labels = []
-        error = tk.Label(dlg, bg=PANEL, fg=BAD, font=tkf(small), anchor="w")
-
-        def current():
-            who = {key: v.get() for key, v in var.items()}
-            who.update(name=name.get() if name is not None else "",
-                       sex=sex.get())
-            return who
-
-        def show():
-            who = current()
-            new = form.get("renamed", lambda w: None)(who)
-            if new is not None and name is not None:
-                name.delete(0, "end")
-                name.insert(0, new)
-            for fn in refresh:
-                fn(who)
-            who = current()
-            for lab, fn in lines:
-                lab.config(text=fn(who))
-            if preview is not None:
-                rows = form["preview"](who)
-                z = int(preview.cget("width")) // 16
-                img = tk.PhotoImage(width=16 * z, height=16 * z)
-                img.put(LOG_BG, to=(0, 0, 16 * z, 16 * z))
-                for y, row in enumerate(rows):
-                    for x, c in enumerate(row):
-                        if c:
-                            img.put(c, to=(x * z, y * z, (x + 1) * z,
-                                           (y + 1) * z))
-                preview.image = img
-                preview.delete("all")
-                preview.create_image(0, 0, image=img, anchor="nw")
-            parts = form["sheet"](who)
-            while len(sheet_labels) < len(parts):
-                lab = tk.Label(right, bg=PANEL, justify="left", anchor="w")
-                lab.pack(fill="x", anchor="w", pady=(0, 8))
-                sheet_labels.append(lab)
-            for lab, (text, colour, font) in zip(sheet_labels, parts):
-                lab.config(text=text, fg=colour, font=tkf(font),
-                           wraplength=S(form.get("sheet_wrap", 360)))
-            for lab in sheet_labels[len(parts):]:
-                lab.config(text="")
-            error.config(text="")
-
-        def act(fn):
-            new = fn(current())
-            if isinstance(new, str) and name is not None:
-                name.delete(0, "end")
-                name.insert(0, new)
-            elif isinstance(new, dict):
-                for key, value in new.items():
-                    var[key].set(value)
-            show()
-
-        def begin(_=None):
-            who = current()
-            problem = form.get("check", lambda w: None)(who)
-            if problem:
-                error.config(text=problem)
-                return
-            self.close_dialog(dlg)
-            done(who)
-
-        def cancel(_=None):
-            self.close_dialog(dlg)
-            done(None)
-        show()
-        error.pack(fill="x", pady=(8, 0))
-        bar = tk.Frame(dlg, bg=PANEL)
-        bar.pack(fill="x", pady=(4, 0))
-        tk.Button(bar, text=form.get("begin", "Begin"), command=begin,
-                  width=max(9, len(form.get("begin", "")) + 2),
-                  highlightbackground=PANEL).pack(side="right")
-        if form.get("cancel", True):
-            tk.Button(bar, text="Cancel", command=cancel, width=9,
-                      highlightbackground=PANEL).pack(side="right", padx=6)
-        for n, (label, fn) in enumerate(form.get("actions", ())):
-            tk.Button(bar, text=label, command=lambda fn=fn: act(fn),
-                      width=max(10, len(label) + 2),
-                      highlightbackground=PANEL).pack(
-                          side="left", padx=(0 if n == 0 else 6, 0))
-        dlg.bind("<Return>", begin)
-        if form.get("cancel", True):
-            dlg.bind("<Escape>", cancel)
-            dlg.protocol("WM_DELETE_WINDOW", cancel)
-        else:
-            dlg.protocol("WM_DELETE_WINDOW", lambda: None)
-        if name is not None:
-            name.focus_set()
-            name.select_range(0, "end")
-        self.fit_dialog(dlg)
-        dlg.geometry("+%d+%d" % (
-            root.winfo_rootx() + max(0, (root.winfo_width() -
-                                         dlg.winfo_reqwidth()) // 2),
-            root.winfo_rooty() + max(0, min(40, (root.winfo_height() -
-                                                 dlg.winfo_reqheight()) // 2))))
-        self.grab(dlg)
-
-    def dialog_shrunk(self):
-        """Whether a dialog has the fonts shrunk to fit: leave them be."""
-        return self.small_dialog is not None
-
-    def fit_dialog(self, dlg):
-        """Shrink a dialog that's too big for the window until it fits;
-        everything goes back to its usual size when it closes."""
-        root = self.root
-        root.update_idletasks()
-        self.game.fit()
-        W, H = root.winfo_width(), root.winfo_height()
-        if W < 100:
-            return
-        shrunk = False
-        for _ in range(5):
-            dlg.update_idletasks()
-            k = min(1.0, (W - 8) / max(1, dlg.winfo_reqwidth()),
-                    (H - 8) / max(1, dlg.winfo_reqheight()))
-            if k >= 1.0:
-                break
-            shrunk = True
-            set_fonts(UI[0] * k * 0.97)
-            todo = [dlg]
-            while todo:
-                w = todo.pop()
-                todo += w.winfo_children()
-                try:
-                    wl = int(w.cget("wraplength"))
-                except (tk.TclError, ValueError):
-                    continue
-                if wl:
-                    w.configure(wraplength=max(60, int(wl * k)))
-        if shrunk:
-            self.small_dialog = dlg
-
-            def closed(e):
-                if e.widget is dlg:
-                    self.small_dialog = None
-                    self.root.after_idle(self.game.fit, True)
-            dlg.bind("<Destroy>", closed, add="+")
-
-    # The rest.
-
-    def set_icon(self):
-        set_window_icon(self.root)
-
-    def run(self):
-        self.root.mainloop()
-
-    def close(self):
-        self.root.destroy()
-
-
-# ── The display layer, in Kivy ──────────────────────────────────────────────
-# The same shell and screen again, for Kivy: run with --kivy (or
-# LARKSPUR_UI=kivy) where Kivy is installed; a Python without Tk (the
-# Android app --build-android makes) uses Kivy by itself.  Kivy is only
-# looked for when asked, and by names put together at run time, as for the
-# mixer: Pydroid picks how to run a script from what it imports, and the
-# game itself must still start with Tk.  Kivy counts in real pixels from
-# the bottom left; these classes turn that into the map's pixels from its
-# top left.
-
-KV = {}             # Kivy's parts, once loaded
-
-
-def load_kivy(width=980, height=720):
-    """Kivy's classes, by name; the first call opens the window."""
-    if KV:
-        return KV
-    os.environ.setdefault("KIVY_NO_ARGS", "1")      # --kivy is ours
-    os.environ.setdefault("KIVY_NO_CONSOLELOG", "1")
-    import importlib
-    k = "ki" + "vy"
-
-    def part(module, *names):
-        mod = importlib.import_module(k + module)
-        for n in names:
-            KV[n] = getattr(mod, n)
-    config = importlib.import_module(k + ".config").Config
-    config.set("kivy", "exit_on_escape", "0")       # Escape and Back: ours
-    config.set("kivy", "log_level", "warning")
-    # A touch can come twice, from the touch screen and again as a mouse:
-    # on a phone there's no mouse to want, and elsewhere the mouse gives
-    # way while the touch screen is in use.
-    if ANDROID:
-        config.remove_option("input", "mouse")
-    else:
-        config.set("input", "mouse",
-                   "mouse,disable_multitouch,disable_on_activity")
-    config.set("graphics", "width", str(width))
-    config.set("graphics", "height", str(height))
-    part(".core.window", "Window")
-    part(".app", "App")
-    part(".clock", "Clock")
-    part(".graphics", "Color", "Rectangle", "Line", "InstructionGroup")
-    part(".graphics.texture", "Texture")
-    part(".core.text.markup", "MarkupLabel")
-    part(".uix.widget", "Widget")
-    part(".uix.stencilview", "StencilView")
-    part(".uix.boxlayout", "BoxLayout")
-    part(".uix.gridlayout", "GridLayout")
-    part(".uix.label", "Label")
-    part(".uix.button", "Button")
-    part(".uix.togglebutton", "ToggleButton")
-    part(".uix.textinput", "TextInput")
-    part(".uix.scrollview", "ScrollView")
-    part(".uix.modalview", "ModalView")
-    part(".uix.spinner", "Spinner")
-    return KV
-
-
-def kivy_rgba(colour, alpha=1.0):
-    """A Tk colour ("#rrggbb", "black" or "white") as Kivy's (r, g, b, a)."""
-    colour = {"black": "#000000", "white": "#ffffff"}.get(colour, colour)
-    return (int(colour[1:3], 16) / 255, int(colour[3:5], 16) / 255,
-            int(colour[5:7], 16) / 255, alpha)
-
-
-def kivy_markup(text, mono_px=None):
-    """Print for a Kivy label that reads markup: [, ] and & kept as they
-    are, and the symbols Kivy's Roboto fonts lack (the menus' arrows) set
-    in DejaVu Sans, which Kivy also brings, smaller in monospaced print of
-    mono_px pixels so that the columns still line up."""
-    if mono_px:
-        start = "[font=DejaVuSans][size=%d]" % max(6, round(mono_px * 0.72))
-        end = "[/size][/font]"
-    else:
-        start, end = "[font=DejaVuSans]", "[/font]"
-    out, run = [], []
-    for ch in text:
-        if ord(ch) > 0xff and not 0x2010 <= ord(ch) <= 0x2027:
-            run.append(ch)
-            continue
-        if run:
-            out.append(start + "".join(run) + end)
-            run = []
-        out.append({"&": "&amp;", "[": "&bl;", "]": "&br;"}.get(ch, ch))
-    if run:
-        out.append(start + "".join(run) + end)
-    return "".join(out)
-
-
-class KivyFonts:
-    """F()'s fonts in Kivy's terms: Roboto for print, Roboto Mono where the
-    columns must line up, at a size in real pixels."""
-    pt = 4 / 3          # as Tk counts pixels to a point on a desktop: on
-                        # a phone too, so print keeps to the layout's size
-
-    @classmethod
-    def px(cls, size):
-        return max(6, round(size * UI[0] * cls.pt))
-
-    @staticmethod
-    def mono(font):
-        return font[0] in ("Menlo", "Courier")
-
-    @classmethod
-    def markup(cls, text, font):
-        return kivy_markup(text, cls.px(font[1]) if cls.mono(font) else None)
-
-    @classmethod
-    def options(cls, font):
-        family, size, style = font
-        return {"font_name": "RobotoMono-Regular" if cls.mono(font)
-                else "Roboto", "font_size": cls.px(size),
-                "bold": "bold" in style, "italic": "italic" in style}
-
-
-class KivyScreen:
-    """The map in Kivy: a widget whose canvas holds, from the bottom, the
-    tiles, the overlay and the two sprites."""
-    ANCHOR_X = {"w": 0, "e": 1}
-    ANCHOR_Y = {"n": 0, "s": 1}
-
-    def __init__(self):
-        kv = load_kivy()
-        self.kv = kv
-        screen = self
-        self.game = None
-
-        class MapArea(kv["StencilView"]):     # (drawing kept inside it)
-            def on_touch_down(self, touch):
-                if getattr(touch, "is_mouse_scrolling", False) or \
-                        not self.collide_point(*touch.pos) or \
-                        screen.game is None:
-                    return super().on_touch_down(touch)
-                x, y = int(touch.x - self.x), int(self.top - touch.y)
-                if not screen.echo(x, y):
-                    screen.game.tapped(Tap(x, y))
-                return True
-        self.widget = MapArea()
-        with self.widget.canvas.before:
-            kv["Color"](0, 0, 0, 1)
-            bg = kv["Rectangle"]()
-        self.widget.bind(pos=lambda w, v: setattr(bg, "pos", v),
-                         size=lambda w, v: setattr(bg, "size", v))
-        self.groups = {}
-        for layer in ("grid", "overlay", "sprites"):
-            g = self.groups[layer] = kv["InstructionGroup"]()
-            self.widget.canvas.add(g)
-        self.cells = []
-        self.sprites = {}
-        self.ts = 16
-        self.last_tap = (0, -999, -999)
-        self.labels = {}            # (text, font, ...) -> texture
-
-    def echo(self, x, y):
-        """Whether a tap at x, y is the last one over again: the same
-        place within a third of a second, as when one touch reaches Kivy
-        twice.  Answered for real, it could undo the first (opening a menu,
-        then closing it)."""
-        t, lx, ly = self.last_tap
-        now = time.time()
-        self.last_tap = (now, x, y)
-        half = max(8, self.ts // 2)
-        return now - t < 0.3 and abs(x - lx) < half and abs(y - ly) < half
-
-    def kx(self, x):
-        return self.widget.x + x
-
-    def ky(self, y, h=0):
-        """Kivy's y for the bottom of something h high whose top is at y."""
-        return self.widget.y + self.widget.height - y - h
-
-    def size(self):
-        return int(self.widget.width), int(self.widget.height)
-
-    def listen(self, game):
-        """The map resized or moved: lay the tiles out afresh."""
-        self.game = game
-        trigger = self.kv["Clock"].create_trigger(lambda dt: game.layout())
-        self.widget.bind(size=lambda *a: trigger(), pos=lambda *a: trigger())
-
-    # The tiles.
-
-    def texture(self, w, h, pixels):
-        """A texture of RGBA pixels, top row first, drawn sharp."""
-        tex = self.kv["Texture"].create(size=(w, h), colorfmt="rgba")
-        tex.mag_filter = tex.min_filter = "nearest"
-        stride = w * 4
-        flipped = b"".join(pixels[i:i + stride]
-                           for i in range((h - 1) * stride, -1, -stride))
-        tex.blit_buffer(flipped, colorfmt="rgba", bufferfmt="ubyte")
-        return tex
-
-    def load_tiles(self, tiles):
-        """Textures of all_tiles()'s pixel rows, and darkened copies of the
-        terrain."""
-        self.img, self.dimg = {}, {}
-        self.add_tiles(tiles)
-
-    def add_tiles(self, tiles):
-        """More tiles, or new looks for old ones, once the game's begun."""
-        self.add_rgba(make_tile_rgba(tiles)[0])
-
-    def load_rgba(self, rgba):
-        """Textures of tile_rgba()'s tiles, and of the darkened terrain."""
-        self.img, self.dimg = {}, {}
-        self.add_rgba(rgba)
-
-    def add_rgba(self, rgba):
-        for name, (flat, dark) in rgba.items():
-            self.img[name] = self.texture(16, 16, flat)
-            if dark is not None:
-                self.dimg[name] = self.texture(16, 16, dark)
-
-    def set_scale(self, s):
-        """(The textures are drawn at whatever size the squares are.)"""
-
-    def grid(self, cols, rows, ox, oy, ts):
-        kv = self.kv
-        for g in self.groups.values():
-            g.clear()
-        self.ts = ts
-        grid = self.groups["grid"]
-        grid.add(kv["Color"](1, 1, 1, 1))
-        self.cells = []
-        for j in range(rows):
-            for i in range(cols):
-                pos = (self.kx(ox + i * ts), self.ky(oy + j * ts, ts))
-                cell = (kv["Rectangle"](pos=pos, size=(0, 0)),
-                        kv["Rectangle"](pos=pos, size=(0, 0)))
-                grid.add(cell[0])
-                grid.add(cell[1])
-                self.cells.append(cell)
-        sprites = self.groups["sprites"]
-        sprites.add(kv["Color"](1, 1, 1, 1))
-        for which in ("fx", "missile"):
-            r = self.sprites[which] = kv["Rectangle"](size=(0, 0))
-            sprites.add(r)
-
-    def cell(self, idx, layer, name):
-        r = self.cells[idx][layer]
-        if name is None:
-            r.size = (0, 0)
-            return
-        r.texture = (self.dimg[name[1:]] if name[0] == "~"
-                     else self.img[name])
-        r.size = (self.ts, self.ts)
-
-    def sprite(self, which, x, y, name):
-        r = self.sprites.get(which)
-        if r is None:
-            return
-        if name is None:
-            r.size = (0, 0)
-            return
-        r.texture = self.img[name]
-        r.pos = (self.kx(x), self.ky(y, self.ts))
-        r.size = (self.ts, self.ts)
-
-    # Print.
-
-    def label(self, text, font, fill=None, justify="left"):
-        """A texture of print, kept for next time."""
-        key = (text, font, fill, justify, UI[0])
-        tex = self.labels.get(key)
-        if tex is None:
-            if len(self.labels) > 2000:
-                self.labels.clear()
-            lab = self.kv["MarkupLabel"](
-                text=KivyFonts.markup(text, font),
-                color=kivy_rgba(fill or INK), halign=justify,
-                **KivyFonts.options(font))
-            lab.refresh()
-            tex = self.labels[key] = lab.texture
-        return tex
-
-    def measure(self, font, s):
-        return self.label(s, font).width if s else 0
-
-    def linespace(self, font):
-        return self.label("Ag", font).height
-
-    def text_size(self, text, font):
-        tex = self.label(text, font)
-        return tex.width, tex.height
-
-    # The overlay.
-
-    def clear_overlay(self):
-        self.groups["overlay"].clear()
-
-    def add(self, colour, shape):
-        g = self.groups["overlay"]
-        g.add(self.kv["Color"](*kivy_rgba(colour)))
-        g.add(shape)
-
-    def rect(self, x0, y0, x1, y1, fill="", outline="", width=1):
-        kv = self.kv
-        x0, x1 = min(x0, x1), max(x0, x1)
-        y0, y1 = min(y0, y1), max(y0, y1)
-        pos, size = (self.kx(x0), self.ky(y1)), (x1 - x0, y1 - y0)
-        if fill:
-            self.add(fill, kv["Rectangle"](pos=pos, size=size))
-        if outline:
-            self.add(outline, kv["Line"](rectangle=pos + size,
-                                         width=max(1, width * 0.75)))
-
-    def text(self, x, y, text, font, fill, anchor="center", justify="left"):
-        if not text:
-            return
-        tex = self.label(text, font, fill, justify)
-        ax = 0.5 if anchor in ("center", "n", "s") else \
-            self.ANCHOR_X[anchor[-1]]
-        ay = 0.5 if anchor in ("center", "w", "e") else \
-            self.ANCHOR_Y[anchor[0]]
-        left, top = x - tex.width * ax, y - tex.height * ay
-        g = self.groups["overlay"]
-        g.add(self.kv["Color"](1, 1, 1, 1))
-        g.add(self.kv["Rectangle"](texture=tex, size=tex.size,
-                                   pos=(self.kx(left),
-                                        self.ky(top, tex.height))))
-
-    def map_image(self, rows, z, x, y):
-        w, h = len(rows[0]), len(rows)
-        px = bytearray()
-        for row in rows:
-            for c in row:
-                px += bytes((int(c[1:3], 16), int(c[3:5], 16),
-                             int(c[5:7], 16), 255))
-        tex = self.texture(w, h, bytes(px))
-        g = self.groups["overlay"]
-        g.add(self.kv["Color"](1, 1, 1, 1))
-        g.add(self.kv["Rectangle"](texture=tex, size=(w * z, h * z),
-                                   pos=(self.kx(x), self.ky(y, h * z))))
-
-
-KIVY_KEYS = {273: "Up", 274: "Down", 276: "Left", 275: "Right",
-             13: "Return", 271: "KP_Enter", 27: "Escape", 32: "space",
-             9: "Tab", 8: "BackSpace", 269: "KP_Subtract", 270: "KP_Add",
-             282: "F1"}
-KIVY_KEYS.update({256 + n: "KP_%d" % n for n in range(10)})
-KIVY_CHARS = {"+": "plus", "-": "minus", "=": "equal", "?": "question",
-              "/": "slash", ".": "period", "_": "underscore"}
-
-
-class KivyShell:
-    """The window round the map, in Kivy: the same bars, panel, log, entry
-    and buttons as the Tk one, and Kivy's clock and keys."""
-
-    def __init__(self):
-        self.kv = load_kivy()
-        self.fonts = []             # (widget, font): resized together
-        self.raw = {}               # label -> its text, before markup
-        self.log_lines = []
-        self.entry_shown = False
-        self.dialog = None
-        self.tap_guard = 0
-        self.app = None
-
-    def screen_height(self):
-        return self.kv["Window"].height
-
-    def window_size(self):
-        return tuple(int(v) for v in self.kv["Window"].size)
-
-    def set_ui_scale(self, u):
-        UI[0] = u
-        for w, font in self.fonts:
-            w.font_size = KivyFonts.px(font[1])
-            if w in self.raw:
-                w.text = KivyFonts.markup(self.raw[w], font)
-        self.screen.labels.clear()
-        self.show_log()
-
-    # Building.
-
-    def painted(self, widget, colour):
-        """A widget with a background."""
-        kv = self.kv
-        with widget.canvas.before:
-            kv["Color"](*kivy_rgba(colour))
-            r = kv["Rectangle"](pos=widget.pos, size=widget.size)
-        widget.bind(pos=lambda w, v: setattr(r, "pos", v),
-                    size=lambda w, v: setattr(r, "size", v))
-        return widget
-
-    def label(self, font, colour, wrap=False, **kw):
-        lab = self.kv["Label"](markup=True, color=kivy_rgba(colour),
-                               halign="left", valign="top",
-                               **dict(KivyFonts.options(font), **kw))
-        self.fonts.append((lab, font))
-        if wrap:
-            lab.size_hint_y = None
-            lab.height = 0
-            lab.bind(texture_size=lambda w, v: setattr(w, "height", v[1]))
-        else:
-            lab.size_hint = (None, None)
-            lab.bind(texture_size=lambda w, v: setattr(w, "size", v))
-        return lab
-
-    def button(self, text, command, font=None, cls="Button", **kw):
-        font = font or F("Helvetica", 13)
-        b = self.kv[cls](text=text, font_size=KivyFonts.px(font[1]),
-                         bold="bold" in font[2], **kw)
-        self.fonts.append((b, font))
-        if command:
-            b.bind(on_release=lambda w: command())
-        return b
-
-    def build(self, game, buttons, big):
-        kv = self.kv
-        self.game = game
-        if not ANDROID:
-            kv["Window"].system_size = (1180, 860) if big else (980, 720)
-        kv["Window"].clearcolor = kivy_rgba(PANEL)
-        self.root = self.painted(kv["BoxLayout"](orientation="vertical"),
-                                 PANEL)
-        top = self.top = kv["BoxLayout"](size_hint_y=None, height=S(30),
-                                         padding=(S(10), S(6)),
-                                         spacing=S(20))
-        top.add_widget(self.label(F("Helvetica", 16, "bold"), ACCENT,
-                                  text="LARKSPUR HALL"))
-        self.status = self.label(F("Helvetica", 12), INK_DIM)
-        top.add_widget(self.status)
-        top.add_widget(kv["Widget"]())
-        self.turns = self.label(F("Helvetica", 12), INK_DIM)
-        top.add_widget(self.turns)
-        self.root.add_widget(top)
-
-        self.body = kv["BoxLayout"]()
-        self.left = kv["BoxLayout"](orientation="vertical")
-        self.screen = KivyScreen()
-        self.left.add_widget(self.screen.widget)
-        self.log_view = self.painted(kv["ScrollView"](
-            size_hint_y=None, height=S(100), do_scroll_x=False,
-            bar_width=S(4)), LOG_BG)
-        self.log = self.label(F(*MONO), INK, wrap=True,
-                              padding=(S(8), S(4)))
-        self.log.bind(width=lambda w, v: setattr(w, "text_size", (v, None)))
-        self.log_view.add_widget(self.log)
-        self.left.add_widget(self.log_view)
-        self.talkbar = self.painted(kv["BoxLayout"](
-            size_hint_y=None, height=S(34), padding=(S(8), S(4)),
-            spacing=S(6)), PANEL)
-        self.prompt = self.label(F(*MONO), ACCENT, text="Ask about:")
-        self.talkbar.add_widget(self.prompt)
-        self.entry = kv["TextInput"](
-            multiline=False, write_tab=False, text_validate_unfocus=False,
-            background_color=kivy_rgba(LOG_BG),
-            foreground_color=kivy_rgba(INK), cursor_color=kivy_rgba(INK),
-            **{k: v for k, v in KivyFonts.options(F(*MONO)).items()
-               if k in ("font_name", "font_size")})
-        self.fonts.append((self.entry, F(*MONO)))
-        self.entry.bind(on_text_validate=lambda *a: game.on_entry())
-        self.talkbar.add_widget(self.entry)
-        if ANDROID:                 # the keyboard mustn't hide what's typed
-            kv["Window"].softinput_mode = "below_target"
-        self.body.add_widget(self.left)
-
-        self.side = kv["BoxLayout"](orientation="vertical",
-                                    size_hint_x=None, width=S(250),
-                                    padding=(S(10), S(8)), spacing=S(4))
-        self.panelrow = kv["BoxLayout"](size_hint_y=None, height=0,
-                                        spacing=S(10))
-        self.panel = self.label(F(*MONO), INK, wrap=True)
-        self.panel2 = self.label(F(*MONO), INK, wrap=True)
-        for p in (self.panel, self.panel2):
-            p.bind(texture_size=lambda w, v: self.fit_panel())
-        self.panelrow.add_widget(self.panel)
-        self.condition = self.label(F("Menlo", 12, "bold"), BAD, wrap=True)
-        self.side.add_widget(self.panelrow)
-        self.side.add_widget(self.condition)
-        self.spacer = kv["Widget"]()        # (wide: the rest of the height)
-        self.side.add_widget(self.spacer)
-        self.body.add_widget(self.side)
-        self.root.add_widget(self.body)
-
-        self.bar = kv["GridLayout"](size_hint_y=None, height=S(40),
-                                    padding=S(2), spacing=S(4))
-        self.btn = {}
-        for key, label, cmd in buttons:
-            self.btn[key] = b = self.button(label, cmd)
-            self.bar.add_widget(b)
-        self.root.add_widget(self.bar)
-        self.listen(game)
-        self.screen.listen(game)
-        return self.screen
-
-    def fit_panel(self):
-        self.panelrow.height = max(self.panel.height, self.panel2.height
-                                   if self.panel2.parent else 0)
-
-    def arrange(self, tall, W):
-        """Wide: the panel at the side, the buttons in a row; tall (a phone
-        held upright): the panel underneath, the buttons in rows."""
-        lh = self.screen.linespace(F(*MONO))
-        self.top.height = self.screen.linespace(
-            F("Helvetica", 16, "bold")) + S(12)
-        self.talkbar.height = lh + S(14)
-        self.log_view.height = lh * (5 if tall else 7) + S(8)
-        each = max(self.screen.measure(F("Helvetica", 13), b.text)
-                   for b in self.btn.values()) + S(28)
-        n = len(self.btn)
-        rows = 2 if tall else 1
-        while rows < n and -(-n // rows) * each > W:
-            rows += 1
-        self.bar.cols = -(-n // rows)
-        self.bar.height = rows * (lh + S(22)) + S(4)
-        self.body.remove_widget(self.side)
-        if tall:
-            self.body.orientation = "vertical"
-            self.side.size_hint = (1, None)
-            self.spacer.size_hint_y = None
-            self.spacer.height = 0
-            self.side.bind(minimum_height=self.side.setter("height"))
-            self.side.height = self.side.minimum_height
-            wrap_ = (W - S(50)) // 2
-        else:
-            self.body.orientation = "horizontal"
-            self.side.unbind(minimum_height=self.side.setter("height"))
-            self.side.size_hint = (None, 1)
-            self.side.width = S(250)
-            self.spacer.size_hint_y = 1
-            wrap_ = S(230)
-        self.body.add_widget(self.side)
-        for p in (self.panel, self.panel2):
-            p.text_size = (wrap_, None)
-        self.condition.text_size = (W - S(24) if tall else S(230), None)
-
-    # What the window shows round the map.
-
-    def set_label(self, label, text):
-        if self.raw.get(label) != text:
-            self.raw[label] = text
-            label.text = KivyFonts.markup(text, dict(self.fonts)[label])
-
-    def set_status(self, text):
-        self.set_label(self.status, text)
-
-    def set_clock(self, text):
-        self.set_label(self.turns, text)
-
-    def set_condition(self, text):
-        self.set_label(self.condition, text)
-
-    def set_panel(self, first, second=None):
-        self.set_label(self.panel, "\n".join(first))
-        if second is None:
-            if self.panel2.parent:
-                self.panelrow.remove_widget(self.panel2)
-        else:
-            self.set_label(self.panel2, "\n".join(second))
-            if not self.panel2.parent:
-                self.panelrow.add_widget(self.panel2)
-        self.fit_panel()
-
-    def log_add(self, text, tag=None):
-        self.log_lines = self.log_lines[-150:] + [(text, tag)]
-        self.show_log()
-
-    def show_log(self):
-        px = KivyFonts.px(MONO[1])
-        lines = []
-        for text, tag in self.log_lines:
-            line = "[color=%s]%s[/color]" % (LOG_TAGS.get(tag, INK),
-                                              kivy_markup(text, px))
-            lines.append("[b]%s[/b]" % line if tag == "quest" else line)
-        self.log.text = "\n".join(lines)
-        self.kv["Clock"].schedule_once(
-            lambda dt: setattr(self.log_view, "scroll_y", 0), 0)
-
-    def log_clear(self):
-        self.log_lines = []
-        self.log.text = ""
-
-    # The "Your interest:" entry.
-
-    def show_entry(self, focus):
-        self.prompt.text = "Ask about:"
-        self.entry.text = ""
-        if not self.entry_shown:
-            self.left.add_widget(self.talkbar)      # under the log
-            self.entry_shown = True
-        if focus:
-            self.entry.focus = True
-
-    def set_prompt(self, text):
-        self.prompt.text = text
-
-    def hide_entry(self):
-        if self.entry_shown:
-            self.entry.focus = False
-            self.left.remove_widget(self.talkbar)
-            self.entry_shown = False
-
-    def take_entry(self):
-        text, self.entry.text = self.entry.text, ""
-        return text
-
-    # Time.
-
-    def after(self, ms, fn, *args):
-        return self.kv["Clock"].schedule_once(lambda dt: fn(*args),
-                                              ms / 1000)
-
-    def after_idle(self, fn, *args):
-        return self.kv["Clock"].schedule_once(lambda dt: fn(*args), 0)
-
-    def cancel(self, job):
-        job.cancel()
-
-    # The new character dialog.
-
-    def ask_form(self, title, form, done):
-        """The Tk dialog's form (see The form, above) in one scrolling column:
-        done(who), or done(None) if cancelled."""
-        if self.dialog is not None:
-            return
-        self.game.fit()             # (it may open before the first fit)
-        kv = self.kv
-        W, H = self.window_size()
-        width = min(W - S(16), S(form.get("kivy_width", 640)))
-        view = kv["ModalView"](size_hint=(None, None), auto_dismiss=False,
-                               width=width, background_color=(0, 0, 0, .6))
-        scroll = self.painted(kv["ScrollView"](do_scroll_x=False), PANEL)
-        box = kv["BoxLayout"](orientation="vertical", size_hint_y=None,
-                              padding=(S(18), S(14)), spacing=S(6))
-        box.bind(minimum_height=box.setter("height"))
-        inner = width - 2 * S(18)
-        small = F("Helvetica", form.get("size", 12))
-        head = F("Helvetica", form.get("size", 12), "bold")
-        group_id = "%s-%d" % (title, id(view))
-
-        def wrapped(text, font, colour):
-            lab = self.label(font, colour, wrap=True,
-                             text=KivyFonts.markup(text, font))
-            lab.text_size = (inner, None)
-            return lab
-
-        def put(lab, text, colour=None):
-            lab.text = KivyFonts.markup(text, dict(self.fonts)[lab])
-            if colour:
-                lab.color = kivy_rgba(colour)
-        text, font = form["heading"]
-        box.add_widget(wrapped(text, font, ACCENT))
-        if form.get("subheading"):
-            box.add_widget(wrapped(form["subheading"],
-                                   F("Helvetica", 11, "italic"), INK_DIM))
-        bh = self.screen.linespace(F("Helvetica", 13, "bold")) + S(14)
-        name = None
-        if form.get("name") is not None:
-            row = kv["BoxLayout"](size_hint_y=None, spacing=S(8),
-                                  height=self.screen.linespace(F(*MONO)) +
-                                  S(16))
-            if form.get("name_label", "Name:"):
-                row.add_widget(self.label(F("Helvetica", 13), INK,
-                                          text=form.get("name_label",
-                                                        "Name:")))
-            name = kv["TextInput"](
-                text=form["name"], multiline=False, write_tab=False,
-                background_color=kivy_rgba(LOG_BG),
-                foreground_color=kivy_rgba(INK), cursor_color=kivy_rgba(INK),
-                **{k: v for k, v in KivyFonts.options(F(*MONO)).items()
-                   if k in ("font_name", "font_size")})
-            row.add_widget(name)
-            box.add_widget(row)
-        getters = {}            # choice key -> () -> value
-        setters = {}            # choice key -> (value) -> None
-        lines = []              # (label, fn(who))
-        refresh = []
-
-        def toggles(key, options, chosen, font, cols):
-            """A grid of buttons, one of them down; returns the grid and a
-            getter."""
-            grid = kv["GridLayout"](cols=cols, size_hint_y=None,
-                                    spacing=S(4))
-            grid.bind(minimum_height=grid.setter("height"))
-            picks = {}
-            for label, v in options:
-                b = picks[v] = self.button(
-                    label, None, font, "ToggleButton",
-                    group="%s-%s" % (group_id, key),
-                    allow_no_selection=False,
-                    state="down" if v == chosen else "normal",
-                    size_hint_y=None, height=bh)
-                b.value = v
-                b.bind(state=lambda w, s: s == "down" and show())
-                grid.add_widget(b)
-            return grid, lambda: next((v for v, b in picks.items()
-                                       if b.state == "down"), chosen)
-        many = 2 if inner < S(520) else 3
-        if form.get("sexes"):
-            grid, getters["sex"] = toggles("sex", [
-                (label, s) for s, label in form["sexes"]], form["sex"],
-                small, len(form["sexes"]))
-            box.add_widget(grid)
-        fields = sorted(form["fields"], key=lambda f: f.get("column", 0))
-        preview = None
-        pcol = form.get("preview_column", 0)
-
-        def add_preview():
-            nonlocal preview
-            preview = kv["Widget"](size_hint=(None, None),
-                                   size=(S(128), S(128)))
-            holder = kv["BoxLayout"](size_hint_y=None, height=S(128))
-            holder.add_widget(preview)
-            box.add_widget(holder)
-        for f in fields:
-            if form.get("preview") and preview is None and \
-                    f.get("column", 0) >= pcol:
-                add_preview()       # at the top of its column
-            kind = f["kind"]
-            if kind in ("choice", "radios"):
-                if f.get("label"):
-                    box.add_widget(wrapped(f["label"], head, ACCENT))
-                holder = kv["BoxLayout"](size_hint_y=None, height=0)
-                box.add_widget(holder)
-                state = {"values": None, "get": lambda f=f: f["default"],
-                         "set": lambda v: None}
-
-                def fill(who, f=f, holder=holder, state=state):
-                    if f["kind"] == "radios":
-                        values = [v for v, _ in f["values"]]
-                        options = [(label, v) for v, label in f["values"]]
-                    else:
-                        values = f["values"](who) if callable(f["values"]) \
-                            else f["values"]
-                        options = [(v, v) for v in values]
-                    if values == state["values"]:
-                        return
-                    old = state["get"]()
-                    chosen = old if old in values else values[0]
-                    holder.clear_widgets()
-                    if f.get("menu"):
-                        sp = kv["Spinner"](
-                            text=chosen, values=values, size_hint_y=None,
-                            height=bh, font_size=KivyFonts.px(small[1]))
-                        sp.bind(text=lambda w, v: show())
-                        holder.add_widget(sp)
-                        holder.height = bh
-                        state["get"] = lambda sp=sp: sp.text
-                        state["set"] = lambda v, sp=sp: setattr(sp, "text",
-                                                                v)
-                    else:
-                        grid, get = toggles(
-                            f.get("key", "r"), options, chosen,
-                            head if f.get("bold") else small,
-                            f.get("cols", many))
-                        holder.add_widget(grid)
-                        grid.bind(height=lambda w, v, h=holder:
-                                  setattr(h, "height", v))
-                        holder.height = grid.height
-                        state["get"] = get
-
-                        def put_(v, grid=grid):
-                            for b in grid.children:
-                                if getattr(b, "value", None) == v:
-                                    b.state = "down"
-                        state["set"] = put_
-                    state["values"] = values
-                getters[f["key"]] = lambda state=state: state["get"]()
-                setters[f["key"]] = lambda v, state=state: state["set"](v)
-                refresh.append(fill)
-            elif kind == "points":
-                box.add_widget(wrapped(f["label"], head, ACCENT))
-                for k in f["keys"]:
-                    r = kv["BoxLayout"](size_hint_y=None, height=bh,
-                                        spacing=S(6))
-                    lab = self.label(F(*MONO), INK, pos_hint={"center_y": .5})
-                    lines.append((lab, lambda who, k=k, f=f: f["line"](k)))
-                    r.add_widget(lab)
-                    r.add_widget(kv["Widget"]())
-                    for d, t in ((-1, "-"), (1, "+")):
-                        r.add_widget(self.button(
-                            t, lambda k=k, d=d, f=f: (f["bump"](k, d),
-                                                      show()),
-                            F("Helvetica", 14, "bold"), size_hint_x=None,
-                            width=bh * 1.4))
-                    box.add_widget(r)
-            elif kind == "checks":
-                box.add_widget(wrapped(f["label"], head, ACCENT))
-                grid = kv["GridLayout"](cols=f.get("cols", 2),
-                                        size_hint_y=None, spacing=S(4))
-                grid.bind(minimum_height=grid.setter("height"))
-                buttons = {}
-                for item, label, enabled in f["items"]:
-                    b = buttons[item] = self.button(
-                        label, None, small, "ToggleButton",
-                        state="down" if f["on"](item) else "normal",
-                        disabled=not enabled, size_hint_y=None, height=bh)
-                    b.bind(on_release=lambda w, item=item, f=f: (
-                        f["toggle"](item), show()))
-                    grid.add_widget(b)
-                box.add_widget(grid)
-
-                def sync(who, f=f, buttons=buttons):
-                    for item, _, _ in f["items"]:
-                        buttons[item].state = "down" if f["on"](item) \
-                            else "normal"
-                refresh.append(sync)
-            elif kind == "text":
-                lab = wrapped("", f.get("font", F(*MONO)),
-                              f.get("colour", INK))
-                box.add_widget(lab)
-                lines.append((lab, f["fn"]))
-        if form.get("preview") and preview is None:
-            add_preview()
-        sheet_box = kv["BoxLayout"](orientation="vertical", size_hint_y=None,
-                                    spacing=S(8))
-        sheet_box.bind(minimum_height=sheet_box.setter("height"))
-        box.add_widget(sheet_box)
-        sheet_labels = []
-        error = wrapped("", small, BAD)
-        box.add_widget(error)
-
-        def current():
-            who = {key: get() for key, get in getters.items()}
-            who["name"] = name.text if name is not None else ""
-            who.setdefault("sex", form.get("sex", ""))
-            return who
-
-        closed = []
-
-        def show():
-            if closed:              # (a last layout as it goes)
-                return
-            who = current()
-            new = form.get("renamed", lambda w: None)(who)
-            if new is not None and name is not None:
-                name.text = new
-            for fn in refresh:
-                fn(who)
-            who = current()
-            for lab, fn in lines:
-                put(lab, fn(who))
-            if preview is not None:
-                rows = form["preview"](who)
-                px = bytearray()
-                for row in rows:
-                    for c in row:
-                        c = c or LOG_BG
-                        px += bytes((int(c[1:3], 16), int(c[3:5], 16),
-                                     int(c[5:7], 16), 255))
-                tex = self.screen.texture(16, 16, bytes(px))
-                preview.canvas.clear()
-                with preview.canvas:
-                    kv["Color"](1, 1, 1, 1)
-                    kv["Rectangle"](texture=tex, pos=preview.pos,
-                                    size=preview.size)
-            parts = form["sheet"](who)
-            while len(sheet_labels) < len(parts):
-                lab = wrapped("", F(*MONO), INK)
-                sheet_box.add_widget(lab)
-                sheet_labels.append(lab)
-            for lab, (text, colour, font) in zip(sheet_labels, parts):
-                lab.font_size = KivyFonts.px(font[1])
-                lab.font_name = KivyFonts.options(font)["font_name"]
-                lab.bold = "bold" in font[2]
-                lab.italic = "italic" in font[2]
-                self.fonts = [(w, fo) if w is not lab else (w, font)
-                              for w, fo in self.fonts]
-                put(lab, text, colour)
-            for lab in sheet_labels[len(parts):]:
-                put(lab, "")
-            put(error, "")
-
-        def act(fn):
-            new = fn(current())
-            if isinstance(new, str) and name is not None:
-                name.text = new
-            elif isinstance(new, dict):
-                for key, value in new.items():
-                    setters[key](value)
-            show()
-
-        def close():
-            closed.append(True)
-            widgets = set()
-            todo = [view]
-            while todo:
-                w = todo.pop()
-                widgets.add(w)
-                todo += w.children
-            self.fonts = [(w, f) for w, f in self.fonts
-                          if w not in widgets]
-            self.dialog = None
-            view.dismiss()
-            self.tap_guard = time.time() + 0.6
-
-        def begin(*_):
-            if self.dialog is None:
-                return
-            who = current()
-            problem = form.get("check", lambda w: None)(who)
-            if problem:
-                put(error, problem)
-                return
-            close()
-            done(who)
-
-        def cancel(*_):
-            if self.dialog is None or not form.get("cancel", True):
-                return
-            close()
-            done(None)
-        bar = kv["GridLayout"](cols=2, size_hint_y=None, spacing=S(8))
-        bar.bind(minimum_height=bar.setter("height"))
-        for label, fn in form.get("actions", ()):
-            bar.add_widget(self.button(label, lambda fn=fn: act(fn),
-                                       size_hint_y=None, height=bh))
-        if form.get("cancel", True):
-            bar.add_widget(self.button("Cancel", cancel, size_hint_y=None,
-                                       height=bh))
-        bar.add_widget(self.button(form.get("begin", "Begin"), begin,
-                                   size_hint_y=None, height=bh))
-        box.add_widget(kv["Widget"](size_hint_y=None, height=S(6)))
-        box.add_widget(bar)
-        show()
-        if name is not None:
-            name.bind(on_text_validate=begin)
-        scroll.add_widget(box)
-        view.add_widget(scroll)
-        box.bind(height=lambda w, v: setattr(view, "height",
-                                             min(v, H - S(16))))
-        if preview is not None:
-            preview.bind(pos=lambda *a: show())
-        self.dialog = {"begin": begin, "cancel": cancel, "name": name}
-        view.open()
-        if not ANDROID and name is not None:
-            def focus(dt):              # (no on-screen keyboard on a phone)
-                name.focus = True
-                name.select_all()
-            self.kv["Clock"].schedule_once(focus, 0.1)
-
-    def dialog_shrunk(self):
-        return False
-
-    # Keys, and the window.
-
-    def listen(self, game):
-        win = self.kv["Window"]
-
-        def key_down(window, key, scancode, codepoint, modifiers):
-            ctrl = "ctrl" in modifiers or "meta" in modifiers
-            if key == ord("q") and ctrl:
-                game.quit()
-                return True
-            d = self.dialog
-            if d is not None:
-                if key == 27:
-                    d["cancel"]()
-                elif key in (13, 271) and not getattr(d["name"], "focus", False):
-                    d["begin"]()
-                return key == 27
-            if self.entry.focus:
-                if key == 27:
-                    game.end_talk()
-                    return True
-                if key in (273, 274) and game.talk:
-                    game.on_key(Key(KIVY_KEYS[key], 0))     # choosing
-                    return True
-                return False            # typing a word to say
-            name = KIVY_KEYS.get(key)
-            if name is None and codepoint:
-                name = KIVY_CHARS.get(codepoint, codepoint)
-                if "shift" in modifiers and codepoint.isalpha():
-                    name = codepoint.upper()
-            if name is None:
-                return False
-            if name == "Escape" and game.talk:
-                game.end_talk()         # (the Back button, on a phone)
-                return True
-            game.on_key(Key(name, (0x04 if ctrl else 0) |
-                            (0x08 if "alt" in modifiers else 0)))
-            return True
-        win.bind(on_key_down=key_down)
-        win.bind(on_resize=lambda *a: game.on_resize())
-        win.bind(on_request_close=lambda *a, **k: game.quit() or True)
-
-    def set_icon(self):
-        path = os.path.join(tempfile.gettempdir(), "larkspur-icon.png")
-        try:
-            with open(path, "wb") as f:
-                f.write(base64.b64decode(ICON_PNG))
-            self.kv["Window"].set_icon(path)
-        except OSError:
-            pass
-
-    def run(self, make_game):
-        """Open the window saying the game is on its way, and only then
-        make it (make_game(): the slow part, with every tile to draw and
-        every tune to write), and put it in the window in place of that.
-        A phone takes a while over it, and a blank window looks stuck."""
-        kv, shell = self.kv, self
-        Clock, Window = kv["Clock"], kv["Window"]
-        Window.clearcolor = kivy_rgba(PANEL)
-        loading = kv["BoxLayout"](orientation="vertical")
-        size = min(Window.width, Window.height)
-        loading.add_widget(kv["Widget"]())
-        loading.add_widget(kv["Label"](
-            text="Larkspur Hall", bold=True, color=kivy_rgba(ACCENT),
-            font_size=max(18, size // 11), size_hint_y=None,
-            height=max(30, size // 7)))
-        loading.add_widget(kv["Label"](
-            text="Loading...", color=kivy_rgba(INK_DIM),
-            font_size=max(12, size // 22), size_hint_y=None,
-            height=max(20, size // 10)))
-        loading.add_widget(kv["Widget"]())
-
-        class LarkspurHall(kv["App"]):
-            title = "Larkspur Hall"
-            game = None
-
-            def build(app):
-                return loading
-
-            def on_start(app):
-                """The game, once "Loading..." has been drawn (twice, as
-                the first frame on a phone can come before the window's
-                shown)."""
-                Window.bind(on_flip=app.drawn)
-
-            def drawn(app, *args):
-                app.flips = getattr(app, "flips", 0) + 1
-                if app.flips == 2:
-                    Window.unbind(on_flip=app.drawn)
-                    Clock.schedule_once(app.begin, 0)
-
-            def begin(app, dt):
-                game = make_game()
-                Window.remove_widget(loading)
-                Window.add_widget(shell.root)
-                app.root = shell.root
-                app.game = game
-                # Fit the window now it's up: a phone's comes up at its
-                # size without ever being resized.
-                Clock.schedule_once(lambda dt: game.fit(True), 0)
-
-            def on_pause(app):
-                """Switched away from: Android may close the app without
-                another word, so the game is saved now."""
-                if app.game:
-                    app.game.save()
-                    app.game.sound.stop_music()
-                return True
-
-            def on_resume(app):
-                if app.game:
-                    app.game.sound.tick()
-        self.app = LarkspurHall()
-        self.app.run()
-
-    def close(self):
-        if self.app is not None:
-            self.app.stop()
-        else:
-            self.kv["Window"].close()
-
-
-
-class Game:
     def __init__(self, shell):
         """The game, in the window shell (a TkShell or a KivyShell) gives
         it."""
@@ -6024,58 +3471,6 @@ class Game:
         self.pad_axes = {}
         self.pad_poll()
 
-    # ── Gamepad ──
-
-    def pad_poll(self):
-        while True:
-            try:
-                kind, number, value = self.pad.events.get_nowait()
-            except queue.Empty:
-                break
-            name = PAD_BUTTONS.get(number) if kind & 1 else None
-            if name in ("left", "right", "up", "down"):
-                self.pad_hold({"left": (-1, 0), "right": (1, 0),
-                               "up": (0, -1), "down": (0, 1)}[name]
-                              if value else None)
-            elif name and value:
-                self.pad_button(name)
-            elif kind & 2 and number in PAD_STICK + PAD_HAT:
-                self.pad_axes[number] = value
-                held = None
-                for ax, ay in (PAD_HAT, PAD_STICK):
-                    vx, vy = self.pad_axes.get(ax, 0), self.pad_axes.get(ay, 0)
-                    if max(abs(vx), abs(vy)) > PAD_DEADZONE:
-                        held = ((1 if vx > 0 else -1, 0) if abs(vx) >= abs(vy)
-                                else (0, 1 if vy > 0 else -1))
-                        break
-                if held != self.pad_dir:
-                    self.pad_hold(held)
-        self.shell.after(30, self.pad_poll)
-
-    def pad_hold(self, d):
-        self.pad_dir = d
-        if d:
-            self.pad_direction(d)
-            self.shell.after(350, self.pad_repeat, d)
-
-    def pad_repeat(self, d):
-        if self.pad_dir == d:
-            self.pad_direction(d)
-            self.shell.after(160, self.pad_repeat, d)
-
-    def pad_direction(self, d):
-        self.walking = None
-        if self.menu:
-            self.menu_move(-1 if d in ((0, -1), (-1, 0)) else 1)
-        elif self.busy or self.talk:
-            pass
-        elif self.overlay:
-            self.close_overlay()
-        elif self.aim:
-            self.aimed(*d)
-        else:
-            self.move(*d)
-
     def pad_button(self, name):
         self.walking = None
         if self.busy:
@@ -6097,61 +3492,6 @@ class Game:
         {"a": self.wait, "x": self.chore_here, "y": self.favor_menu,
          "lb": self.use_menu, "rb": self.journal, "view": self.toggle_map,
          "start": self.action_menu}.get(name, lambda: None)()
-
-    def animate(self):
-        """Flip every animated square to its other frame."""
-        self.frame ^= 1
-        if self.shown and not self.overlay:
-            scr = self.screen
-            for idx, (base, top) in enumerate(self.shown):
-                nb, nt = self.framed(base), self.framed(top)
-                if (nb, nt) == (base, top):
-                    continue
-                self.shown[idx] = (nb, nt)
-                if nb != base:
-                    scr.cell(idx, 0, nb)
-                if nt != top:
-                    scr.cell(idx, 1, nt)
-        self.shell.after(500, self.animate)
-
-    def framed(self, name):
-        if not name or name[0] == "~":
-            return name
-        root = name[:-2] if name.endswith("@1") else name
-        return root + "@1" if self.frame and root in self.animated else root
-
-    def music_tick(self):
-        self.sound.tick()
-        self.shell.after(100, self.music_tick)
-
-
-    # ── Images ──
-
-    def load_images(self):
-        """The tiles, darkened copies of the terrain for squares remembered
-        but not seen, and an average colour of each for the map."""
-        if hasattr(self.screen, "load_rgba"):       # Kivy: from the cache
-            rgba, self.avg = tile_rgba()
-            self.animated = {n for n in rgba if n + "@1" in rgba}
-            self.tile_names = set(rgba)
-            self.screen.load_rgba(rgba)
-            self.screen.set_scale(self.scale)
-            return
-        tiles = all_tiles()
-        self.avg = {}
-        for name, px in tiles.items():
-            if name.split("@")[0] in SPRITES:
-                continue
-            tot = [0, 0, 0]
-            for r in px:
-                for c in r:
-                    for i in range(3):
-                        tot[i] += int(c[1 + 2 * i:3 + 2 * i], 16)
-            self.avg[name] = "#%02x%02x%02x" % tuple(v // 256 for v in tot)
-        self.animated = {n for n in tiles if n + "@1" in tiles}
-        self.tile_names = set(tiles)
-        self.screen.load_tiles(tiles)
-        self.screen.set_scale(self.scale)
 
     def paint_people(self):
         """The tiles that are rolled for each game: you, the other maids,
@@ -6180,8 +3520,6 @@ class Game:
         self.animated |= {n for n in tiles if n + "@1" in tiles}
         self.tile_names |= set(tiles)
 
-    # ── Your maid ──
-
     @staticmethod
     def make_maid(who):
         """Your maid, from what the creation dialog rolled."""
@@ -6208,9 +3546,6 @@ class Game:
                 not getattr(self, "area", None):
             return
         self.on_tap(ev)
-
-
-
 
     def ask_maid(self, done, title="The new maid"):
         """Maid creation: a name, and everything else rolled on the tables,
@@ -6272,12 +3607,6 @@ class Game:
         r = roll_maid(rng)
         r["devil"] = False
         return {"name": name, "rolled": r}
-
-    # ── Game setup ──
-
-    def setup_world(self, seed):
-        self.world = generate_world(seed)
-        self.cache = {}
 
     def new_game(self, who=None):
         if who is None:
@@ -6342,15 +3671,6 @@ class Game:
         self.learn("phantom", quiet=True)
         self.layout()
         self.save()
-
-    def reset_view(self):
-        self.overlay = None
-        self.overlay_text = None
-        self.end_talk()
-        self.busy = False
-        self.aim = None
-        self.menu = None
-        self.walking = None
 
     def restore(self, g):
         self.setup_world(int(g["seed"]))
@@ -6418,14 +3738,6 @@ class Game:
         except OSError:
             pass
 
-    def quit(self):
-        self.save()
-        self.sound.stop_music()
-        self.shell.close()
-
-
-    # ── Areas ──
-
     def get_area(self, key):
         if key in self.cache:
             return self.cache[key]
@@ -6459,6 +3771,7 @@ class Game:
                   (690, "dining"), (780, "library"), (900, "parlour"),
                   (990, "garden"), (1080, "library"), (1110, "dining"),
                   (1170, "parlour"), (1200, "bathroom"), (1260, "bedroom"))
+
     MAID_ROOMS = ("kitchen", "laundry", "dining", "parlour", "library",
                   "ballroom", "office", "quarters", "bathroom")
 
@@ -6674,18 +3987,6 @@ class Game:
                  "info")
         self.enter(area, area.start if delta > 0 else area.down, "stairs")
 
-    # ── Messages ──
-
-    def say(self, text, tag=None):
-        self.shell.log_add(text, tag)
-
-    @staticmethod
-    def the(mob):
-        return mob.name if mob.boss or mob.role or mob.name[0].isupper() \
-            else "the " + mob.name
-
-    # ── Numbers ──
-
     def has(self, power):
         return power in self.p["powers"]
 
@@ -6829,8 +4130,6 @@ class Game:
         if p["favor"] < 0:
             self.shell.after(1, self.below_zero)
         self.render()
-
-    # ── Stress Explosions ──
 
     QUIET_BOOMS = ("sleep", "seclusion", "prayer", "crying", "racing",
                    "running", "shopping", "binge")
@@ -6980,25 +4279,6 @@ class Game:
             "mad")
         return True
 
-    # ── Time ──
-
-    def now(self):
-        return START + datetime.timedelta(minutes=self.turn)
-
-    def day_no(self):
-        return (self.now() - START.replace(hour=0)).days
-
-
-    def date_text(self):
-        t = self.now()
-        return "%s %02d:%02d (Day %d)" % (WEEKDAYS[self.day_no() % 7],
-                                          t.hour, t.minute,
-                                          self.day_no() + 1)
-
-    def clock(self):
-        t = self.now()
-        return t.hour * 60 + t.minute
-
     def phase(self):
         h = self.now().hour
         return ("night" if h >= 22 or h < 6 else "dawn" if h < 7 else
@@ -7128,8 +4408,6 @@ class Game:
         if not city:
             return
 
-    # ── Turns ──
-
     def on_key(self, ev):
         if self.talk and self.menu and not self.busy and \
                 not ev.state & 0x0C:
@@ -7214,33 +4492,6 @@ class Game:
         elif k in ("n", "N"):
             self.ask_new_game()
 
-    def turn_page(self, d):
-        """A page on in a long text box; False if there are no more that
-        way."""
-        n = getattr(self, "text_page", 0) + d
-        if not 0 <= n < getattr(self, "text_pages_n", 1):
-            return False
-        self.text_page = n
-        self.render()
-        return True
-
-    def close_overlay(self):
-        if self.overlay in PAGED and self.turn_page(1):
-            return
-        if self.overlay in ("won", "doom"):
-            self.action_menu()
-            return
-        self.overlay = None
-        self.render()
-
-    def ready(self):
-        return bool(getattr(self, "area", None)) and not (
-            self.busy or self.talk or self.overlay or self.menu)
-
-
-    def can_stand(self, x, y):
-        return self.area.grid[y][x] in WALKABLE
-
     def move(self, dx, dy):
         if not self.ready():
             return
@@ -7260,6 +4511,7 @@ class Game:
                  "fountain", "statue", "wall", "pillar", "stone",
                  "wall_room", "hedge", "tree", "glasshouse", "henhouse",
                  "lodge", "chair", "crate_open"}
+
     LINK_TILES = {"door", "stairs_cellar", "stairs_attic", "maze_gate"}
 
     def step(self, dx, dy):
@@ -7314,18 +4566,6 @@ class Game:
             return "turn"
         return "moved"
 
-    def bump(self):
-        self.say("Blocked.", "info")
-        self.sound.play("bump")
-
-    @staticmethod
-    def floor_spots(a):
-        if not hasattr(a, "floor_cache"):
-            a.floor_cache = [(x, y) for y in range(a.h) for x in range(a.w)
-                             if a.grid[y][x] == "dfloor"]
-        return a.floor_cache
-
-
     def end_turn(self, cost=1):
         """A turn: a minute, or half of one striding along a corridor."""
         a = self.area
@@ -7371,8 +4611,6 @@ class Game:
         if a.kind == "city":
             self.spawn_city()
         self.render()
-
-    # ── Troublemakers ──
 
     def can_go(self, mob, x, y):
         a = self.area
@@ -7443,31 +4681,8 @@ class Game:
                 break
         return False
 
-    def drift(self, mob):
-        if random.random() < 0.3:
-            sx, sy = random.choice(DIRS)
-            if self.can_go(mob, mob.x + sx, mob.y + sy):
-                mob.x += sx
-                mob.y += sy
-
-    def wander(self, mob):
-        if mob.roam is None or random.random() > 0.3:
-            return
-        dx, dy = random.choice(DIRS)
-        x, y = mob.x + dx, mob.y + dy
-        a = self.area
-        if (a.inside(x, y) and a.grid[y][x] in mob.roam
-                and not a.mob_at(x, y) and [x, y] != self.pos
-                and not any((x + ex, y + ey) in a.links for ex, ey in DIRS)
-                and (mob.home is None or abs(x - mob.home[0]) +
-                     abs(y - mob.home[1]) <= 5)):
-            mob.x, mob.y = x, y
-
-
     def spawn_city(self):
         pass
-
-    # ── Contests ──
 
     def take_on(self, mob):
         """Walking into a troublemaker: choose how to take it on, the
@@ -7623,10 +4838,6 @@ class Game:
         elif k == "agent":
             self.agent_beaten()
 
-    # ── Chores ──
-    #
-    # id: what it is, its window (minutes from midnight), and where.
-
     CHORES = {
         "wake": ("wake the Master", 390, 450, "bedroom"),
         "breakfast": ("serve breakfast", 420, 510, "dining"),
@@ -7639,6 +4850,7 @@ class Game:
         "bath": ("draw the Master's bath", 1200, 1260, "bathroom"),
         "bedtime": ("put the Master to bed", 1260, 1320, "bedroom"),
     }
+
     MEAL_CHORE = {"breakfast": "breakfast", "lunch": "lunch", "tea": "tea",
                   "dinner": "dinner"}
 
@@ -7814,8 +5026,6 @@ class Game:
         else:
             self.bump()
 
-    # ── The kitchen ──
-
     def stove_menu(self):
         p = self.p
         items = []
@@ -7930,8 +5140,6 @@ class Game:
         self.say("Hot honey and lemon, in the Master's favourite mug.",
                  "good")
 
-    # ── The laundry ──
-
     def do_laundry(self):
         if self.chore_key("laundry") in self.st["chores"] and \
                 self.st["fresh"] >= 6:
@@ -7973,8 +5181,6 @@ class Game:
             ", ".join(bad[:n]), self.st["fresh"]), "good")
         self.end_turn()
 
-    # ── The henhouse ──
-
     def henhouse(self):
         p = self.p
         if self.st["hens"]:
@@ -8000,8 +5206,6 @@ class Game:
         if p["items"].get("eggs") and random.random() < 0.2:
             self.spoil_uniform("dirty", "stockings")
 
-    # ── Sweeping ──
-
     def sweep(self, x, y):
         a = self.area
         if a.items.get((x, y)) != "dustpile":
@@ -8016,8 +5220,6 @@ class Game:
         self.say("You sweep up the dust.", "info")
         if self.st[key] >= 6 and self.chore_open("cleaning"):
             self.did_chore("cleaning", "The house gleams.")
-
-    # ── Bed ──
 
     def bed_menu(self):
         a = self.area
@@ -8056,17 +5258,6 @@ class Game:
         p["stress"] = 0
         self.say("You wake refreshed. It's %s." % self.date_text(), "good")
         self.layout()
-
-    def bed_spot(self, area):
-        for y in range(area.h):
-            for x in range(area.w):
-                if area.grid[y][x] == "bed" and y + 1 < area.h and \
-                        area.grid[y + 1][x] in INSIDE_FLOOR:
-                    return x, y + 1
-        return area.start
-
-
-    # ── Serving the Master ──
 
     def serve(self, mob):
         """Walking up to the Master: whatever's due."""
@@ -8122,8 +5313,6 @@ class Game:
                 self.npc_say(mob, "Thank you. *sniff*")
             return True
         return False
-
-    # ── Things ──
 
     def give_item(self, n, k=1):
         p = self.p
@@ -8310,8 +5499,6 @@ class Game:
         self.say("You shake it off. (-%d Stress)" % self.lose_stress(d),
                  "good")
 
-    # ── Favor ──
-
     def favor_menu(self):
         if not self.ready():
             return
@@ -8379,8 +5566,6 @@ class Game:
         self.gain_stress(roll("1d6"), quiet=True)
         self.gain_favor(roll("1d3"), "You catch the Master's eye, and hold "
                         "it. The Master blushes.")
-
-    # ── Searching ──
 
     def search(self):
         if not self.ready():
@@ -8520,16 +5705,6 @@ class Game:
             self.say("An old trunk: moth-eaten curtains. A moth flies out "
                      "and looks at you.", "info")
 
-    # ── Clues ──
-
-    def learn(self, cid, quiet=False):
-        if cid in self.clues:
-            return
-        self.clues.append(cid)
-        if not quiet:
-            self.say("(Your journal has a new entry. J reads it.)", "quest")
-            self.sound.play("gold")
-
     def hear(self, text):
         """Words in CAPITALS: things to ask about."""
         words = re.findall(r"\b[A-Z][A-Z']{2,}\b", text)
@@ -8538,20 +5713,12 @@ class Game:
                                    "THE", "AND") and
                       not re.fullmatch(r"[IVXLC]+", w)]
 
-    # ── Talking ──
-
     def speaker(self, mob):
         if mob.role == "master":
             return "The Master"
         return cap(mob.name) if mob.known or mob.role in (
             "headmaid", "butler", "dowager", "grocer") or mob.kind or \
             mob.event else cap(mob.title)
-
-    def npc_say(self, mob, text):
-        text = fill(text, self.world)
-        self.say("%s: %s" % (self.speaker(mob), text), "talk")
-        self.hear(text)
-
 
     def start_talk(self, mob):
         p = self.p
@@ -8681,31 +5848,6 @@ class Game:
                        [(w, lambda w=w: self.choose_words(w))
                         for w in words + ["BYE"]],
                        lambda: self.choose_words("bye"))
-
-    def choose_words(self, w):
-        self.say("> " + (w or "nothing"), "you")
-        self.converse(w.lower())
-        self.talk_menu()
-
-    def end_talk(self):
-        self.menu = None
-        self.talk = None
-        self.shell.hide_entry()
-        if getattr(self, "p", None) and getattr(self, "area", None):
-            self.render()
-
-    def on_entry(self, ev=None):
-        text = self.shell.take_entry().strip()
-        if not self.talk:
-            return
-        if not text and self.menu:
-            self.menu_pick()            # the word the arrow keys chose
-            return
-        self.menu = None
-        self.say("> " + (text or "bye"), "you")
-        self.converse(text.lower())
-        self.talk_menu()
-
 
     def converse(self, w):
         t = self.talk
@@ -8970,8 +6112,6 @@ class Game:
             self.say("%s likes you now." % self.world["people"][role][
                 "name"], "good")
 
-    # ── The Phantom ──
-
     def fits(self, role):
         """How many of the clues you've found point at someone."""
         return sum(role in self.world["tells"][i][1] for i in self.tells)
@@ -9128,8 +6268,6 @@ class Game:
             self.say("%s loses a great deal of Favor. (-%d)" % (
                 w["people"][ph]["name"], n), "info")
 
-    # ── Walks with the Master ──
-
     def invite(self, mob):
         p = self.p
         if mob.ally:
@@ -9231,8 +6369,6 @@ class Game:
                         "garden"):
                     self.area.mobs.remove(m)
 
-    # ── The grocer ──
-
     def offers(self, mob):
         """(label, price, what happens) for what someone will sell you."""
         o = []
@@ -9249,21 +6385,6 @@ class Game:
                     o.append((cap(desc.split(":")[0]), price, give(n)))
         return o
 
-    def list_offers(self, mob):
-        if self.closed(mob):
-            self.npc_say(mob, "We're closed!")
-            return
-        offers = self.offers(mob)
-        if not offers:
-            self.npc_say(mob, "I've got nothing else you'd want.")
-            return
-        self.npc_say(mob, "Here's what we've got.")
-        self.talk["mode"] = "buy"
-
-
-    def closed(self, mob):
-        return False
-
     def buy(self, mob, n):
         p = self.p
         offers = self.offers(mob)
@@ -9279,14 +6400,6 @@ class Game:
         what()
         self.sound.play("gold")
         self.render_chrome()
-
-    # ── Errands ──
-
-    def give_errand(self, mob):
-        for e in self.world["errands"]:
-            if e["giver"] == mob.role:
-                mob.errand = e
-
 
     def errand(self, mob):
         e = mob.errand
@@ -9356,11 +6469,6 @@ class Game:
                              "post.")
                 return
         self.npc_say(mob, "Hm?")
-
-    # ── Random Events ──
-
-    def active_event(self, eid):
-        return eid in self.st["events"]
 
     def random_event(self, eid):
         w = self.world
@@ -9670,8 +6778,6 @@ class Game:
             self.spoil_uniform("dirty")
         self.end_turn()
 
-    # ── The Phantom's nights ──
-
     def phantom_night(self, day):
         """One in the morning: the Phantom walks."""
         if "phantom_caught" in self.flags:
@@ -9760,8 +6866,6 @@ class Game:
                  (x, y) not in area.items]
         if spots:
             area.items[random.Random(area.site).choice(spots)] = "clue"
-
-    # ── Sunday ──
 
     def serve_dowager(self, mob):
         p = self.p
@@ -9861,6 +6965,7 @@ class Game:
               "3d6"),
              (999, "The cake is just too good. The Master can't stop "
                    "crying.", "4d6"))
+
     PRESENT_TABLE = ((0, "comes off as some kind of prank", "-2d6"),
                      (3, "isn't to the Master's taste", "-1d6"),
                      (7, "gets a polite thank you", "0"),
@@ -10069,8 +7174,6 @@ class Game:
         self.sound.play("death")
         self.render()
 
-    # ── Journal, sheet and rota ──
-
     def journal(self):
         if self.busy or self.talk:
             return
@@ -10233,20 +7336,6 @@ class Game:
         items.append(("Never mind", lambda: None))
         self.open_menu("Wait", items)
 
-    def wait_for(self, minutes):
-        if any(m.hostile and abs(m.x - self.pos[0]) + abs(
-                m.y - self.pos[1]) <= 5 for m in self.area.mobs):
-            self.say("Not with that about.", "bad")
-            return
-        self.pass_time(minutes)
-        if self.overlay:
-            return
-        self.refresh_people()
-        self.say("It's %s." % self.date_text(), "info")
-        self.render()
-
-    # ── Arriving ──
-
     def on_arrival(self):
         a = self.area
         p = self.p
@@ -10289,36 +7378,6 @@ class Game:
                             city.grid[y + dy][x + dx] in CITY_GROUND:
                         return x + dx, y + dy
         return city.start
-
-    # ── Menus ──
-
-    def open_menu(self, title, items, cancel=None):
-        self.menu = {"title": title, "items": items, "sel": 0,
-                     "cancel": cancel}
-        self.render()
-
-    def menu_move(self, d):
-        m = self.menu
-        m["sel"] = (m["sel"] + d) % len(m["items"])
-        self.render()
-
-    def menu_pick(self, i=None):
-        if i in ("up", "down"):
-            m = self.menu
-            page = m.get("page", 1)
-            m["sel"] = max(0, min(len(m["items"]) - 2, m["sel"] + (
-                page if i == "down" else -page)))
-            self.render()
-            return
-        m, self.menu = self.menu, None
-        self.render()
-        m["items"][m["sel"] if i is None else i][1]()
-
-    def menu_cancel(self):
-        m, self.menu = self.menu, None
-        self.render()
-        if m["cancel"]:
-            m["cancel"]()
 
     def draw_menu(self):
         scr, m = self.screen, self.menu
@@ -10366,7 +7425,6 @@ class Game:
             scr.text(x0 + 20, ry + rh // 2, label, f, INK, anchor="w")
             self.menu_rows.append((x0, ry, x0 + bw, ry + rh, i))
 
-
     def action_menu(self):
         if self.busy or self.talk:
             return
@@ -10394,164 +7452,6 @@ class Game:
             items = [("New game", self.new_game), ("Quit", self.quit)]
         self.open_menu("Larkspur Hall", items)
 
-    def close_won(self):
-        self.overlay = None
-        self.render()
-
-
-    # ── Taps and walking ──
-
-    def on_tap(self, ev):
-        self.walking = None
-        if not self.shown:
-            return
-        if self.menu:
-            for x0, y0, x1, y1, i in self.menu_rows:
-                if x0 <= ev.x <= x1 and y0 <= ev.y <= y1:
-                    self.menu_pick(i)
-                    return
-            if not self.talk:
-                self.menu_cancel()
-            return
-        if self.busy or self.talk:
-            return
-        if self.overlay:
-            self.close_overlay()
-            return
-        cols, rows, ox, oy, ts = self.view
-        tx = self.pos[0] - cols // 2 + (ev.x - ox) // ts
-        ty = self.pos[1] - rows // 2 + (ev.y - oy) // ts
-        dx, dy = tx - self.pos[0], ty - self.pos[1]
-        step = ((1 if dx > 0 else -1, 0) if abs(dx) >= abs(dy)
-                else (0, 1 if dy > 0 else -1))
-        if self.aim:
-            if (dx, dy) == (0, 0):
-                self.aim = None
-                self.say("Never mind.", "info")
-            else:
-                self.aimed(*step)
-        elif (dx, dy) == (0, 0):
-            self.wait()
-        elif abs(dx) + abs(dy) == 1:
-            self.move(dx, dy)
-        else:
-            self.walk_to(tx, ty)
-
-
-    def passable(self, x, y, goal):
-        a = self.area
-        if not a.inside(x, y):
-            return False
-        if (x, y) == goal:
-            return True
-        m = a.mob_at(x, y)
-        if (m and not m.ally) or (x, y) in a.links:
-            return False
-        return self.can_stand(x, y) and a.grid[y][x] not in (
-            "stairs_up", "stairs_down", "exit")
-
-    def walk_to(self, tx, ty):
-        start, goal = tuple(self.pos), (tx, ty)
-        prev = {start: None}
-        q = deque([start])
-        while q and goal not in prev:
-            x, y = q.popleft()
-            if abs(x - start[0]) + abs(y - start[1]) > 50:
-                continue
-            for dx, dy in DIRS:
-                n = (x + dx, y + dy)
-                if n not in prev and self.passable(n[0], n[1], goal):
-                    prev[n] = (x, y)
-                    q.append(n)
-        if goal not in prev:
-            self.say("You can't find a way there.", "info")
-            return
-        path = []
-        while goal != start:
-            path.append(goal)
-            goal = prev[goal]
-        self.walking = path[::-1]
-        self.walk_area = self.area
-        self.walk_seen = self.hostiles_in_view()
-        self.walk_step()
-
-
-    def hostiles_in_view(self):
-        return {id(m) for m in self.area.mobs
-                if m.hostile and (m.x, m.y) in self.visible}
-
-    def walk_step(self):
-        if (not self.walking or not self.ready()
-                or self.area is not self.walk_area):
-            self.walking = None
-            return
-        before = tuple(self.pos)
-        x, y = self.walking.pop(0)
-        self.move(x - before[0], y - before[1])
-        if tuple(self.pos) != (x, y):
-            # a fast step may have gone further along the path
-            while self.walking and tuple(self.pos) != (x, y):
-                x, y = self.walking.pop(0)
-            if tuple(self.pos) != (x, y):
-                self.walking = None
-                return
-        if self.hostiles_in_view() - self.walk_seen:
-            self.walking = None
-            return
-        if self.walking:
-            self.shell.after(90, self.walk_step)
-
-    def wait(self):
-        if not self.ready():
-            return
-        if self.p["held"]:
-            self.p["held"] -= 1
-        self.say("You wait.", "info")
-        self.end_turn()
-
-
-    # ── Drawing ──
-
-    def layout(self):
-        if not getattr(self, "area", None):
-            return
-        scr = self.screen
-        scale = self.auto_scale()
-        if scale != self.scale:
-            self.scale = scale
-            scr.set_scale(scale)
-        ts = 16 * self.scale
-        W, H = scr.size()
-        W, H = max(W, ts * 5), max(H, ts * 5)
-        cols, rows = W // ts, H // ts
-        cols -= 1 - cols % 2
-        rows -= 1 - rows % 2
-        ox, oy = (W - cols * ts) // 2, (H - rows * ts) // 2
-        self.view = (cols, rows, ox, oy, ts)
-        scr.grid(cols, rows, ox, oy, ts)
-        self.shown = [(None, None)] * (cols * rows)
-        self.place_companion()
-        self.render()
-
-    @staticmethod
-    def line_clear(a, x0, y0, x1, y1):
-        dx, dy = abs(x1 - x0), -abs(y1 - y0)
-        sx, sy = (1 if x0 < x1 else -1), (1 if y0 < y1 else -1)
-        err = dx + dy
-        x, y = x0, y0
-        while (x, y) != (x1, y1):
-            if (x, y) != (x0, y0) and a.grid[y][x] in a.opaque:
-                return False
-            e2 = 2 * err
-            if e2 >= dy:
-                err += dy
-                x += sx
-            if e2 <= dx:
-                err += dx
-                y += sy
-        return True
-
-
     def light_radius(self):
         a, p = self.area, self.p
         if a.dark:
@@ -10563,26 +7463,6 @@ class Game:
         if ph in ("day", "dawn"):
             return None
         return 10 if ph == "dusk" else 5
-
-    def compute_visible(self):
-        a = self.area
-        cols, rows = self.view[0], self.view[1]
-        px, py = self.pos
-        r = self.light_radius()
-        r2 = r * r if r else None
-        lit = getattr(a, "lit", set()) if r else set()
-        vis = set()
-        for y in range(max(0, py - rows // 2), min(a.h, py + rows // 2 + 1)):
-            for x in range(max(0, px - cols // 2),
-                           min(a.w, px + cols // 2 + 1)):
-                if r2 and (x - px) ** 2 + (y - py) ** 2 > r2 and \
-                        (x, y) not in lit:
-                    continue
-                if self.line_clear(a, px, py, x, y):
-                    vis.add((x, y))
-                    a.seen[y * a.w + x] = 1
-        return vis
-
 
     def render(self):
         if not self.shown or not getattr(self, "area", None):
@@ -10636,78 +7516,6 @@ class Game:
         if self.menu:
             self.draw_menu()
         self.render_chrome()
-
-    def flash(self, x, y, tile="hit"):
-        cols, rows, ox, oy, ts = self.view
-        i = x - self.pos[0] + cols // 2
-        j = y - self.pos[1] + rows // 2
-        if not (0 <= i < cols and 0 <= j < rows):
-            return
-        self.fx_token += 1
-        token = self.fx_token
-        self.screen.sprite("fx", ox + i * ts, oy + j * ts, tile)
-
-        def hide():
-            if token == self.fx_token:
-                self.screen.sprite("fx", 0, 0, None)
-        self.shell.after(160, hide)
-
-    def draw_paged(self, text):
-        """A text box too long for the screen, a page at a time."""
-        if getattr(self, "paged_for", None) != self.overlay:
-            self.paged_for, self.text_page = self.overlay, 0
-        pages = self.text_pages(text)
-        self.text_pages_n = len(pages)
-        self.text_page = min(self.text_page, len(pages) - 1)
-        body = pages[self.text_page]
-        if len(pages) > 1:
-            body += "\n\n(Page %d of %d. %s)" % (
-                self.text_page + 1, len(pages),
-                "Tap or Space for more, Left to go back" if self.text_page
-                < len(pages) - 1 else "Tap or Space to close, Left to "
-                "go back")
-        self.draw_text_box(body)
-
-    def text_pages(self, text):
-        """Split text into pages that fit the screen, between paragraphs
-        where it can."""
-        W, H = self.screen.size()
-        lh = max(1, self.screen.linespace(F(*MONO)))
-        room = max(6, int((H - 40) / lh) - 3)      # less the page footer
-        paras, cur = [], []
-        for line in text.split("\n"):
-            if line.strip():
-                cur.append(line)
-            elif cur:
-                paras.append(cur)
-                cur = []
-        if cur:
-            paras.append(cur)
-        pages, page = [], []
-        for para in paras:
-            while len(para) > room:                 # too long for any page
-                if page:
-                    pages.append(page)
-                    page = []
-                pages.append(para[:room])
-                para = para[room:]
-            if page and len(page) + 1 + len(para) > room:
-                pages.append(page)
-                page = []
-            page = page + ([""] if page else []) + para
-        if page:
-            pages.append(page)
-        return ["\n".join(p) for p in pages] or [""]
-
-    def draw_text_box(self, text, color=INK):
-        scr = self.screen
-        W, H = scr.size()
-        w, h = scr.text_size(text, F(*MONO))
-        x0, y0 = (W - w) / 2, (H - h) / 2
-        scr.rect(x0 - 20, y0 - 16, x0 + w + 20, y0 + h + 16, fill=PANEL,
-                 outline=ACCENT, width=2)
-        scr.text(W / 2, H / 2, text, F(*MONO), color)
-
 
     def draw_map(self):
         scr, a = self.screen, self.get_area(("city",))
@@ -10794,94 +7602,6 @@ class Game:
         self.sound.tune = "party" if "won" in self.flags else \
             TUNE_OF[a.kind]
 
-    # ── Commands ──
-
-    def toggle_map(self):
-        if self.busy or self.talk:
-            return
-        self.overlay = None if self.overlay == "map" else "map"
-        self.render()
-
-    def show_help(self):
-        if self.busy or self.talk:
-            return
-        self.overlay = None if self.overlay == "help" else "help"
-        self.render()
-
-    def zoom(self, d):
-        z = max(-2, min(2, self.zoom_d + d))
-        if z != self.zoom_d:
-            self.zoom_d = z
-            self.layout()
-
-    def auto_scale(self):
-        """Tiles big enough that the shorter side of the map shows about
-        thirteen, plus however far the player has zoomed."""
-        short = min(self.screen.size())
-        return max(1, min(MAX_ZOOM, round(short / (16 * 13)) + self.zoom_d))
-
-    def on_resize(self):
-        if self.fit_job is not None:
-            self.shell.cancel(self.fit_job)
-        self.fit_job = self.shell.after(80, self.fit)
-
-    def fit(self, force=False):
-        """Scale the fonts, the side panel and the buttons to the window:
-        a wide window has the panel at the side and one row of buttons, a
-        tall one (a phone held upright) the panel underneath and two."""
-        self.fit_job = None
-        if self.shell.dialog_shrunk() and not force:
-            return
-        W, H = self.shell.window_size()
-        if W < 100 or H < 100:
-            return
-        tall = H > W * 1.15
-        u = min(W / 620, H / 1000) if tall else min(W / 1000, H / 740)
-        u = max(0.6, min(4.0, u)) * self.text_k
-        if not force and abs(u - UI[0]) < 0.02 and \
-                tall == getattr(self, "tall", None):
-            return
-        self.tall = tall
-        self.shell.set_ui_scale(u)
-        self.shell.arrange(tall, W)
-        if hasattr(self, "panel_lines"):
-            self.show_panel(self.panel_lines)
-        self.layout()
-
-    def show_panel(self, lines):
-        """The side panel: one column beside the map, or two underneath it
-        on a phone held upright, split at the blank line nearest halfway."""
-        self.panel_lines = lines
-        if not self.tall or len(lines) < 8:
-            self.shell.set_panel(lines)
-            return
-        mid = len(lines) // 2
-        cuts = [i for i, line in enumerate(lines) if not line.strip()]
-        cut = min(cuts, key=lambda i: abs(i - mid)) if cuts else mid
-        if abs(cut - mid) > len(lines) // 4:
-            cut = mid
-        first, second = lines[:cut], lines[cut:]
-        while second and not second[0].strip():
-            second = second[1:]
-        self.shell.set_panel(first, second)
-
-    def text_size(self, d):
-        i = TEXT_SIZES.index(self.text_k) + d
-        if 0 <= i < len(TEXT_SIZES):
-            self.text_k = TEXT_SIZES[i]
-            self.fit(True)
-            self.say("(Text size %d%%.)" % round(self.text_k * 100), "info")
-
-    def toggle_mute(self):
-        self.sound.muted = not self.sound.muted
-        self.render_chrome()
-
-    def toggle_music(self):
-        self.sound.music_off = not self.sound.music_off
-        self.sound.tick()
-        self.render_chrome()
-
-
     def ask_new_game(self):
         if self.busy:
             return
@@ -10892,26 +7612,9 @@ class Game:
                               ("No, keep playing", lambda: None)])
 
 
-def cap(s):
-    return s[:1].upper() + s[1:]
-
-
 def an(s):
     vowel = s[:1] in "aeiou" and not s.startswith(("uni", "use", "eu"))
     return ("an " if vowel else "a ") + s
-
-
-def wrap(text, width):
-    out, line = [], ""
-    for word in text.split():
-        if line and len(line) + 1 + len(word) > width:
-            out.append(line)
-            line = "  " + word if text.startswith("  ") else word
-        else:
-            line = (line + " " + word) if line else word
-    if line:
-        out.append(line)
-    return out
 
 
 # ── Checking ─────────────────────────────────────────────────────────────────
@@ -11018,11 +7721,6 @@ TILE_NEEDED = {"hit", "heart", "sparkle", "puff", "dinosaur", "alien",
 ICON_NAME = "larkspur"
 
 
-def icon_mix(a, b, t):
-    t = min(max(t, 0.0), 1.0)
-    return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
-
-
 def icon_art(x, y):
     # a teacup on a saucer, steam rising in a heart, on rose pink
     bg = icon_mix((240, 170, 200), (200, 120, 170), y)
@@ -11043,310 +7741,6 @@ def icon_art(x, y):
     if 0.045 < d < 0.085 and x > 0.72:
         return (245, 245, 250)                      # the handle
     return bg
-
-
-def icon_rr(x, y, x0, y0, x1, y1, r):
-    """True inside the rounded rectangle (x0,y0)-(x1,y1) with corner radius r."""
-    cx = min(max(x, x0 + r), x1 - r)
-    cy = min(max(y, y0 + r), y1 - r)
-    return math.hypot(x - cx, y - cy) <= r
-
-
-def icon_sample(x, y):
-    """RGB of the icon at (x, y) in the unit square, or None (transparent)."""
-    if not icon_rr(x, y, 0.0, 0.0, 1.0, 1.0, 0.2):
-        return None
-    return icon_art(x, y)
-
-
-def icon_render_png(size):
-    n = 4 if size <= 256 else 2
-    rows = []
-    for py in range(size):
-        row = bytearray([0])                     # PNG filter type 0
-        for px in range(size):
-            ra = ga = ba = aa = 0
-            for sy in range(n):
-                for sx in range(n):
-                    c = icon_sample((px + (sx + 0.5) / n) / size,
-                                    (py + (sy + 0.5) / n) / size)
-                    if c:
-                        ra += c[0]
-                        ga += c[1]
-                        ba += c[2]
-                        aa += 1
-            if aa:
-                row += bytes((ra // aa, ga // aa, ba // aa,
-                              255 * aa // (n * n)))
-            else:
-                row += b"\0\0\0\0"
-        rows.append(bytes(row))
-
-    def chunk(tag, data):
-        return (struct.pack(">I", len(data)) + tag + data +
-                struct.pack(">I", zlib.crc32(tag + data) & 0xffffffff))
-    return (b"\x89PNG\r\n\x1a\n" +
-            chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)) +
-            chunk(b"IDAT", zlib.compress(b"".join(rows), 9)) +
-            chunk(b"IEND", b""))
-
-
-# ICNS entry types holding PNG data, with the pixel size of each
-ICON_ICNS_TYPES = [(b"icp4", 16), (b"icp5", 32), (b"ic11", 32), (b"ic12", 64),
-                   (b"ic07", 128), (b"ic13", 256), (b"ic08", 256),
-                   (b"ic14", 512), (b"ic09", 512)]
-
-
-def icon_make_icns():
-    """An .icns file written directly (no iconutil needed)."""
-    pngs = {}
-    body = b""
-    for tag, size in ICON_ICNS_TYPES:
-        if size not in pngs:
-            pngs[size] = icon_render_png(size)
-        body += tag + struct.pack(">I", len(pngs[size]) + 8) + pngs[size]
-    return b"icns" + struct.pack(">I", len(body) + 8) + body
-
-
-def icon_build_app(dest):
-    """Build a macOS <name>.app bundle (with icon) in dest."""
-    app = os.path.join(dest, ICON_NAME + ".app")
-    if os.path.exists(app):
-        shutil.rmtree(app)
-    macos = os.path.join(app, "Contents", "MacOS")
-    res = os.path.join(app, "Contents", "Resources")
-    os.makedirs(macos)
-    os.makedirs(res)
-    shutil.copy(os.path.abspath(__file__), os.path.join(res, ICON_NAME + ".py"))
-    launcher = os.path.join(macos, ICON_NAME)
-    with open(launcher, "w") as fh:
-        fh.write('#!/bin/sh\nexec "%s" "$(dirname "$0")/../Resources/%s.py" '
-                 '"$@"\n' % (sys.executable, ICON_NAME))
-    os.chmod(launcher, 0o755)
-    with open(os.path.join(res, ICON_NAME + ".icns"), "wb") as fh:
-        fh.write(icon_make_icns())
-    info = {
-        "CFBundleName": ICON_NAME,
-        "CFBundleDisplayName": ICON_NAME,
-        "CFBundleIdentifier": "org.badgerjh." + ICON_NAME,
-        "CFBundleExecutable": ICON_NAME,
-        "CFBundleIconFile": ICON_NAME,
-        "CFBundlePackageType": "APPL",
-        "CFBundleShortVersionString": "1.0",
-        "NSHighResolutionCapable": True,
-    }
-    with open(os.path.join(app, "Contents", "Info.plist"), "wb") as fh:
-        plistlib.dump(info, fh)
-    return app
-
-
-ANDROID_SPEC = """\
-[app]
-title = Larkspur Hall
-package.name = larkspur
-package.domain = org.badgerjh
-source.dir = .
-source.include_exts = py,png
-# (files with no extension get in regardless: keep the build's tar out)
-source.exclude_patterns = tar
-version = 1.0
-# Kivy draws it; pyjnius reaches Android's MediaPlayer for the sound.
-# Kivy's recipe brings requests, and requests charset-normalizer, which
-# python-for-android would fetch as a compiled Android wheel and then fail
-# to install; naming its pure-Python wheel here keeps it out of the way.
-requirements = python3,kivy,pyjnius,charset-normalizer@https://files.pythonhosted.org/packages/fc/ad/d07d7862a62ffa6d79d68074d14823243dd235a77c45262acbf6adeb28bf/charset_normalizer-3.5.2-py3-none-any.whl
-orientation = portrait, landscape
-fullscreen = 0
-icon.filename = %(source.dir)s/icon.png
-presplash.filename = %(source.dir)s/icon.png
-android.presplash_color = #241a24
-# 64-bit ARM only: nearly every phone, and what the Play Store asks for.
-# (Building for two at once breaks python-for-android's pip: it makes the
-# same venv again for the second, over the first's upgraded pip.)
-android.archs = arm64-v8a
-android.allow_backup = True
-# say yes to Google's SDK licence, which would otherwise be asked for,
-# and wait for an answer that a Docker build can't give
-android.accept_sdk_license = True
-
-[buildozer]
-log_level = 2
-# in Docker under Colima the project looks root's, so Buildozer runs as
-# root there; don't stop to ask about it (it's harmless in a container)
-warn_on_root = 0
-"""
-
-
-ANDROID_TAR = r'''#!/home/user/.venv/bin/python3
-"""tar, for the kivy/buildozer image on a Mac.  Its GNU tar unpacks with
-the openat2 system call, which neither Rosetta nor QEMU can run, so every
-unpacking fails ("Cannot mkdir: Function not implemented").  This unpacks
-with Python's tarfile instead, refusing paths that leave the folder as GNU
-tar does, and hands anything else to the real tar.  Written by
-larkspur --build-android, and mounted over the image's tar."""
-import os
-import sys
-import tarfile
-
-REAL = "/usr/bin/tar"
-
-
-def real():
-    os.execv(REAL, [REAL] + sys.argv[1:])
-
-
-def main(args):
-    if not args:
-        real()
-    first = args[0].lstrip("-")
-    if args[0].startswith("--") or not first.isalpha() or "x" not in first:
-        real()                      # not unpacking: the real tar can
-    archive, dest, strip = None, ".", 0
-    rest = args[1:]
-    if "f" in first:
-        if not rest:
-            real()
-        archive, rest = rest[0], rest[1:]
-    while rest:
-        a = rest.pop(0)
-        if a == "-C" and rest:
-            dest = rest.pop(0)
-        elif a.startswith("--strip-components="):
-            strip = int(a.split("=", 1)[1])
-        elif a.startswith("--") and a in (
-                "--no-same-owner", "--no-same-permissions", "--overwrite"):
-            pass
-        else:
-            real()                  # members or options we don't know
-    if archive is None or archive == "-":
-        real()
-    with tarfile.open(archive) as tf:
-        members = []
-        for m in tf.getmembers():
-            if strip:
-                parts = m.name.split("/")[strip:]
-                if not parts or not parts[0]:
-                    continue
-                m.name = "/".join(parts)
-            members.append(m)
-        tf.extractall(dest, members=members, filter="tar")
-
-
-main(sys.argv[1:])
-'''
-
-
-ANDROID_BUILD = r'''#!/bin/sh
-# Build the Android app with Buildozer in Docker (kivy/buildozer), from
-# this folder wherever it's run from: ./build.sh, or ./build.sh with
-# Buildozer's own arguments (default: -v android debug).  The APK lands in
-# bin/.  Written by larkspur --build-android.
-#
-#   buildozer-home      Docker volume: Android's SDK and NDK.
-#   buildozer-platform  Docker volume: python-for-android and all it has
-#                       compiled (Python, SDL2, Kivy...), at
-#                       .buildozer/android/platform.  Both are shared by
-#                       every project built with this script, so the second
-#                       needn't download or compile them again; build one
-#                       at a time, all for the same arch (arm64-v8a).  They
-#                       live on Colima's Linux disk, since the NDK has names
-#                       a Mac's disk can't tell apart (xt_RATEEST.h and
-#                       xt_rateest.h).  The rest of .buildozer stays here.
-#   tar                 this folder's tar, over the image's own, which can't
-#                       unpack under Intel emulation on a Mac.
-#   ~/.android-keys/<package.domain>.<package.name>
-#                       the container's ~/.android (at /root too, since
-#                       under Colima the build runs as root and Java looks
-#                       there): the debug key the APK is signed with, one
-#                       folder per app, named by its Android id and shared
-#                       by every engine's build.sh.  It's kept out of this
-#                       folder so that deleting this can't lose the key: a
-#                       phone refuses an update signed with a different key
-#                       ("App not installed"), and the app must then be
-#                       uninstalled, saved game and all.  Back it up.  A
-#                       key an older build.sh left in .android moves there.
-#
-# It holds nothing of any one app: copy it, with tar, next to another
-# project's buildozer.spec to build that the same way.
-#
-# Before each build the pip venv python-for-android makes is cleared:
-# it makes it afresh over the old one, mixing two versions of pip.
-set -e
-cd "$(dirname "$0")"
-[ $# -gt 0 ] || set -- -v android debug
-APP="$(sed -n 's/^package\.domain *= *//p' buildozer.spec).$(sed -n 's/^package\.name *= *//p' buildozer.spec)"
-KEYS="$HOME/.android-keys/$APP"
-mkdir -p "$KEYS"
-if [ -f .android/debug.keystore ]; then
-    if [ ! -f "$KEYS/debug.keystore" ]; then
-        mv .android/debug.keystore "$KEYS/"
-    elif cmp -s .android/debug.keystore "$KEYS/debug.keystore"; then
-        rm .android/debug.keystore
-    else
-        echo "build.sh: .android/debug.keystore and $KEYS/debug.keystore" \
-             "are different keys; keep the one your installed app was" \
-             "signed with and remove the other" >&2
-        exit 1
-    fi
-fi
-exec docker run --rm --platform linux/amd64 \
-    -v buildozer-home:/home/user/.buildozer \
-    -v "$PWD":/home/user/hostcwd \
-    -v buildozer-platform:/home/user/hostcwd/.buildozer/android/platform \
-    -v "$PWD/tar":/usr/local/bin/tar:ro \
-    -v "$KEYS":/home/user/.android \
-    -v "$KEYS":/root/.android \
-    --entrypoint /bin/bash kivy/buildozer -c \
-    'rm -rf /home/user/hostcwd/.buildozer/android/platform/build-*/build/venv
-     exec /usr/local/bin/entrypoint.sh "$@"' build "$@"
-'''
-
-
-def build_android(dest):
-    """A folder for Buildozer to make an Android app of: the game as
-    main.py, its icon, a buildozer.spec (written only if there isn't one,
-    so that your changes to it stay), and build.sh and the tar it uses,
-    for building in Docker (see ANDROID_BUILD and ANDROID_TAR)."""
-    os.makedirs(dest, exist_ok=True)
-    for name, text in (("tar", ANDROID_TAR), ("build.sh", ANDROID_BUILD)):
-        path = os.path.join(dest, name)
-        with open(path, "w") as fh:
-            fh.write(text)
-        os.chmod(path, 0o755)
-    shutil.copy(os.path.abspath(__file__), os.path.join(dest, "main.py"))
-    with open(os.path.join(dest, "icon.png"), "wb") as fh:
-        fh.write(icon_render_png(512))
-    spec = os.path.join(dest, "buildozer.spec")
-    if not os.path.exists(spec):
-        with open(spec, "w") as fh:
-            fh.write(ANDROID_SPEC)
-    return dest
-
-
-def icon_args(args):
-    """Handle --build-app [DIR], --build-android [DIR] and --icon-png SIZE
-    [OUT]; True if handled."""
-    if args[:1] == ["--build-android"]:
-        print(build_android(args[1] if len(args) > 1 else os.path.join(
-            os.path.dirname(os.path.abspath(__file__)), "larkspur-android")))
-        return True
-    if args[:1] == ["--build-app"]:
-        print(icon_build_app(args[1] if len(args) > 1 else
-                             os.path.dirname(os.path.abspath(__file__))))
-        return True
-    if args[:1] == ["--icon-png"] and len(args) >= 2:
-        with open(args[2] if len(args) > 2 else ICON_NAME + ".png", "wb") as fh:
-            fh.write(icon_render_png(int(args[1])))
-        return True
-    return False
-
-
-def set_window_icon(root):
-    try:
-        root._icon = tk.PhotoImage(data=ICON_PNG)
-        root.iconphoto(True, root._icon)
-    except tk.TclError:
-        pass
 
 
 # The window icon: icon_render_png(128), stored so startup needn't draw it.
@@ -11400,24 +7794,6 @@ ICON_PNG = (
     "QdmwRix8sqYXf7zlRAEEmqUCPAvMhFmx8MkdyKWDaDiauYOJtHBDLTtXBtqcW4dkGvfOTGm2"
     "LWZm9n+UTSN8r8rivAAAAABJRU5ErkJggg=="
 )
-
-
-def main():
-    if icon_args(sys.argv[1:]):
-        return
-    if "--selftest" in sys.argv:
-        selftest()
-        return
-    if "--kivy" in sys.argv or os.environ.get("LARKSPUR_UI") == "kivy" \
-            or tk is None:
-        shell = KivyShell()
-        shell.set_icon()
-        shell.run(lambda: Game(shell))      # (after "Loading..." is up)
-        return
-    shell = TkShell(tk.Tk())
-    Game(shell)
-    shell.set_icon()
-    shell.run()
 
 
 if __name__ == "__main__":

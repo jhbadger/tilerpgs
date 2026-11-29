@@ -1,9 +1,10 @@
 # Tile RPGs
 
-Single-file, tile-based role-playing games in Python and Tk. Each game is one
-executable script built on the engine from Penultimate: one adventurer on a map of
-squares, people you talk to by keyword, shops, dungeons, synthesized sound
-and music, and tiles drawn in code, so there are no image or sound files.
+Tile-based role-playing games in Python and Tk. Each game is one
+executable script on a shared engine, `tilerpg/`, which grew from
+Penultimate's: one adventurer on a map of squares, people you talk to by
+keyword, shops, dungeons, synthesized sound and music, and tiles drawn in
+code, so there are no image or sound files.
 
 | Game | Setting | Rules |
 | --- | --- | --- |
@@ -73,8 +74,9 @@ writes `<game>.app` next to the script, or in a folder you name:
 ./clovervale --build-app ~/Applications
 ```
 
-The app holds a copy of the game, and it starts with the Python that built
-it, so rebuild it after you change the game or that Python.
+The app holds a copy of the game and the engine, and it starts with the
+Python that built it, so rebuild it after you change either, or that
+Python.
 `./<game> --icon-png SIZE [OUT.png]` writes just the icon.
 
 Every game has a few things in common:
@@ -102,6 +104,25 @@ Every game has a few things in common:
   cog-shaped door. It is the window icon on every system, and the app icon on macOS.
 - **Self-test:** `./<game> --selftest` builds every map, room, level and
   tune of several generated games without opening a window.
+
+### The engine
+
+What the games do the same way is in `tilerpg/`, next to the scripts: the
+Tk and Kivy windows (`tkshell.py`, `kivyshell.py`), sound and music
+(`sound.py`), fonts, keys and the gamepad (`ui.py`), the tile helpers
+(`art.py`, `tiles.py`), packaging and `main()` (`build.py`), and the
+parts of the game itself that play alike, such as walking, menus, pages
+of text and the map (`game.py`). A game's script imports what it uses,
+calls `tilerpg.use(globals())`, and adds its own world, people, rules and
+art. Where a game does something differently, it replaces that part:
+its `Game` subclasses the engine's with its own methods, and its
+`TkShell` and `KivyShell` add its own character dialog. The engine reads
+the game's settings (title, palette, music and so on) through
+`tilerpg.G`; `tilerpg/__init__.py` lists them.
+
+A game needs the `tilerpg` folder beside it, so copy both to run one
+elsewhere (in Pydroid 3, for example). `--build-app` and
+`--build-android` copy the engine in for you.
 
 ---
 
@@ -249,6 +270,7 @@ miskatonic-android/build.sh
 ### Files
 
 - `miskatonic`: the game
+- `tilerpg/`: the engine, shared with the other games
 - `~/.miskatonic.json`: the saved game
 - `~/.cache/miskatonic/`: cached music
 - `miskatonic-android/`: made by `--build-android` (not kept in git)
@@ -408,6 +430,7 @@ homeroom-android/build.sh
 ### Files
 
 - `homeroom`: the game
+- `tilerpg/`: the engine, shared with the other games
 - `~/.homeroom.json`: the saved game
 - `~/.cache/homeroom/`: cached music
 - `homeroom-android/`: made by `--build-android` (not kept in git)
@@ -544,6 +567,7 @@ it up. The APK lands in `clovervale-android/bin/`.
 ### Files
 
 - `clovervale`: the game
+- `tilerpg/`: the engine, shared with the other games
 - `~/.clovervale.json`: the saved game
 - `~/.cache/clovervale/`: cached music
 - `clovervale-android/`: made by `--build-android` (not kept in git)
@@ -692,6 +716,7 @@ lazarus-android/build.sh
 ### Files
 
 - `lazarus`: the game
+- `tilerpg/`: the engine, shared with the other games
 - `~/.lazarus.json`: the saved game
 - `~/.cache/lazarus/`: cached music
 - `lazarus-android/`: made by `--build-android` (not kept in git)
@@ -838,6 +863,7 @@ larkspur-android/build.sh
 ### Files
 
 - `larkspur`: the game
+- `tilerpg/`: the engine, shared with the other games
 - `~/.larkspur.json`: the saved game
 - `~/.cache/larkspur/`: cached music
 - `larkspur-android/`: made by `--build-android` (not kept in git)
@@ -1015,6 +1041,7 @@ ninelives-android/build.sh
 ### Files
 
 - `ninelives`: the game
+- `tilerpg/`: the engine, shared with the other games
 - `~/.ninelives.json`: the saved game
 - `~/.cache/ninelives/`: cached music
 - `ninelives-android/`: made by `--build-android` (not kept in git)
@@ -1202,6 +1229,7 @@ daffodil-android/build.sh
 ### Files
 
 - `daffodil`: the game
+- `tilerpg/`: the engine, shared with the other games
 - `~/.daffodil.json`: the saved game
 - `~/.cache/daffodil/`: cached music
 - `daffodil-android/`: made by `--build-android` (not kept in git)
@@ -1397,6 +1425,7 @@ conversations.
 ### Files
 
 - `deaddrop`: the game
+- `tilerpg/`: the engine, shared with the other games
 - `~/.deaddrop.json`: the saved game
 - `~/.cache/deaddrop/`: cached music
 - `deaddrop-android/`: made by `--build-android` (not kept in git)
@@ -1535,6 +1564,7 @@ brokenmoon-android/build.sh
 ### Files
 
 - `brokenmoon`: the game
+- `tilerpg/`: the engine, shared with the other games
 - `~/.brokenmoon.json`: the saved game
 - `~/.cache/brokenmoon/`: cached music
 - `brokenmoon-android/`: made by `--build-android` (not kept in git)
@@ -1717,6 +1747,7 @@ ashenclover-android/build.sh
 ### Files
 
 - `ashenclover`: the game
+- `tilerpg/`: the engine, shared with the other games
 - `~/.ashenclover.json`: the saved game
 - `~/.cache/ashenclover/`: cached music and tiles
 - `ashenclover-android/`: made by `--build-android` (not kept in git)
