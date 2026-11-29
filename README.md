@@ -115,8 +115,11 @@ parts of the game itself that play alike, such as walking, menus, pages
 of text and the map (`game.py`). A game's script imports what it uses,
 calls `tilerpg.use(globals())`, and adds its own world, people, rules and
 art. Where a game does something differently, it replaces that part:
-its `Game` subclasses the engine's with its own methods, and its
-`TkShell` and `KivyShell` add its own character dialog. The engine reads
+its `Game` subclasses the engine's with its own methods, filling in
+the hooks the engine calls for what each game does its own way (its
+keys, buttons, menu, map colours and saved game; `tilerpg/game.py`
+lists them), and its `TkShell` and `KivyShell` add its own character
+dialog. The engine reads
 the game's settings (title, palette, music and so on) through
 `tilerpg.G`; `tilerpg/__init__.py` lists them.
 

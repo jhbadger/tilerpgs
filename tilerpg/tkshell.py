@@ -6,7 +6,7 @@ import time
 from . import G
 from .core import ANDROID, tk
 from .art import shade
-from .ui import F, MONO, S, UI, init_fonts, set_fonts, tkf
+from .ui import F, init_fonts, MONO, S, set_fonts, tkf, UI
 from .build import set_window_icon
 
 

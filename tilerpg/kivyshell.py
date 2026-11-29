@@ -8,7 +8,7 @@ import time
 from . import G
 from .core import ANDROID
 from .tiles import make_tile_rgba
-from .ui import F, KIVY_CHARS, KIVY_KEYS, Key, MONO, S, Tap, UI
+from .ui import F, Key, KIVY_CHARS, KIVY_KEYS, MONO, S, Tap, UI
 
 
 # ── The display layer, in Kivy ──────────────────────────────────────────────

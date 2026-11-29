@@ -1,21 +1,112 @@
-"""The game itself: the parts every tilerpg plays alike."""
+"""The game itself: the parts every tilerpg plays alike.
+
+A game's Game subclasses this one.  Besides the rules of its own (moving,
+fighting, talking, the world and its people), it fills in these, which
+the engine calls; each has a default here unless it says otherwise:
+
+    buttons()           the buttons under the map
+    init_state(saved)   its own state, before the save is restored
+    restore(g), new_game(who), saved_game()     the game, kept and resumed
+                        (no defaults); saved_options(), can_save()
+    key_actions()       what each key does (dict(super().key_actions(),
+                        **keys({"f F": self.ready_fire, ...})))
+    pad_actions()       what the gamepad's X, Y, LB and RB do
+    overlay_key(k)      a key while a page is shown
+    menu_items()        the menu's own items; STAY, MENU_ENDINGS and
+                        can_open_menu() for the rest of it
+    you_tile(), mob_tile(m), top_tile(x, y, m)  what's drawn on the map
+    ending_colour()     the colour of the page that says how it ended
+    map_area(), map_colour(a, x, y, t), map_label(a, x, y), map_you(a),
+    map_title(a), MAP_LABEL_ZOOM                the map (M)
+    next_page(), after_loss()                   closing a page
+    place_companion()   whoever goes about with you, once the map's laid out
+
+Settings it reads through G (MENU_SELECT, BOXED...) are in __init__.py.
+"""
 
 import datetime
+import json
 import queue
 import random
 import time
+import zlib
 from collections import deque
 
 from . import G
-from .core import DIRS, MAX_ZOOM
+from .core import ANDROID, DIRS, load_saved, MAX_ZOOM, wrap
 from .tiles import tile_rgba
-from .ui import (F, MONO, PAD_BUTTONS, PAD_DEADZONE, PAD_HAT, PAD_STICK,
-                 TEXT_SIZES, UI)
+from .ui import (F, Gamepad, MONO, MOVE_KEYS, PAD_BUTTONS, PAD_DEADZONE,
+                 PAD_HAT, PAD_STICK, S, TEXT_SIZES, UI)
+
+
+def keys(table):
+    """{"a A": fn, ...} -> {"a": fn, "A": fn, ...}: a line of a key table
+    names every keysym that does the same thing."""
+    out = {}
+    for names, fn in table.items():
+        for k in names.split():
+            out[k] = fn
+    return out
 
 
 class Game:
     """The parts of the game that every tilerpg plays the same way.
     A game's Game subclasses this and adds, or replaces, the rest."""
+
+    def __init__(self, shell):
+        """The game, in the window shell (a TkShell or a KivyShell) gives
+        it."""
+        self.shell = shell
+        self.sound = G.Sound()
+        saved = load_saved()
+        self.sound.muted = bool(saved.get("muted"))
+        self.sound.music_off = bool(saved.get("music_off"))
+        zoom = saved.get("zoom")
+        self.zoom_d = zoom if zoom in range(-2, 3) else 0
+        text = saved.get("text")
+        self.text_k = text if text in TEXT_SIZES else 1.0
+        self.scale = 3 if shell.screen_height() >= 1000 else 2
+        self.tall = None
+        self.fit_job = None
+        self.screen = shell.build(self, self.buttons(), self.scale >= 3)
+        self.load_images()
+        self.shown = []
+        self.frame = 0
+        self.view = (0, 0)
+        self.fx_token = 0
+        self.overlay = None         # None, "map", "help", "sheet",
+        self.overlay_text = None    # "journal", "won", "doom"...
+        self.talk = None
+        self.busy = False
+        self.aim = None
+        self.menu = None
+        self.menu_rows = []
+        self.walking = None
+        self.visible = set()
+        self.cache = {}
+        self.flights = []           # shots in the air: (path, tile)
+        self.init_state(saved)
+        try:
+            self.restore(saved["game"])
+        except (KeyError, TypeError, ValueError, IndexError, zlib.error,
+                AttributeError):
+            self.shell.after(50, self.new_game)
+        self.shell.after(300, self.sound.begin)     # once the map's up
+        self.music_tick()
+        self.animate()
+        self.pad = Gamepad()
+        self.pad_dir = None
+        self.pad_axes = {}
+        self.pad_poll()
+
+    def buttons(self):
+        """The buttons under the map: ((key, label, command), ...)."""
+        return (("wait", "Wait", self.wait), ("map", "Map", self.toggle_map),
+                ("menu", "Menu", self.action_menu))
+
+    def init_state(self, saved):
+        """The game's own state, before the saved game is restored (or a
+        new one begun); saved is all that was saved, options and all."""
 
     def pad_poll(self):
         while True:
@@ -211,11 +302,30 @@ class Game:
     def close_overlay(self):
         if self.overlay in G.PAGED and self.turn_page(1):
             return
+        if self.next_page():
+            return
+        if self.overlay == "lost" and self.after_loss():
+            return
         if self.overlay in ("won", "doom"):
             self.action_menu()
             return
         self.overlay = None
         self.render()
+
+    def next_page(self):
+        """Turn to the next page of what's shown, where it's told a page
+        at a time (an ending, say): True if there was one."""
+        return False
+
+    def after_loss(self):
+        """Closing the page that says you've lost: True if that starts
+        something (a new game, or whoever carries on), False just to
+        close it."""
+        return False
+
+    def place_companion(self):
+        """Put whoever goes about with you beside you, once the map's laid
+        out (none, here)."""
 
     def ready(self):
         return bool(getattr(self, "area", None)) and not (
@@ -743,3 +853,354 @@ class Game:
         self.refresh_people()
         self.say("It's %s." % self.date_text(), "info")
         self.render()
+
+    def draw_menu(self):
+        scr, m = self.screen, self.menu
+        W, H = scr.size()
+        size = 16 if ANDROID else 14
+        f, bold = F("Helvetica", size), F("Helvetica", size, "bold")
+        rh = scr.linespace(f) + S(16 if ANDROID else 10)
+        labels = [label for label, _ in m["items"]]
+        title = m["title"]
+        tw = scr.measure(bold, title)
+        bw = min(W - 20, max([scr.measure(f, t) for t in labels] +
+                             [tw]) + 40)
+        if tw > bw - 40:
+            title = "\n".join(wrap(title, max(20, len(title) * (bw - 40) //
+                                              tw)))
+        th = (title.count("\n") + 1) * rh
+        fit = max(1, (H - 2 * rh - th) // rh)
+        n_items = len(labels)
+        if n_items <= fit:
+            shown = list(enumerate(labels))
+        else:
+            # Too long for the screen: a scrolling window, with arrows to
+            # tap, and the last item (Bye, Nothing, Quit) always in view.
+            page = max(1, fit - 3)
+            m["page"] = page
+            first = max(0, min(m["sel"] - page // 2, n_items - 1 - page))
+            shown = [("up", "▲ more" if first else "")] + \
+                [(i, labels[i]) for i in range(first, first + page)] + \
+                [("down", "▼ more" if first + page < n_items - 1
+                  else ""), (n_items - 1, labels[-1])]
+        bh = len(shown) * rh + th + 16
+        x0, y0 = (W - bw) // 2, max(8, (H - bh) // 2)
+        scr.rect(x0, y0, x0 + bw, y0 + bh, fill=G.PANEL, outline=G.ACCENT,
+                 width=2)
+        scr.text(x0 + 20, y0 + 8 + th // 2, title, bold, G.ACCENT,
+                 anchor="w")
+        self.menu_rows = []
+        for n, (i, label) in enumerate(shown):
+            ry = y0 + 8 + th + n * rh
+            if i == m["sel"]:
+                scr.rect(x0 + 6, ry, x0 + bw - 6, ry + rh,
+                         fill=G.MENU_SELECT)
+            if isinstance(i, str):
+                if label:
+                    scr.text(x0 + bw // 2, ry + rh // 2, label, f, G.ACCENT)
+                    self.menu_rows.append((x0, ry, x0 + bw, ry + rh, i))
+                continue
+            scr.text(x0 + 20, ry + rh // 2, label, f, G.INK, anchor="w")
+            self.menu_rows.append((x0, ry, x0 + bw, ry + rh, i))
+
+    def pad_button(self, name):
+        self.walking = None
+        if self.busy or not getattr(self, "area", None):
+            return
+        if self.menu:
+            if name == "a":
+                self.menu_pick()
+            elif name == "b":
+                self.menu_cancel()
+            return
+        if self.talk:
+            return
+        if self.overlay:
+            if name == "start":
+                self.action_menu()
+            else:
+                self.close_overlay()
+            return
+        if self.aim:
+            if name == "b":
+                self.aim = None
+                self.say("Never mind.", "info")
+            return
+        self.pad_actions().get(name, lambda: None)()
+
+    def pad_actions(self):
+        """What the gamepad's buttons do when nothing is open: name -> fn.
+        A waits, View shows the map and Start opens the menu; a game adds
+        X, Y, LB and RB."""
+        return {"a": self.wait, "view": self.toggle_map,
+                "start": self.action_menu}
+
+    def on_key(self, ev):
+        if self.talk and self.menu and not self.busy and \
+                not ev.state & 0x0C:
+            # Talking: the arrow keys choose a word, Return says it.
+            # (Return in the box where you type is on_entry's.)
+            k = ev.keysym
+            if k in ("Up", "KP_Up", "Down", "KP_Down"):
+                self.menu_move(-1 if k.endswith("Up") else 1)
+                return
+            if k in ("Return", "KP_Enter"):
+                self.menu_pick()
+                return
+        k = ev.keysym
+        if self.talk and k == "Escape":
+            self.end_talk()
+            return
+        if self.talk or self.busy or ev.state & 0x0C or \
+                not getattr(self, "area", None):
+            return
+        self.walking = None
+        if self.menu:
+            k = k[3:] if k.startswith("KP_") else k
+            if k in ("Up", "w", "Left", "a"):
+                self.menu_move(-1)
+            elif k in ("Down", "s", "Right", "d", "Tab"):
+                self.menu_move(1)
+            elif k in ("Return", "space", "KP_Enter"):
+                self.menu_pick()
+            elif k.isdigit() and 1 <= int(k) <= len(self.menu["items"]):
+                self.menu_pick(int(k) - 1)
+            elif not self.menu.get("locked"):
+                self.menu_cancel()
+            return
+        if self.overlay:
+            self.overlay_key(k)
+            return
+        if self.aim:
+            if k in MOVE_KEYS:
+                self.aimed(*MOVE_KEYS[k])
+            else:
+                self.aim = None
+                self.say("Never mind.", "info")
+            return
+        if k in MOVE_KEYS:
+            self.move(*MOVE_KEYS[k])
+            return
+        act = self.key_actions().get(k)
+        if act:
+            act()
+
+    def overlay_key(self, k):
+        """A key while a page (help, the map, the end...) is shown."""
+        if self.overlay in G.PAGED:
+            if k in ("Left", "Up", "Prior", "BackSpace", "KP_Left",
+                     "KP_Up", "KP_Prior", "a", "w"):
+                self.turn_page(-1)
+                return
+            if k == "Escape" or (self.overlay == "help" and k in (
+                    "question", "slash", "?", "/", "h", "H", "F1")):
+                self.overlay = None
+                self.render()
+                return
+        if self.overlay in ("won", "doom", "lost") and k in ("n", "N"):
+            self.new_game()
+        elif self.overlay not in ("won", "doom", "lost") or k in (
+                "Return", "space", "KP_Enter", "Escape"):
+            self.close_overlay()
+
+    def key_actions(self):
+        """What each key does when nothing is open, after the keys that
+        move: keysym -> fn().  A game adds its own (see keys())."""
+        return keys({
+            "e E": self.search,
+            "u U": self.use_menu,
+            "space period KP_5": self.wait,
+            "i I": self.show_sheet,
+            "m M": self.toggle_map,
+            "j J": self.journal,
+            "question slash ? / h H F1": self.show_help,
+            "v V": self.toggle_mute,
+            "b B": self.toggle_music,
+            "plus equal + = KP_Add": lambda: self.zoom(1),
+            "minus underscore - _ KP_Subtract": lambda: self.zoom(-1),
+            "n N": self.ask_new_game,
+        })
+
+    def render(self):
+        if not self.shown or not getattr(self, "area", None) or \
+                not getattr(self, "p", None):
+            return
+        scr, a = self.screen, self.area
+        cols, rows = self.view[0], self.view[1]
+        px, py = self.pos
+        self.visible = vis = self.compute_visible()
+        dim = a.dark or self.light_radius() is not None
+        mobs = {(m.x, m.y): m for m in a.mobs}
+        x0, y0 = px - cols // 2, py - rows // 2
+        me = self.you_tile()
+        for j in range(rows):
+            y = y0 + j
+            for i in range(cols):
+                x = x0 + i
+                base = top = None
+                if a.inside(x, y):
+                    t = a.grid[y][x]
+                    if (x, y) in vis:
+                        base = self.framed(a.skin.get(t, t))
+                        top = self.top_tile(x, y, mobs.get((x, y)))
+                    elif dim and a.seen[y * a.w + x]:
+                        base = "~" + a.skin.get(t, t)
+                elif a.edge:
+                    base = self.framed(a.edge)
+                if x == px and y == py:
+                    top = me
+                top = self.framed(top)
+                idx = j * cols + i
+                old = self.shown[idx]
+                if old == (base, top):
+                    continue
+                self.shown[idx] = (base, top)
+                if base != old[0]:
+                    scr.cell(idx, 0, base)
+                if top != old[1]:
+                    scr.cell(idx, 1, top)
+        scr.clear_overlay()
+        if self.overlay not in G.PAGED:
+            self.paged_for = None
+        if self.overlay == "map":
+            self.draw_map()
+        elif self.overlay == "help":
+            self.draw_paged(G.HELP)
+        elif self.overlay in G.PAGED:
+            self.draw_paged(self.overlay_text)
+        elif self.overlay in G.BOXED:
+            self.draw_text_box(self.overlay_text)
+        elif self.overlay in ("won", "doom", "lost"):
+            self.draw_text_box(self.overlay_text, self.ending_colour())
+        if self.menu:
+            self.draw_menu()
+        self.render_chrome()
+
+    def you_tile(self):
+        """The tile you are drawn with."""
+        return "you"
+
+    def top_tile(self, x, y, m):
+        """What's drawn over the ground at x, y, where you can see it: the
+        mob m there (or None), or what lies there."""
+        return self.mob_tile(m) if m else self.area.items.get((x, y))
+
+    def mob_tile(self, m):
+        """The tile a mob is drawn with."""
+        return m.tile
+
+    def ending_colour(self):
+        """The colour of the page that says how it ended."""
+        return G.ACCENT if self.overlay == "won" else G.BAD
+
+    MAP_LABEL_ZOOM = 9      # below this zoom the map's labels are smaller
+
+    def draw_map(self):
+        scr = self.screen
+        W, H = scr.size()
+        a = self.map_area()
+        rows = []
+        for y in range(a.h):
+            row = []
+            for x in range(a.w):
+                if not a.seen[y * a.w + x]:
+                    row.append("#000000")
+                else:
+                    row.append(self.map_colour(a, x, y, a.grid[y][x]))
+            rows.append(row)
+        z = max(1, min((W - 20) // a.w, (H - 50) // a.h))
+        scr.rect(0, 0, W, H, fill="#000000")
+        mx, my = (W - a.w * z) // 2, (H - a.h * z) // 2 + 10
+        scr.map_image(rows, z, mx, my)
+        small = F("Helvetica", 9 if z < self.MAP_LABEL_ZOOM else 11)
+        for (x, y), name in a.labels.items():
+            if a.seen[y * a.w + x] and self.map_label(a, x, y):
+                scr.text(mx + (x + 0.5) * z, my + y * z - 2,
+                         name.replace("the ", "", 1), small, "#ffffff",
+                         anchor="s")
+        px, py = self.map_you(a)
+        scr.rect(mx + px * z - 2, my + py * z - 2, mx + (px + 1) * z + 2,
+                 my + (py + 1) * z + 2, outline="#ffff00", width=2)
+        scr.text(W / 2, my - 14, self.map_title(a), F(*MONO), G.ACCENT)
+
+    def map_area(self):
+        """The area the map shows."""
+        return self.get_area(("city",))
+
+    def map_colour(self, a, x, y, t):
+        """The colour of a square of the map you've seen, of terrain t."""
+        return self.avg[t]
+
+    def map_label(self, a, x, y):
+        """Whether the map shows the label at x, y (once it's been seen)."""
+        return True
+
+    def map_you(self, a):
+        """Where you are, on the map of a."""
+        if self.area is a:
+            return self.pos
+        return self.city_pos or a.start
+
+    def map_title(self, a):
+        """The line over the map."""
+        return "%s   (any key closes)" % a.name
+
+    def save(self):
+        """The options, and the game if there's one going, to SAVE_FILE."""
+        data = {"muted": self.sound.muted, "music_off": self.sound.music_off,
+                "zoom": self.zoom_d, "text": self.text_k}
+        data.update(self.saved_options())
+        if getattr(self, "p", None) and getattr(self, "area", None) and \
+                self.can_save():
+            data["game"] = self.saved_game()
+        try:
+            with open(G.SAVE_FILE, "w") as f:
+                json.dump(data, f)
+        except OSError:
+            pass
+
+    def saved_options(self):
+        """The game's own options to save, beside the engine's."""
+        return {}
+
+    def can_save(self):
+        """Whether the game in progress is worth saving now."""
+        return True
+
+    def saved_game(self):
+        """The game in progress, for restore() to take up again."""
+        raise NotImplementedError
+
+    MENU_ENDINGS = ("won", "doom")  # where the menu offers only a new game
+    STAY = None     # the menu's item for playing on after you've won
+
+    def action_menu(self):
+        if self.busy or self.talk or not self.can_open_menu():
+            return
+        if self.overlay not in self.MENU_ENDINGS:
+            self.overlay = None
+        if self.overlay in self.MENU_ENDINGS:
+            items = [("New game", self.new_game), ("Quit", self.quit)]
+            if self.overlay == "won" and self.STAY:
+                items.insert(1, (self.STAY, self.close_won))
+        else:
+            items = self.menu_items() + [
+                ("Zoom in", lambda: self.zoom(1)),
+                ("Zoom out", lambda: self.zoom(-1)),
+                ("Bigger text", lambda: self.text_size(1)),
+                ("Smaller text", lambda: self.text_size(-1)),
+                ("Sound effects %s" % ("on" if self.sound.muted else "off"),
+                 self.toggle_mute),
+                ("Music %s" % ("on" if self.sound.music_off else "off"),
+                 self.toggle_music),
+                ("New game", self.ask_new_game), ("Quit", self.quit)]
+        self.open_menu(G.TITLE, items)
+
+    def can_open_menu(self):
+        """Whether the menu may open now (not in the middle of something)."""
+        return True
+
+    def menu_items(self):
+        """The menu's own items, before zoom, text size, sound, music, a
+        new game and quitting: [(label, fn), ...]."""
+        return [("Help", self.show_help), ("Map", self.toggle_map)]

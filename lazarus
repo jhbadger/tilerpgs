@@ -86,14 +86,11 @@ this script (copy the two together); what's here is the game's own.
 """
 
 import datetime
-import json
 import math
 import os
 import random
 import re
 import sys
-import time
-import zlib
 from collections import namedtuple, deque
 try:
     import tkinter as tk
@@ -104,15 +101,12 @@ except ImportError:                 # a Python with only Kivy: see main()
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import tilerpg                                  # noqa: E402
 from tilerpg.core import (                        # noqa: E402
-    ANDROID, HOME_DIR, DIRS, blank, load_saved, pack_bits, unpack_bits, cap,
-    wrap)
+    ANDROID, blank, cap, DIRS, HOME_DIR, pack_bits, unpack_bits, wrap)
 from tilerpg.art import (                         # noqa: E402
-    art_pixels, shade, mix, grid_of, speckle, rect, disc, stone_blocks)
-from tilerpg.sound import Sound                   # noqa: E402
-from tilerpg.ui import (                          # noqa: E402
-    Gamepad, MONO, TEXT_SIZES, S, F, MOVE_KEYS)
+    art_pixels, disc, grid_of, mix, rect, shade, speckle, stone_blocks)
+from tilerpg.ui import F, MONO                    # noqa: E402
 from tilerpg.build import icon_mix, main          # noqa: E402
-import tilerpg.game                               # noqa: E402
+from tilerpg.game import keys                     # noqa: E402
 
 tilerpg.use(globals())     # the engine reads the game's settings from here
 
@@ -3176,6 +3170,7 @@ TUNE_OF = {"city": "city", "inside": "inside", "dungeon": "dungeon"}
 TITLE = "Lazarus Deep"      # the window's title
 BANNER = "LAZARUS DEEP"     # over the map (TITLE if not set)
 BANNER_FONT = ("Helvetica", 16, "bold")  # the banner's font
+MENU_SELECT = "#3a2a14"     # behind the chosen line of a menu
 
 PANEL = "#141618"
 LOG_BG = "#0c0e10"
@@ -3235,22 +3230,8 @@ Escape closes this; Space, Return or a tap turns the page.
 class Game(tilerpg.game.Game):
     """Lazarus Deep itself, on the engine's Game (tilerpg/game.py)."""
 
-    def __init__(self, shell):
-        """The game, in the window shell (a TkShell or a KivyShell) gives
-        it."""
-        self.shell = shell
-        self.sound = Sound()
-        saved = load_saved()
-        self.sound.muted = bool(saved.get("muted"))
-        self.sound.music_off = bool(saved.get("music_off"))
-        zoom = saved.get("zoom")
-        self.zoom_d = zoom if zoom in range(-2, 3) else 0
-        text = saved.get("text")
-        self.text_k = text if text in TEXT_SIZES else 1.0
-        self.scale = 3 if shell.screen_height() >= 1000 else 2
-        self.tall = None
-        self.fit_job = None
-        self.screen = shell.build(self, (
+    def buttons(self):
+        return (
             ("wait", "Wait", self.wait),
             ("search", "Search", self.search),
             ("fire", "Fire", self.ready_fire),
@@ -3259,66 +3240,16 @@ class Game(tilerpg.game.Game):
             ("sheet", "Crew", self.show_sheet),
             ("journal", "Journal", self.journal),
             ("map", "Map", self.toggle_map),
-            ("menu", "Menu", self.action_menu)), self.scale >= 3)
-        self.load_images()
-        self.shown = []
-        self.frame = 0
-        self.view = (0, 0)
-        self.fx_token = 0
-        self.overlay = None         # None, "map", "help", "sheet",
-        self.overlay_text = None    # "journal", "won" or "doom"
-        self.talk = None
-        self.busy = False
-        self.aim = None             # ("fire", weapon)
-        self.menu = None
-        self.menu_rows = []
-        self.walking = None
-        self.visible = set()
-        self.cache = {}
+            ("menu", "Menu", self.action_menu))
+
+    def init_state(self, saved):
         self.heard = []
         self.crit = False
         self.interrupt = False
 
-        self.flights = []           # shots in the air: (path, tile)
-
-        try:
-            self.restore(saved["game"])
-        except (KeyError, TypeError, ValueError, IndexError, zlib.error):
-            self.shell.after(50, self.new_game)
-        self.shell.after(300, self.sound.begin)     # once the map's up
-        self.music_tick()
-        self.animate()
-        self.pad = Gamepad()
-        self.pad_dir = None
-        self.pad_axes = {}
-        self.pad_poll()
-
-    def pad_button(self, name):
-        self.walking = None
-        if self.busy:
-            return
-        if self.menu:
-            if name == "a":
-                self.menu_pick()
-            elif name == "b":
-                self.menu_cancel()
-            return
-        if self.talk:
-            return
-        if self.overlay:
-            if name == "start":
-                self.action_menu()
-            else:
-                self.close_overlay()
-            return
-        if self.aim:
-            if name == "b":
-                self.aim = None
-                self.say("Never mind.", "info")
-            return
-        {"a": self.wait, "x": self.ready_fire, "y": self.reload,
-         "lb": self.use_menu, "rb": self.journal, "view": self.toggle_map,
-         "start": self.action_menu}.get(name, lambda: None)()
+    def pad_actions(self):
+        return dict(super().pad_actions(), x=self.ready_fire,
+                    y=self.reload, lb=self.use_menu, rb=self.journal)
 
     @staticmethod
     def roll_crew(rng=random):
@@ -3373,15 +3304,6 @@ class Game(tilerpg.game.Game):
              "teamster_day": -1, "trinket": r["trinket"],
              "patch": r["patch"], "kills": 0}
         return p
-
-    def tapped(self, ev):
-        """A tap on the map, unless it's the tail of one on a dialog that
-        just closed (on Android it can land on the map behind), or there's
-        no game yet."""
-        if time.time() < getattr(self, "tap_guard", 0) or \
-                not getattr(self, "area", None):
-            return
-        self.on_tap(ev)
 
     def ask_crew(self, done, title="Out of cryo", name=None, sex=None):
         """Crew creation: name, class, speciality, rolled Stats, in the
@@ -3545,27 +3467,19 @@ class Game(tilerpg.game.Game):
         return next((f[5:] for f in self.flags if f.startswith("doom:")),
                     "due")
 
-    def save(self):
-        data = {"muted": self.sound.muted, "music_off": self.sound.music_off,
-                "zoom": self.zoom_d, "text": self.text_k}
-        if getattr(self, "p", None) and getattr(self, "area", None):
-            data["game"] = {
-                "seed": self.world["seed"], "player": self.p,
-                "flags": sorted(self.flags), "clues": self.clues,
-                "topics": sorted(self.topics), "evidence": self.evidence,
-                "side": self.side, "aboard": self.aboard,
-                "taken": self.taken, "dead": self.dead,
-                "crew_lost": self.crew_lost, "remains": self.remains,
-                "turn": self.turn, "key": list(self.area.key),
-                "pos": self.pos, "city_pos": self.city_pos,
-                "surface": [list(self.surface[0]), self.surface[1]]
-                if getattr(self, "surface", None) else None,
-                "seen": pack_bits(self.get_area(("city",)).seen)}
-        try:
-            with open(SAVE_FILE, "w") as f:
-                json.dump(data, f)
-        except OSError:
-            pass
+    def saved_game(self):
+        return {
+            "seed": self.world["seed"], "player": self.p,
+            "flags": sorted(self.flags), "clues": self.clues,
+            "topics": sorted(self.topics), "evidence": self.evidence,
+            "side": self.side, "aboard": self.aboard,
+            "taken": self.taken, "dead": self.dead,
+            "crew_lost": self.crew_lost, "remains": self.remains,
+            "turn": self.turn, "key": list(self.area.key),
+            "pos": self.pos, "city_pos": self.city_pos,
+            "surface": [list(self.surface[0]), self.surface[1]]
+            if getattr(self, "surface", None) else None,
+            "seen": pack_bits(self.get_area(("city",)).seen)}
 
     def get_area(self, key):
         if key in self.cache:
@@ -4185,92 +4099,11 @@ class Game(tilerpg.game.Game):
             city.mobs = [m for m in city.mobs if m not in city.folk or
                          abs(m.x - px) + abs(m.y - py) <= 6]
 
-    def on_key(self, ev):
-        if self.talk and self.menu and not self.busy and \
-                not ev.state & 0x0C:
-            # Talking: the arrow keys choose a word, Return says it.
-            # (Return in the box where you type is on_entry's.)
-            k = ev.keysym
-            if k in ("Up", "KP_Up", "Down", "KP_Down"):
-                self.menu_move(-1 if k.endswith("Up") else 1)
-                return
-            if k in ("Return", "KP_Enter"):
-                self.menu_pick()
-                return
-        k = ev.keysym
-        if self.talk and k == "Escape":
-            self.end_talk()
-            return
-        if self.talk or self.busy or ev.state & 0x0C:
-            return
-        self.walking = None
-        if self.menu:
-            k = k[3:] if k.startswith("KP_") else k
-            if k in ("Up", "w", "Left", "a"):
-                self.menu_move(-1)
-            elif k in ("Down", "s", "Right", "d", "Tab"):
-                self.menu_move(1)
-            elif k in ("Return", "space", "KP_Enter"):
-                self.menu_pick()
-            elif k.isdigit() and 1 <= int(k) <= len(self.menu["items"]):
-                self.menu_pick(int(k) - 1)
-            else:
-                self.menu_cancel()
-            return
-        if self.overlay:
-            if self.overlay in PAGED:
-                if k in ("Left", "Up", "Prior", "BackSpace", "KP_Left",
-                         "KP_Up", "KP_Prior", "a", "w"):
-                    self.turn_page(-1)
-                    return
-                if k == "Escape" or (self.overlay == "help" and k in (
-                        "question", "slash", "?", "/", "h", "H", "F1")):
-                    self.overlay = None
-                    self.render()
-                    return
-            if self.overlay in ("won", "doom") and k in ("n", "N"):
-                self.new_game()
-            elif self.overlay not in ("won", "doom") or k in ("Escape",
-                                                              "Return"):
-                self.close_overlay()
-            return
-        if self.aim:
-            if k in MOVE_KEYS:
-                self.aimed(*MOVE_KEYS[k])
-            else:
-                self.aim = None
-                self.say("Never mind.", "info")
-            return
-        if k in MOVE_KEYS:
-            self.move(*MOVE_KEYS[k])
-        elif k in ("e", "E"):
-            self.search()
-        elif k in ("f", "F"):
-            self.ready_fire()
-        elif k in ("r", "R"):
-            self.reload()
-        elif k in ("u", "U"):
-            self.use_menu()
-        elif k in ("space", "period", "KP_5"):
-            self.wait()
-        elif k in ("i", "I"):
-            self.show_sheet()
-        elif k in ("m", "M"):
-            self.toggle_map()
-        elif k in ("j", "J"):
-            self.journal()
-        elif k in ("question", "slash", "?", "/", "h", "H", "F1"):
-            self.show_help()
-        elif k in ("v", "V"):
-            self.toggle_mute()
-        elif k in ("b", "B"):
-            self.toggle_music()
-        elif k in ("plus", "equal", "+", "=", "KP_Add"):
-            self.zoom(1)
-        elif k in ("minus", "underscore", "-", "_", "KP_Subtract"):
-            self.zoom(-1)
-        elif k in ("n", "N"):
-            self.ask_new_game()
+    def key_actions(self):
+        return dict(super().key_actions(), **keys({
+            "f F": self.ready_fire,
+            "r R": self.reload,
+        }))
 
     def move(self, dx, dy):
         if not self.ready():
@@ -7377,73 +7210,14 @@ class Game(tilerpg.game.Game):
         self.overlay_text = "\n".join(wrapped)
         self.render()
 
-    def draw_menu(self):
-        scr, m = self.screen, self.menu
-        W, H = scr.size()
-        size = 16 if ANDROID else 14
-        f, bold = F("Helvetica", size), F("Helvetica", size, "bold")
-        rh = scr.linespace(f) + S(16 if ANDROID else 10)
-        labels = [label for label, _ in m["items"]]
-        title = m["title"]
-        tw = scr.measure(bold, title)
-        bw = min(W - 20, max([scr.measure(f, t) for t in labels] +
-                             [tw]) + 40)
-        if tw > bw - 40:
-            title = "\n".join(wrap(title, max(20, len(title) * (bw - 40) //
-                                              tw)))
-        th = (title.count("\n") + 1) * rh
-        fit = max(1, (H - 2 * rh - th) // rh)
-        n_items = len(labels)
-        if n_items <= fit:
-            shown = list(enumerate(labels))
-        else:
-            # Too long for the screen: a scrolling window, with arrows to
-            # tap, and the last item (Bye, Nothing, Quit) always in view.
-            page = max(1, fit - 3)
-            m["page"] = page
-            first = max(0, min(m["sel"] - page // 2, n_items - 1 - page))
-            shown = [("up", "\u25b2 more" if first else "")] + \
-                [(i, labels[i]) for i in range(first, first + page)] + \
-                [("down", "\u25bc more" if first + page < n_items - 1
-                  else ""), (n_items - 1, labels[-1])]
-        bh = len(shown) * rh + th + 16
-        x0, y0 = (W - bw) // 2, max(8, (H - bh) // 2)
-        scr.rect(x0, y0, x0 + bw, y0 + bh, fill=PANEL, outline=ACCENT, width=2)
-        scr.text(x0 + 20, y0 + 8 + th // 2, title, bold, ACCENT, anchor="w")
-        self.menu_rows = []
-        for n, (i, label) in enumerate(shown):
-            ry = y0 + 8 + th + n * rh
-            if i == m["sel"]:
-                scr.rect(x0 + 6, ry, x0 + bw - 6, ry + rh, fill="#3a2a14")
-            if isinstance(i, str):
-                if label:
-                    scr.text(x0 + bw // 2, ry + rh // 2, label, f, ACCENT)
-                    self.menu_rows.append((x0, ry, x0 + bw, ry + rh, i))
-                continue
-            scr.text(x0 + 20, ry + rh // 2, label, f, INK, anchor="w")
-            self.menu_rows.append((x0, ry, x0 + bw, ry + rh, i))
-
-    def action_menu(self):
-        if self.busy or self.talk:
-            return
-        if self.overlay not in ("won", "doom"):
-            self.overlay = None
-        items = [("Help", self.show_help), ("Journal", self.journal),
-                 ("Your crew member", self.show_sheet),
-                 ("Map", self.toggle_map), ("Search here", self.search),
-                 ("Reload", self.reload), ("Use something", self.use_menu),
-                 ("Zoom in", lambda: self.zoom(1)),
-                 ("Zoom out", lambda: self.zoom(-1)),
-                  ("Bigger text", lambda: self.text_size(1)),
-                  ("Smaller text", lambda: self.text_size(-1)),
-                 ("Sound effects %s" % ("on" if self.sound.muted else
-                                        "off"), self.toggle_mute),
-                 ("Music %s" % ("on" if self.sound.music_off else "off"),
-                  self.toggle_music),
-                 ("New game", self.ask_new_game), ("Quit", self.quit)]
-        if self.overlay in ("won", "doom"):
-            items = [("New game", self.new_game), ("Quit", self.quit)]
-        self.open_menu("Lazarus Deep", items)
+    def menu_items(self):
+        return [("Help", self.show_help),
+                ("Journal", self.journal),
+                ("Your crew member", self.show_sheet),
+                ("Map", self.toggle_map),
+                ("Search here", self.search),
+                ("Reload", self.reload),
+                ("Use something", self.use_menu)]
 
     def passable(self, x, y, goal):
         a = self.area
@@ -7481,7 +7255,9 @@ class Game(tilerpg.game.Game):
 
     def mob_tile(self, m):
         """What a mob looks like: through infrared goggles, the living glow
-        and the hollow don't."""
+        and the hollow don't; the dead are corpses."""
+        if m.down:
+            return "corpse"
         if not self.p["goggles"]:
             return m.tile
         cold = m.mimic or (m.kind and "cold" in MONSTERS[m.kind].traits)
@@ -7494,96 +7270,17 @@ class Game(tilerpg.game.Game):
         name = ("cold_" if cold else "warm_") + m.tile
         return name if name in self.tile_names else m.tile
 
-    def render(self):
-        if not self.shown or not getattr(self, "area", None):
-            return
-        scr, a = self.screen, self.area
-        cols, rows = self.view[0], self.view[1]
-        px, py = self.pos
-        self.visible = vis = self.compute_visible()
-        dim = a.dark or self.light_radius() is not None
-        mobs = {(m.x, m.y): m for m in a.mobs}
-        you = self.you_tile()
-        x0, y0 = px - cols // 2, py - rows // 2
-        for j in range(rows):
-            y = y0 + j
-            for i in range(cols):
-                x = x0 + i
-                base = top = None
-                if a.inside(x, y):
-                    t = a.grid[y][x]
-                    if (x, y) in vis:
-                        base = self.framed(a.skin.get(t, t))
-                        m = mobs.get((x, y))
-                        if m:
-                            top = self.mob_tile(m) if not m.down else \
-                                "corpse"
-                        else:
-                            top = a.items.get((x, y))
-                    elif dim and a.seen[y * a.w + x]:
-                        base = "~" + a.skin.get(t, t)
-                elif a.edge:
-                    base = self.framed(a.edge)
-                if x == px and y == py:
-                    top = you
-                top = self.framed(top)
-                idx = j * cols + i
-                old = self.shown[idx]
-                if old == (base, top):
-                    continue
-                self.shown[idx] = (base, top)
-                if base != old[0]:
-                    scr.cell(idx, 0, base)
-                if top != old[1]:
-                    scr.cell(idx, 1, top)
-        scr.clear_overlay()
-        if self.overlay not in PAGED:
-            self.paged_for = None
-        if self.overlay == "map":
-            self.draw_map()
-        elif self.overlay == "help":
-            self.draw_paged(HELP)
-        elif self.overlay in ("sheet", "journal"):
-            self.draw_paged(self.overlay_text)
-        elif self.overlay in ("won", "doom"):
-            self.draw_text_box(self.overlay_text,
-                               ACCENT if self.overlay == "won" else BAD)
-        if self.menu:
-            self.draw_menu()
-        self.render_chrome()
+    MAP_LABEL_ZOOM = 7
 
-    def draw_map(self):
-        scr, a = self.screen, self.get_area(("city",))
-        W, H = scr.size()
-        rows = []
-        for y in range(a.h):
-            row = []
-            for x in range(a.w):
-                if not a.seen[y * a.w + x]:
-                    row.append("#000000")
-                else:
-                    t = a.grid[y][x]
-                    row.append("#e0a040" if (x, y) in a.links else
-                               "#f0e0a0" if t == "lamp" else self.avg[t])
-            rows.append(row)
-        z = max(1, min((W - 20) // a.w, (H - 50) // a.h))
-        scr.rect(0, 0, W, H, fill="#000000")
-        mx, my = (W - a.w * z) // 2, (H - a.h * z) // 2 + 10
-        scr.map_image(rows, z, mx, my)
-        small = F("Helvetica", 9 if z < 7 else 11)
-        for (x, y), name in a.labels.items():
-            if a.seen[y * a.w + x] and (x, y) in a.links:
-                scr.text(mx + (x + 0.5) * z, my + y * z - 2,
-                         name.replace("the ", "", 1), small, "#ffffff",
-                         anchor="s")
-        if self.area is a:
-            px, py = self.pos
-        else:
-            px, py = self.city_pos or a.start
-        scr.rect(mx + px * z - 2, my + py * z - 2, mx + (px + 1) * z + 2,
-                 my + (py + 1) * z + 2, outline="#ffff00", width=2)
-        scr.text(W / 2, my - 14, "The Ring   (orange: hatches and ways down; "
-                 "any key closes)", F(*MONO), ACCENT)
+    def map_colour(self, a, x, y, t):
+        return ("#e0a040" if (x, y) in a.links else
+                "#f0e0a0" if t == "lamp" else self.avg[t])
+
+    def map_label(self, a, x, y):
+        return (x, y) in a.links
+
+    def map_title(self, a):
+        return "The Ring   (orange: hatches and ways down; any key closes)"
 
     def render_chrome(self):
         p = self.p
