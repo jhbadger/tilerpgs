@@ -18,6 +18,7 @@ code, so there are no image or sound files.
 | [Dead Drop](#dead-drop) | London and four cities of eight, the week before ORCUS fires, 1965 | the classic secret agent RPG (Victory Games, 1983) |
 | [Broken Moon](#broken-moon) | the ruined cities of the Atlantic seaboard, ages after the Moon broke | The Black Hack, as used by Barbarians of the Ruined Earth (Mike Evans) |
 | [Ashen Clover](#ashen-clover) | the pony wasteland around the ruins of Clover Vale, two hundred years after the megaspells | The Black Hack, as Broken Moon plays it |
+| [Six Petals](#six-petals) | a maid café on Bellwether's Main Street, a year after Some Assembly Required | The Black Hack, lightly, as Some Assembly Required plays it |
 
 ## Running a game
 
@@ -63,6 +64,10 @@ The games need only Python 3 with Tk; there is nothing to install.
 ./ashenclover
 ```
 
+```bash
+./sixpetals
+```
+
 If Python reports `No module named '_tkinter'`, install your Python's Tk
 package (for example `brew install python-tk` on macOS with Homebrew Python,
 or `sudo apt install python3-tk` on Debian and Ubuntu).
@@ -100,8 +105,9 @@ Every game has a few things in common:
   in a heart, Nine Lives a catgirl's silhouette against a desert
   sunset, Some Assembly Required a daffodil and a power button,
   Dead Drop a gold globe at midnight with a strip of microfilm across
-  it, and Ashen Clover a four-leaf clover in front of Stable Two's
-  cog-shaped door. It is the window icon on every system, and the app icon on macOS.
+  it, Ashen Clover a four-leaf clover in front of Stable Two's
+  cog-shaped door, and Six Petals a maid's white headdress with a
+  daffodil pinned to it, on strawberry pink. It is the window icon on every system, and the app icon on macOS.
 - **Self-test:** `./<game> --selftest` builds every map, room, level and
   tune of several generated games without opening a window.
 
@@ -1754,6 +1760,142 @@ ashenclover-android/build.sh
 - `~/.ashenclover.json`: the saved game
 - `~/.cache/ashenclover/`: cached music and tiles
 - `ashenclover-android/`: made by `--build-android` (not kept in git)
+
+---
+
+## Six Petals
+
+*A management sim, a romance and a rescue, in a maid café staffed by
+Daffodils.* A sequel, of sorts, to [Some Assembly
+Required](#some-assembly-required): the same Bellwether, a year on.
+
+Bellwether, Monday the 2nd of June, 2042. Hattie's old café on Main Street
+went bust in the spring, and you've signed the lease anyway, with what's
+left of your savings and a Daffodil Business Lease: six Daffodils,
+designed by you. A maid café. Bellwether has never had one. The rent
+($2,400) is due on Sunday at seven, and the Bellwether Gazette's food
+critic is coming on Sunday afternoon. Across the street, the Monolith
+Café, all glass and faceless Servitors, wants your lease.
+
+Each turn is a minute, or half of one walking along Main Street. The café
+opens at eleven and closes at seven, every day.
+
+### Your six Daffodils
+
+After you choose who you are (a barista, a bouncer, an accountant, a drama
+teacher or a gamer, each good at something), the Design Studio asks six
+times: name, maid or butler, hair, hairstyle, skin, eyes, kemonomimi ears
+(cat, dog, fox, bunny, horse or cow), the colour of the uniform, a
+**temper** (Sweet, Sassy, Shy or Bold), a **mind** (Bookish, Bubbly,
+Practical or Dreamy), a **specialty** (Barista, Pastry Chef, Entertainer,
+Dancer, Game Master, Bodyguard, Linguist or Marathon), and three free
+points. Together these make six stats from 1 to 10: **Grace**, **Charm**,
+**Wit**, **Cooking**, **Stamina** and **Fight**. Cancel the first dialog
+and the factory designs them for you.
+
+### Running the café
+
+Customers come in and sit down: an office worker checking her watch, a
+student with an exam tomorrow, a regular in a limited-edition T-shirt, a
+tourist with a phrasebook, a little old lady who wants a proper scone, a
+family with a loud child, a nurse off a night shift, a couple on a first
+date, a weightlifter, a poet, an influencer, and now and then a loud man
+who's already shouting. Walk into one (or press `S`) and choose who serves
+them.
+
+Each kind of customer cares about one stat, and likes (or can't stand)
+certain tempers, minds, specialties and ears. How they look is the clue;
+what they like, you find out. After each service the log says what
+counted and what they liked, and the journal (`J`) keeps it. Old Hattie,
+on her bench in the park, gives you two TIPS a day; the library has a book
+that tells you what counts for everyone; Kenji, at the Neon Rabbit, knows
+all about regulars.
+
+A good match earns a tip, reputation and experience; a bad one costs
+reputation, and the loud man may throw a punch. Reputation brings more
+customers. Serving tires them: watch their energy, and send them on a
+BREAK to their pods, or bring a power cell.
+
+### Training, and friendship
+
+The back room has six stations: the stove (Cooking), the long mirror
+(Grace), the karaoke stage (Charm), the game table (Wit), the treadmill
+(Stamina) and the sandbag (Fight). Walk into one and choose who trains
+there for an hour. Stay close and you're coaching: faster, and faster
+still at what you used to do for a living. Volt sells one upgrade chip
+per Daffodil.
+
+Talk to them. PRAISE once a day; find out what each LIKES and bring it
+from the Glamour Box; ask about YOU and their STATS. After closing, ask
+one on a DATE, take them somewhere (the library, the Neon Rabbit's
+karaoke, Bistro Luna, or the riverside in the park) and ask to ENJOY it.
+Each has a favourite place, and once you're friends, a WISH: grant it and
+they'll never forget it. Be friends with all six; CONFESS to one, on a
+good night, and they're your sweetheart (the others notice).
+
+### The trouble
+
+On Tuesday night, scrappers break into the café for your Daffodils' cores,
+and you and your six fight them off in the dining room; their boss,
+Gristle, has a key to the storm drain and a work order on Monolith
+letterhead. A quiet man in grey comes in for lunch on Tuesday and Thursday;
+serve him well and you'll find out who he works for. On Friday night,
+the one who loves you most is taken. Down the storm drain are the drains,
+the old service tunnels and, behind a steel door, Monolith's Refurbishing
+Lab, where the Overseer guards the pod she's in. At ten on Sunday morning
+she's wiped. Bring Victor Crane's ledger to Detective Reyes and the
+Monolith Café closes.
+
+**Fights:** walk into a troublemaker to attack (a d20 under Might). When
+it attacks, you roll under Agility to get out of the way. Those who COME
+with you fight beside you, with their Fight; badly hurt, they drop into
+safe mode until the morning, or a power cell, or Volt. At 0 HP you wake up
+in your own bed, three hours later.
+
+On Sunday the critic comes at two: ask about the CRITIC around town (the
+maître d', the librarian, Hattie) to find out what she likes. At seven the
+rent's due (or pay Mr. Okafor early, at Bistro Luna), and the ending is
+the Gazette's review, the books, what became of your six, and Main
+Street.
+
+### Keys
+
+| Key | Action |
+| --- | --- |
+| Arrows / WASD | Move (walk into people to talk, customers to serve, stations to train, troublemakers to fight) |
+| Space | Wait a turn |
+| Z | Wait longer (a quarter of an hour, an hour, until someone needs serving, until opening or closing, bed) |
+| S | Serve a customer |
+| T | Your team |
+| E | Search |
+| U | Use something |
+| I | You |
+| J | Journal: customers' tastes, the critic, clues |
+| P | To-do |
+| M | Map |
+| ? | Help |
+
+Gamepad: the d-pad or stick moves, A waits or chooses, B backs out, X
+serves, Y shows your team, LB uses something, RB opens the to-do list,
+View shows the map and Start opens the menu.
+
+### Kivy and Android
+
+Like the others, `./sixpetals --kivy` (or `SIXPETALS_UI=kivy`) plays
+in a Kivy window, and `./sixpetals --build-android` makes
+`sixpetals-android/` for Buildozer:
+
+```bash
+sixpetals-android/build.sh
+```
+
+### Files
+
+- `sixpetals`: the game
+- `tilerpg/`: the engine, shared with the other games
+- `~/.sixpetals.json`: the saved game
+- `~/.cache/sixpetals/`: cached music and tiles
+- `sixpetals-android/`: made by `--build-android` (not kept in git)
 
 ---
 
