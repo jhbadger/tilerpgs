@@ -1964,7 +1964,8 @@ in Mr. Coil's sights can only burrow into the straw and hope.
 
 By night (eight till seven) she's asleep upstairs, and Malkin, her cat,
 prowls the shop. Tab swaps between the four of you; walk into a friend
-to have them come or stay, or to give or take what they carry. At seven
+to change places, or press T (Talk) beside one to chat, have them come
+or stay, or give or take what they carry. At seven
 in the morning her spell pulls every pet she still owns back to its
 cage, and everything of hers back where it belongs. A pet she's sold is
 free of it: it can slip out of its new home at night, if someone opens
@@ -1994,11 +1995,12 @@ she catches you, she sleeps more lightly.
 
 | Key | Action |
 | --- | --- |
-| Arrows / WASD | Move (walk into people and animals to talk, into a friend to give orders, into a latch, a hook or a door to try it) |
+| Arrows / WASD | Move (walk into people and animals to talk, or ask them to move PAST; into a friend to change places; into a latch, a hook or a door to try it) |
 | Space | Wait a turn |
 | Z | Wait for something to happen |
 | Tab / X | Swap to another of the gang |
 | F | Your knack: Bark, Pounce, Speak or Hide |
+| T | Talk to someone beside you; for a friend, also come, stay, give, take and squeeze past |
 | U | Use something (put down or hand over what you carry) |
 | E | Search (the dog sniffs) |
 | I | The gang |

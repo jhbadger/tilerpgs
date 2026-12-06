@@ -32,10 +32,11 @@ next time.
 
 Keys
 
-  Arrows / WASD move (walk into people and animals to talk, into a friend
-  to give orders, into cages, latches and the like to try them); Space
+  Arrows / WASD move (walk into people and animals to talk, past a friend
+  to change places, into cages, latches and the like to try them); Space
   waits, Z waits for something to happen; Tab swaps to another of the
-  gang; F your knack (bark, pounce, speak, hide); U uses something; E
+  gang; F your knack (bark, pounce, speak, hide); T talks to someone
+  beside you, a friend included; U uses something; E
   searches (sniffs, if you're the dog); I the gang; J the journal; M the
   map; ? help.
 
@@ -1956,13 +1957,17 @@ PAGED = ("help", "gang", "journal", "story", "ending")
 HELP = """GOOD HOMES
 
 Arrow keys / WASD   move; walk into people and
-                    animals to talk, into a friend
-                    to give orders, into a latch,
+                    animals to talk (ask them to
+                    move PAST), into a friend to
+                    change places, into a latch,
                     a hook or a door to try it
 Space  wait         Z  wait for something to happen
 Tab    swap to another of the gang
 F      your knack: Bark, Pounce, Speak or Hide
-U      use something     E  search (the dog sniffs)
+T      talk to someone beside you: a friend's
+       orders (come, stay, give, take) are there too
+U      use something
+E      search (the dog sniffs)
 I      the gang          J  the journal
 M      map          V / B  sound / music on and off
 + / -  zoom         N  new game
@@ -2035,6 +2040,7 @@ class Game(tilerpg.game.Game):
             ("wait", "Wait", self.wait),
             ("swap", "Swap", self.swap),
             ("knack", "Knack", self.knack),
+            ("talk", "Talk", self.talk_near),
             ("use", "Use", self.use_menu),
             ("gang", "Gang", self.show_gang),
             ("journal", "Journal", self.journal),
@@ -2057,6 +2063,7 @@ class Game(tilerpg.game.Game):
             "Tab x X": self.swap,
             "f F": self.knack,
             "z Z": self.wait_until,
+            "t T": self.talk_near,
         }))
 
     def aimed(self, dx, dy):
@@ -3499,16 +3506,40 @@ class Game(tilerpg.game.Game):
             self.end_turn()
         elif mob.kid is not None:
             k = self.kids[mob.kid]
-            if self.pet() and self.hostiles_in_view() and \
-                    self.kid_can(k, self.area, *self.pos) and \
-                    self.kid_can(self.p, self.area, x, y) and \
-                    self.area.grid[y][x] not in CAGES:
-                mob.x, mob.y, self.pos = self.pos[0], self.pos[1], [x, y]
+            if (k["with"] or self.hostiles_in_view()) and \
+                    self.can_follow(k) and self.can_swap(mob, x, y):
+                self.squeeze(mob, x, y)         # one of the gang: past
                 return "moved"
             self.friend_menu(k, mob)
+        elif self.pet() and mob.role in PET_REACT and \
+                self.can_swap(mob, x, y):
+            if random.random() < 0.3:           # between their feet
+                self.start_talk(mob)
+            self.squeeze(mob, x, y)
+            return "moved"
         else:
             self.start_talk(mob)
         return "done"
+
+    def can_swap(self, mob, x, y):
+        """Whether you and mob, at x, y beside you, can change places."""
+        a = self.area
+        px, py = self.pos
+        here, there = a.grid[py][px], a.grid[y][x]
+        if mob.role == "witch" or here in CAGES or there in CAGES or \
+                not self.kid_can(self.p, a, x, y) or \
+                here in ("istairs_up", "istairs_down", "exit", "door"):
+            return False
+        if mob.kid is not None:
+            return self.kid_can(self.kids[mob.kid], a, px, py)
+        return here in WALKABLE and (px, py) not in a.entries
+
+    def squeeze(self, mob, x, y, text=None):
+        mob.x, mob.y, self.pos = self.pos[0], self.pos[1], [x, y]
+        if self.p["state"] == "caged":
+            self.p["state"] = "free"
+        if text:
+            self.say(text, "info")
 
     def stairs(self, x, y):
         a = self.area
@@ -4300,6 +4331,9 @@ class Game(tilerpg.game.Game):
             for w in ("WITCH", "PET SHOP"):
                 if w not in words:
                     words.append(w)
+        if self.can_swap(mob, mob.x, mob.y) and abs(
+                mob.x - self.pos[0]) + abs(mob.y - self.pos[1]) == 1:
+            words.append("PAST")
         self.open_menu("Ask %s about:" % self.speaker(mob),
                        [(w, lambda w=w: self.choose_words(w))
                         for w in words + ["BYE"]],
@@ -4316,6 +4350,19 @@ class Game(tilerpg.game.Game):
             self.end_talk()
             return
         word = re.sub(r"'s?$", "", w.split()[0])
+        if word[:4] in ("past", "move", "excu", "scoo", "sque", "budg"):
+            near = abs(mob.x - self.pos[0]) + abs(mob.y - self.pos[1]) == 1
+            if near and self.can_swap(mob, mob.x, mob.y):
+                self.end_talk()
+                self.squeeze(mob, mob.x, mob.y, "%s steps aside, and you "
+                             "squeeze past." % self.speaker(mob))
+                self.end_turn()
+            elif mob.role == "witch":
+                self.npc_say(mob, "Manners, poppet. I'm not moving.")
+            else:
+                self.npc_say(mob, "There's no room to get by, love." if
+                             not self.pet() else "Nowhere to go.")
+            return
         if word.startswith("name"):
             mob.known = True
             self.npc_say(mob, mob.talk.get("name") or "%s. %s." % (
@@ -4346,6 +4393,11 @@ class Game(tilerpg.game.Game):
     def friend_menu(self, k, mob):
         me = self.p
         items = []
+        if abs(mob.x - self.pos[0]) + abs(mob.y - self.pos[1]) == 1 and \
+                self.can_follow(k) and self.can_swap(mob, mob.x, mob.y):
+            items.append(("Squeeze past", lambda: (
+                self.squeeze(mob, mob.x, mob.y, "%s steps aside, and you "
+                             "squeeze past." % k["name"]), self.end_turn())))
         if self.pet():
             if self.can_follow(k):
                 if k["with"]:
@@ -4369,6 +4421,30 @@ class Game(tilerpg.game.Game):
         self.open_menu("%s%s" % (self.what(k), {
             "caged": ", in %s cage" % self.his(k),
             "confined": ", shut in"}.get(k["state"], "")), items)
+
+    def talk_near(self):
+        """Talk to whoever's beside you: a friend (and their orders), or
+        anyone else."""
+        if not self.ready():
+            return
+        near = [m for m in self.area.mobs if not m.hostile and
+                abs(m.x - self.pos[0]) + abs(m.y - self.pos[1]) == 1]
+        if not near:
+            self.say("There's nobody beside you to talk to.", "info")
+            return
+
+        def talk(m):
+            if m.kid is not None:
+                self.friend_menu(self.kids[m.kid], m)
+            else:
+                self.start_talk(m)
+        if len(near) == 1:
+            talk(near[0])
+            return
+        self.open_menu("Talk to whom?", [
+            (self.what(self.kids[m.kid]) if m.kid is not None else
+             cap(m.title), lambda m=m: talk(m)) for m in near] +
+            [("Nobody", lambda: None)])
 
     def can_carry(self, k, what):
         return not (what == "wand" and k["animal"] == "mouse")
@@ -4501,7 +4577,7 @@ class Game(tilerpg.game.Game):
             mood = ("smiling", "watchful", "suspicious", "very suspicious",
                     "sleeping with one eye open")[min(4, self.st["susp"])]
             lines.append("The witch is %s." % mood)
-        lines.append("(Tab swaps; walk into a friend to give orders.)")
+        lines.append("(Tab swaps; T, beside a friend, talks and gives orders.)")
         self.overlay = "gang"
         self.overlay_text = "\n".join(lines)
         self.render()
