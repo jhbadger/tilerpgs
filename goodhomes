@@ -4632,7 +4632,8 @@ class Game(tilerpg.game.Game):
                 lines.append("  - " + CLUES[cid])
         news = self.st.get("news", [])
         if news:
-            lines += ["", "Heard about town:"] + ["  " + n for n in news[-5:]]
+            lines += ["", "Heard about town:", ""] + \
+                ["  - " + n for n in news[-5:]]
         self.overlay = "journal"
         self.overlay_text = "\n".join(lines)
         self.render()
@@ -4745,9 +4746,33 @@ class Game(tilerpg.game.Game):
         if self.overlay == "ending":
             out = []
             for page in self.ending_pages()[0]:
-                out += super().text_pages(page)
+                out += super().text_pages(self.fit_lines(page))
             return out
-        return super().text_pages(text)
+        return super().text_pages(self.fit_lines(text))
+
+    def fit_lines(self, text):
+        """text, its long lines wrapped to fit the window (at most 64
+        characters), a list item's following lines indented under it."""
+        W = self.screen.size()[0]
+        em = max(1, self.screen.measure(F(*MONO), "M"))
+        width = max(28, min(64, int((W - 80) / em)))
+        out = []
+        for line in text.split("\n"):
+            if len(line) <= width:
+                out.append(line)
+                continue
+            body = line.lstrip(" ")
+            lead = line[:len(line) - len(body)]
+            hang = lead + ("  " if body[:2] in ("- ", "> ") else "")
+            cur = lead
+            for word in body.split():
+                if cur.strip() and len(cur) + 1 + len(word) > width:
+                    out.append(cur)
+                    cur = hang + word
+                else:
+                    cur = cur + (" " if cur.strip() else "") + word
+            out.append(cur)
+        return "\n".join(out)
 
     def next_page(self):
         if self.overlay == "ending":
