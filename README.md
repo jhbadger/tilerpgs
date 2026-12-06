@@ -1998,6 +1998,7 @@ she catches you, she sleeps more lightly.
 | Arrows / WASD | Move (walk into people and animals to talk, or ask them to move PAST; into a friend to change places; into a latch, a hook or a door to try it) |
 | Space | Wait a turn |
 | Z | Wait for something to happen |
+| Wait button | Wait a moment, till something happens, till dark or till morning |
 | Tab / X | Swap to another of the gang |
 | F | Your knack: Bark, Pounce, Speak or Hide |
 | T | Talk to someone beside you; for a friend, also come, stay, give, take and squeeze past |

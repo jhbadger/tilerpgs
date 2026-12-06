@@ -2016,6 +2016,8 @@ Arrow keys / WASD   move; walk into people and
                     change places, into a latch,
                     a hook or a door to try it
 Space  wait         Z  wait for something to happen
+       (the Wait button can also wait till dark,
+       or till morning)
 Tab    swap to another of the gang
 F      your knack: Bark, Pounce, Speak or Hide
 T      talk to someone beside you: a friend's
@@ -2091,7 +2093,7 @@ class Game(tilerpg.game.Game):
 
     def buttons(self):
         return (
-            ("wait", "Wait", self.wait),
+            ("wait", "Wait", self.wait_menu),
             ("swap", "Swap", self.swap),
             ("knack", "Knack", self.knack),
             ("talk", "Talk", self.talk_near),
@@ -2939,15 +2941,41 @@ class Game(tilerpg.game.Game):
         later = [x for x in marks if x > now]
         return max(1, min(min(later) - now, 12 * 60)) if later else 60
 
-    def wait_until(self):
+    def wait_menu(self):
+        """The Wait button: a moment, or longer."""
         if not self.ready():
             return
+        self.open_menu("Wait:", [
+            ("A moment", self.wait),
+            ("Until something happens", self.wait_until),
+            ("Until dark (8 pm)", lambda: self.wait_till(DUSK)),
+            ("Until morning (7 am)", lambda: self.wait_till(DAWN)),
+            ("Never mind", lambda: None)])
+
+    def too_risky_to_wait(self):
         if any(m.hostile and abs(m.x - self.pos[0]) + abs(
                 m.y - self.pos[1]) <= 6 for m in self.area.mobs):
             self.say("Not with that about.", "bad")
+            return True
+        return False
+
+    def wait_until(self):
+        if not self.ready() or self.too_risky_to_wait():
             return
         n = self.next_moment()
         self.say("You wait.", "info")
+        self.pass_time(n)
+        if not self.overlay:
+            self.say("It's %s." % self.date_text(), "info")
+
+    def wait_till(self, at):
+        """Wait till the clock says at (minutes past midnight), unless
+        something happens first: a customer, dawn, the moon."""
+        if not self.ready() or self.too_risky_to_wait():
+            return
+        n = (at - self.clock()) % DAY or DAY
+        self.say("You settle down to wait for %s." % (
+            "dark" if at == DUSK else "morning"), "info")
         self.pass_time(n)
         if not self.overlay:
             self.say("It's %s." % self.date_text(), "info")
@@ -4887,7 +4915,9 @@ class Game(tilerpg.game.Game):
     def menu_items(self):
         return [("Help", self.show_help), ("Map", self.toggle_map),
                 ("The gang", self.show_gang), ("Journal", self.journal),
-                ("Wait for something to happen", self.wait_until)]
+                ("Wait for something to happen", self.wait_until),
+                ("Wait until dark", lambda: self.wait_till(DUSK)),
+                ("Wait until morning", lambda: self.wait_till(DAWN))]
 
     def ask_new_game(self):
         if self.busy:
