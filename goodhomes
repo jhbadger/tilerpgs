@@ -1766,6 +1766,7 @@ ANIMAL_TALK = {
         "name": "Tommy! Tommy Dale! I've been a puppy for a WEEK.",
         "job": "I chase my tail. I can't help it. It's so embarrassing.",
         "news": "Lucy's in the next pen. She cries a lot.",
+        "lucy": "Lucy's in the next pen. She cries a lot.",
         "witc": "She keeps her KEY on the hook behind the counter. Too high "
                 "for me. I've tried.",
         "key": "The key opens her study. I saw her go in with a big BOOK.",
@@ -1785,6 +1786,30 @@ ANIMAL_TALK = {
         "coal": "Old Tom told Tommy: roll in the coal and nobody buys you. "
                 "I'm going to try it.",
     }),
+    # Lucy, once the Hendersons have bought her
+    "lucy_sold": ("Oh! You found me! They bought me. The twins call me "
+                  "Mrs. Fluffington, and keep me in a HUTCH.", {
+        "name": "Lucy Fenn. Not Mrs. Fluffington. Lucy. I say it to myself "
+                "every night in the hutch.",
+        "job": "Being carried about upside down. Being put in a doll's "
+               "pram. I bit one of the twins. Only a bit. The WITCH "
+               "would be pleased.",
+        "news": "My MUM walks past the end of the garden every morning, "
+                "putting up posters. I can see her through the fence. She "
+                "doesn't know it's me.",
+        "mum": "She looked right at me yesterday. Right at me. And then "
+               "she went on to the next lamppost.",
+        "hutc": "There's a latch on the outside. It doesn't matter. Where "
+                "would a rabbit go? Home? Mum would think I was a rabbit.",
+        "witc": "She was ever so pleased when they paid. 'A good home,' "
+                "she said, and she winked at me. 'Till the MOON, dear.'",
+        "moon": "Sunday. Midnight. Then I'll be Mrs. Fluffington for "
+                "always. Unless you stop her. You will, won't you? And get "
+                "TOMMY out too?",
+        "tomm": "Tommy? Is he all right? He used to sleep in the pen next "
+                "to mine. I miss his snoring.",
+        "coal": "Too late for the coal now. I should have tried harder.",
+    }),
     "gordon": ("Blub. Hello! Have we met?", {
         "name": "Gordon! I'm a goldfish. I think. Hello! Have we met?",
         "job": "Swimming. Round. And round. Oh, a castle! Hello, castle!",
@@ -1796,6 +1821,35 @@ ANIMAL_TALK = {
     "monty": ("Sssso. Ssssupper, delivered. How thoughtful.", {}),
     "goose": ("HONK.", {}),
 }
+
+# What Lucy, at the Hendersons, says about Tommy: by where he is now.
+LUCY_ON_TOMMY = {
+    "shop": {
+        "moon": "Sunday. Midnight. Then I'll be Mrs. Fluffington for "
+                "always. Unless you stop her. You will, won't you? And get "
+                "TOMMY out too?",
+        "tomm": "Tommy's still in the shop, all by himself. He used to "
+                "sleep in the pen next to mine. I miss his snoring."},
+    "henders": {
+        "moon": "Sunday. Midnight. Then I'll be Mrs. Fluffington for "
+                "always, and TOMMY will be Rex. Unless you stop her.",
+        "tomm": "Tommy's in the kennel out the back. They call him Rex. "
+                "We talk through the fence at night. He still snores."},
+    "gone": {
+        "moon": "Sunday. Midnight. Then I'll be Mrs. Fluffington for "
+                "always. Unless you stop her. And what about TOMMY?",
+        "tomm": "The twins said a lady in a sunhat took the puppy, to "
+                "Cornwall. Cornwall! How will Tommy ever get home from "
+                "Cornwall?"},
+}
+
+# Tommy, left in the shop after Lucy's been sold.
+ANIMAL_TALK["tommy_alone"] = (ANIMAL_TALK["tommy"][0], dict(
+    ANIMAL_TALK["tommy"][1],
+    news="They took LUCY. The Hendersons. She didn't even cry. That was "
+         "the worst bit.",
+    lucy="Lucy's gone to the Hendersons' house. She's in a hutch in their "
+         "garden. I heard the twins arguing about her name."))
 
 # What a person does when an animal walks up to them.
 PET_REACT = {
@@ -3745,7 +3799,8 @@ class Game(tilerpg.game.Game):
         if not self.pet():
             m = a.mob_at(x, y)
             self.say("A little padlock, shaped like a cat." if not m else
-                     ANIMAL_NOISE.get(m.role, "An animal, in a cage."),
+                     self.animal_noise(m.role) if m.role in ANIMAL_NOISE
+                     else "An animal, in a cage.",
                      "info")
             if m and m.role == "tommy":
                 self.learn("tommy")
@@ -4268,6 +4323,26 @@ class Game(tilerpg.game.Game):
             return self.kids[mob.kid]["name"]
         return cap(mob.name) if mob.known or mob.kind else cap(mob.title)
 
+    def lucy_sold(self):
+        return self.st.get("npc", {}).get("lucy") not in ("shop", None)
+
+    def talk_role(self, role):
+        """Which ANIMAL_TALK entry an animal speaks from just now."""
+        if role == "lucy" and self.lucy_sold():
+            return "lucy_sold"
+        if role == "tommy" and self.lucy_sold() and \
+                self.st["npc"].get("tommy") == "shop":
+            return "tommy_alone"
+        return role
+
+    def animal_noise(self, role):
+        if role == "lucy" and self.lucy_sold():
+            return ("The Hendersons' new rabbit sits very straight in her "
+                    "hutch. There's a pink ribbon round her neck. When you "
+                    "whisper 'Lucy?', she thumps her back foot, hard, three "
+                    "times.")
+        return ANIMAL_NOISE[role]
+
     def start_talk(self, mob):
         role = mob.role
         if self.pet() and role in PET_REACT:
@@ -4277,15 +4352,20 @@ class Game(tilerpg.game.Game):
                 self.say(PET_REACT[role][0], "talk")
             return
         if not self.pet() and role in ANIMAL_NOISE:
-            self.say(ANIMAL_NOISE[role], "info")
+            self.say(self.animal_noise(role), "info")
             if role == "tommy":
                 self.learn("tommy")
             if role == "biscuit":
                 self.learn("biscuit")
+            if role == "lucy" and self.lucy_sold():
+                self.learn("lucy")
             return
         self.talk = {"mob": mob, "mode": "kw"}
         if self.pet():
-            greet, talk = ANIMAL_TALK.get(role, ("...", {}))
+            greet, talk = ANIMAL_TALK.get(self.talk_role(role), ("...", {}))
+            if role == "lucy" and self.lucy_sold():
+                talk = dict(talk, **LUCY_ON_TOMMY[
+                    self.st["npc"].get("tommy") or "gone"])
             mob.talk = talk
             mob.known = True
         else:
