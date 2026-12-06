@@ -19,6 +19,7 @@ code, so there are no image or sound files.
 | [Broken Moon](#broken-moon) | the ruined cities of the Atlantic seaboard, ages after the Moon broke | The Black Hack, as used by Barbarians of the Ruined Earth (Mike Evans) |
 | [Ashen Clover](#ashen-clover) | the pony wasteland around the ruins of Clover Vale, two hundred years after the megaspells | The Black Hack, as Broken Moon plays it |
 | [Six Petals](#six-petals) | a maid café on Bellwether's Main Street, a year after Some Assembly Required | The Black Hack, lightly, as Some Assembly Required plays it |
+| [Good Homes](#good-homes) | Little Hollow, an English village, the first week of the summer holidays, 1987 | its own: d20 under three stats, four children and the pets they become |
 
 ## Running a game
 
@@ -68,6 +69,10 @@ The games need only Python 3 with Tk; there is nothing to install.
 ./sixpetals
 ```
 
+```bash
+./goodhomes
+```
+
 If Python reports `No module named '_tkinter'`, install your Python's Tk
 package (for example `brew install python-tk` on macOS with Homebrew Python,
 or `sudo apt install python3-tk` on Debian and Ubuntu).
@@ -107,7 +112,8 @@ Every game has a few things in common:
   Dead Drop a gold globe at midnight with a strip of microfilm across
   it, Ashen Clover a four-leaf clover in front of Stable Two's
   cog-shaped door, and Six Petals a maid's white headdress with a
-  daffodil pinned to it, on strawberry pink. It is the window icon on every system, and the app icon on macOS.
+  daffodil pinned to it, on strawberry pink, and Good Homes a
+  witch's hat over a paw print, under a full moon. It is the window icon on every system, and the app icon on macOS.
 - **Self-test:** `./<game> --selftest` builds every map, room, level and
   tune of several generated games without opening a window.
 
@@ -1896,6 +1902,131 @@ sixpetals-android/build.sh
 - `~/.sixpetals.json`: the saved game
 - `~/.cache/sixpetals/`: cached music and tiles
 - `sixpetals-android/`: made by `--build-android` (not kept in git)
+
+---
+
+## Good Homes
+
+*Four children, a pet shop, and a witch.* An original story.
+
+Little Hollow, Monday the 20th of July, 1987: the first morning of the
+summer holidays. Three children have gone missing in three weeks, Ben
+Oduya, Tommy Dale and Lucy Fenn, and there are posters on every lamp
+post. Three weeks ago a pet shop opened on the High Street:
+Thistlewick's Pet Emporium, FREE TO A GOOD HOME, run by a smiling woman
+who never takes her gloves off. Her pets are the cleverest anyone ever
+saw. The puppy can count.
+
+You and your three friends mean to find out why.
+
+### The gang
+
+Four dialogs, one a child: name, boy or girl, hair, skin, shirt, and
+what sort of friend each is. Every one of the four is different:
+
+| Nature | Good at | If the witch got hold of them |
+| --- | --- | --- |
+| Loyal | Pluck | a dog: sniffs out the others (E), barks Malkin away (F). Noisy |
+| Curious | Wits | a cat: climbs counters and shelves, sees in the dark, opens latches, pounces (F) |
+| Chatty | Wits | a parrot: flies, takes things from high places, and **speaks** (F), the only one of you a person would understand |
+| Quiet | Quick | a mouse: through the bars of any cage, mouseholes and letterboxes, opens latches, hides (F) |
+
+Stats are **Pluck**, **Quick** and **Wits**, about 6 to 15; tests are a
+d20 under one of them. Cancel the first dialog for a random gang.
+
+### Investigating
+
+Each turn is a minute, half of one walking about the village. The
+leader (you) walks; the others follow. Talk to people by walking into
+them, and ask about the words in CAPITALS (or type your own): your mum,
+Constable Dobbs, Mr. Bramble at the library, Mrs. Mallow at the sweet
+shop, Dr. Ash the vet, Mrs. Pennywhistle and her new cat Biscuit, the
+Hendersons, Major Pike, Mr. Coil and his python Monty, and Miss
+Thistlewick herself. Old Tom, a ginger stray, lives in the alley behind
+the High Street. The journal (J) keeps what you learn.
+
+Sooner or later the four of you go through the pet shop's back door at
+night, which isn't locked, or isn't even shut. If you don't, she comes
+for you on Tuesday night anyway.
+
+### Pets
+
+She turns you into the animals above and puts you in her cages, with a
+price tag on each. At the full moon, midnight on Sunday, you stay as you
+are for ever.
+
+By day the shop is open, and customers come in wanting a puppy, a
+parrot, a cat, a rabbit, or a mouse for Mr. Coil's python. When one of
+you is the sort they want, you choose how to behave: be adorable and be
+sold, sit still and hope, or misbehave (and the witch notices). A pet
+that's rolled in the coal dust looks poorly, and nobody buys it. A mouse
+in Mr. Coil's sights can only burrow into the straw and hope.
+
+By night (eight till seven) she's asleep upstairs, and Malkin, her cat,
+prowls the shop. Tab swaps between the four of you; walk into a friend
+to have them come or stay, or to give or take what they carry. At seven
+in the morning her spell pulls every pet she still owns back to its
+cage, and everything of hers back where it belongs. A pet she's sold is
+free of it: it can slip out of its new home at night, if someone opens
+its kennel or cage from outside, and wait under the bandstand in the
+park by day.
+
+To beat her you need the words of her spell, from the book in her study
+(locked, and the key is on a hook too high for anyone but a bird), and
+her wand, from her nightstand, upstairs, beside her bed, while she
+sleeps. Then someone with a voice has to say the words, with the wand,
+close to her. A dog on the stairs, or a fight, may wake her; each time
+she catches you, she sleeps more lightly.
+
+### The ends
+
+- **Every one of you, home:** the spell undone, every child she changed
+  a child again, wherever they were, and the witch a toad.
+- **Good homes:** at the full moon, the ones of you who were sold live
+  out their lives as pets: the Hendersons' dog, Major Pike's parrot,
+  Mrs. Pennywhistle's second cat, a dog on a beach in Cornwall. The ones
+  nobody bought go with the witch to the next town.
+- **Monty's dinner:** a mouse Mr. Coil buys is fed to his python at six
+  the next evening, unless someone gets it out of his kitchen first.
+  Nothing brings that one back.
+
+### Keys
+
+| Key | Action |
+| --- | --- |
+| Arrows / WASD | Move (walk into people and animals to talk, into a friend to give orders, into a latch, a hook or a door to try it) |
+| Space | Wait a turn |
+| Z | Wait for something to happen |
+| Tab / X | Swap to another of the gang |
+| F | Your knack: Bark, Pounce, Speak or Hide |
+| U | Use something (put down or hand over what you carry) |
+| E | Search (the dog sniffs) |
+| I | The gang |
+| J | Journal |
+| M | Map |
+| ? | Help |
+
+Gamepad: the d-pad or stick moves, A waits or chooses, B backs out, X
+uses your knack, Y shows the gang, LB uses something, RB swaps, View
+shows the map and Start opens the menu.
+
+### Kivy and Android
+
+Like the others, `./goodhomes --kivy` (or `GOODHOMES_UI=kivy`) plays in a
+Kivy window, and `./goodhomes --build-android` makes `goodhomes-android/`
+for Buildozer:
+
+```bash
+goodhomes-android/build.sh
+```
+
+### Files
+
+- `goodhomes`: the game
+- `tilerpg/`: the engine, shared with the other games
+- `~/.goodhomes.json`: the saved game
+- `~/.cache/goodhomes/`: cached music and tiles
+- `goodhomes-android/`: made by `--build-android` (not kept in git)
 
 ---
 
