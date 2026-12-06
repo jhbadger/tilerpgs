@@ -3798,7 +3798,9 @@ class Game(tilerpg.game.Game):
         an_ = self.animal()
         if not self.pet():
             m = a.mob_at(x, y)
-            self.say("A little padlock, shaped like a cat." if not m else
+            self.say(EMPTY_CAGE.get(t, "A cage, with a latch.")
+                     if not m and a.site != "shop" else
+                     "A little padlock, shaped like a cat." if not m else
                      self.animal_noise(m.role) if m.role in ANIMAL_NOISE
                      else "An animal, in a cage.",
                      "info")
@@ -5064,6 +5066,13 @@ ADORABLE = {"dog": "rolls over and shows off a pink tummy",
 NAUGHTY = {"dog": "growls and snaps", "cat": "hisses and spits",
            "bird": "shrieks like a fire alarm",
            "mouse": "bites the witch's glove"}
+# What a child sees in an empty cage away from the shop: only the witch's
+# own pens have her cat-shaped padlocks.
+EMPTY_CAGE = {"kennel": "An empty kennel, with a bolt on the outside of the "
+                        "door. A new red bowl says REX.",
+              "birdcage": "A tall brass birdcage, with a hooked latch.",
+              "tank": "A glass tank with a wire lid, clipped shut.",
+              "bricktank": "A brick-sided tank with a heavy lid, latched."}
 OPENED = {"tommy": "The puppy tumbles out, and then, shaking, backs into his "
                    "pen again. He's too frightened to go anywhere.",
           "lucy": "The rabbit looks at the open door, and at you, and stays "
