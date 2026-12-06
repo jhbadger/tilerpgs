@@ -1646,7 +1646,7 @@ ROLE_TALK = {
                 "Not that you should. Why do you ask?",
     }),
     "penny": ("Come in, dears, come in. Mind Biscuit.", {
-        "job": "I'm retired, dear. I have a cat now. Biscuit. Isn't he "
+        "job": "I'm retired, dear. I have a cat now. BISCUIT. Isn't he "
                "clever?",
         "news": "Biscuit watches the news with me. When Ben Oduya's mother "
                 "was on, he cried. Cats don't cry, do they? He did.",
@@ -1655,7 +1655,7 @@ ROLE_TALK = {
                 "B. ODUYA, it said.",
         "pet": "I'd like another cat, for company for Biscuit. I'll go to "
                "the shop on Thursday, I think.",
-        "ben": "Ben Oduya? Lovely boy. Used to fetch my paper. Biscuit "
+        "ben": "Ben Oduya? Lovely boy. Used to fetch my paper. BISCUIT "
                "sits on his chair, when I take him round to his mother's.",
     }),
     "henders": ("Oh! Are you friends of the twins? They're out the back.", {
@@ -2063,6 +2063,8 @@ CLUES = {
     "biscuit": "Mrs. Pennywhistle's new cat, Biscuit, brought her Ben "
                "Oduya's library card.",
     "lucy": "The pet shop's rabbit cries when anyone says 'Lucy'.",
+    "lucy_home": "The Hendersons' new rabbit thumps her foot three times "
+                 "when you whisper 'Lucy'.",
     "witches": "A Field Guide to Witches: a witch's magic lives in her "
                "wand. Turned on her, with her own words said out loud, it "
                "undoes every spell she ever cast. At the full moon, what a "
@@ -4394,10 +4396,8 @@ class Game(tilerpg.game.Game):
             self.say(self.animal_noise(role), "info")
             if role == "tommy":
                 self.learn("tommy")
-            if role == "biscuit":
-                self.learn("biscuit")
             if role == "lucy" and self.lucy_sold():
-                self.learn("lucy")
+                self.learn("lucy_home")
             return
         self.talk = {"mob": mob, "mode": "kw"}
         if self.pet():
@@ -5136,7 +5136,7 @@ CLUE_WORDS = {
     ("bramble", "wand"): "witches",
     ("ash", "pupp"): "tommy", ("ash", "rabb"): "lucy",
     ("ash", "sick"): "sick", ("ash", "mous"): "sick",
-    ("penny", "bisc"): "biscuit", ("penny", "ben"): "biscuit",
+    ("penny", "bisc"): "biscuit",
     ("mallow", "pet"): "opened", ("mallow", "malk"): "malkin",
     ("coil", "mont"): "coil", ("coil", "mous"): "coil",
     ("major", "cage"): "houses", ("coil", "chut"): "houses",
@@ -5144,7 +5144,7 @@ CLUE_WORDS = {
     ("oldtom", "coal"): "sick", ("oldtom", "sick"): "sick",
     ("oldtom", "hous"): "houses", ("oldtom", "key"): "hook",
     ("oldtom", "hook"): "hook", ("oldtom", "den"): "den",
-    ("oldtom", "malk"): "malkin", ("biscuit", "ben"): "biscuit",
+    ("oldtom", "malk"): "malkin",
 }
 END_WON = (
     "Her wand in your claw, and her bed in front of you, and the words in "
