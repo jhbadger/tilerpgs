@@ -3506,6 +3506,11 @@ class Game(tilerpg.game.Game):
             self.end_turn()
         elif mob.kid is not None:
             k = self.kids[mob.kid]
+            here = self.area.grid[self.pos[1]][self.pos[0]]
+            if self.pet() and self.area.grid[y][x] in CAGES and (
+                    here not in CAGES or self.animal() == "mouse"):
+                self.try_cage(self.area.grid[y][x], x, y)   # T talks
+                return "done"
             if (k["with"] or self.hostiles_in_view()) and \
                     self.can_follow(k) and self.can_swap(mob, x, y):
                 self.squeeze(mob, x, y)         # one of the gang: past
@@ -4334,7 +4339,9 @@ class Game(tilerpg.game.Game):
         if self.can_swap(mob, mob.x, mob.y) and abs(
                 mob.x - self.pos[0]) + abs(mob.y - self.pos[1]) == 1:
             words.append("PAST")
-        self.open_menu("Ask %s about:" % self.speaker(mob),
+        who = self.speaker(mob)
+        self.open_menu("Ask %s about:" % (
+            "t" + who[1:] if who.startswith("The ") else who),
                        [(w, lambda w=w: self.choose_words(w))
                         for w in words + ["BYE"]],
                        lambda: self.choose_words("bye"))
