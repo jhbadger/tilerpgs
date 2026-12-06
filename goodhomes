@@ -4835,14 +4835,20 @@ class Game(tilerpg.game.Game):
                                            "major": "birdcage",
                                            "coil": "glass tank"}.get(
                                                k["owner"], "house")),
-                     "away": "on the back seat of the Fairweathers' car, "
-                             "halfway to Cornwall",
+                     "away": "in the Fairweathers' spare room in Cornwall, "
+                             "two hundred miles from home",
                      "free": "wherever %s was standing" % he}.get(
                          k["state"], "")
+            sub = {"he": he, "his": his, "He": cap(he), "n": n,
+                   "him": self.him(k)}
+            line = WON_LINE[k["animal"]] % sub
+            extra = WON_OWNER.get((k["animal"], k["owner"]))
+            if k["state"] == "away":
+                extra = WON_AWAY
+            if extra and k["state"] in ("away", "confined", "free"):
+                line += " " + extra % sub
             return "%s is %s again, %s. %s" % (
-                n, "a boy" if k["sex"] == "M" else "a girl", where,
-                WON_LINE[k["animal"]] % {"he": he, "his": his,
-                                         "He": cap(he)})
+                n, "a boy" if k["sex"] == "M" else "a girl", where, line)
         owner = k["owner"]
         if k["state"] == "away":
             return LIFE["fair"]["any"] % {"n": n, "he": he, "his": his}
@@ -4904,7 +4910,10 @@ class Game(tilerpg.game.Game):
         if self.overlay == "ending":
             self.overlay = "won" if getattr(self, "ending_won", False) \
                 else "doom"
-            self.overlay_text = ("GOOD HOMES\n\nEvery one of you, home." if
+            lost = any(k["state"] == "eaten" for k in self.kids)
+            self.overlay_text = ("GOOD HOMES\n\n%s" % (
+                "All but one of you, home." if lost else
+                "Every one of you, home.") if
                                  self.overlay == "won" else
                                  "GOOD HOMES\n\nThe moon rose.") + \
                 "\n\n(Space for the menu; N for a new week.)"
@@ -5165,6 +5174,21 @@ END_MOON = (
     "You forget your name, and your mum's face, and the taste of sherbet "
     "lemons. You forget you were ever anything else. You're a good pet. "
     "Everyone says so.")
+# A line more for a pet some family had taken home.
+WON_OWNER = {
+    ("dog", "henders"): "The Hendersons' twins cry for a week.",
+    ("cat", "penny"): "Mrs. Pennywhistle sends round a tin of salmon, "
+                      "every Christmas, and never says why.",
+    ("bird", "major"): "Major Pike tells everyone at the Legion that his "
+                       "parrot turned into a child. Nobody believes him, "
+                       "but he salutes %(him)s in the street for the rest of "
+                       "his life.",
+}
+WON_AWAY = ("Mrs. Fairweather, who screams for a full minute, puts %(n)s "
+            "on the train home the next morning with a packed lunch and a "
+            "label round %(his)s neck. The Fairweathers stick to goldfish "
+            "after that.")
+
 END_TOWN_WON = (
     "Constable Dobbs finds the pet shop open on Monday morning, empty but "
     "for a toad in a fish tank with a price tag round its neck: FREE TO A "
@@ -5183,8 +5207,7 @@ END_TOWN_LOST = (
     "has heard of Little Hollow. Her pets are the cleverest anyone ever "
     "saw.")
 WON_LINE = {
-    "dog": "%(He)s never quite stops sniffing lamp posts, and the Hendersons' "
-           "twins cry for a week.",
+    "dog": "%(He)s never quite stops sniffing lamp posts.",
     "cat": "%(He)s still sleeps curled up in sunny windows, and can see in "
            "the dark for the rest of %(his)s life.",
     "bird": "%(He)s goes on to win every school debate for seven years. "
