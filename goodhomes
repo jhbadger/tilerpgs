@@ -3088,15 +3088,22 @@ class Game(tilerpg.game.Game):
             return
         st = self.st
         light = 1 + 0.35 * st["susp"]
-        risk = 0.0
+        risks = []
         for k in self.kids:
             if tuple(k["area"] or ()) != a.key or not self.playable(k):
                 continue
             pos = self.pos if k["i"] == self.cur else k["pos"]
-            if pos and pos[1] >= UPSTAIRS_Y:
-                risk += {"dog": 0.09, "bird": 0.035}.get(k["animal"], 0)
-        if risk and random.random() < risk * light:
-            self.wake("the floorboards creak")
+            r = {"dog": 0.09, "bird": 0.035}.get(k["animal"], 0)
+            if pos and pos[1] >= UPSTAIRS_Y and r:
+                risks.append((r, k["animal"]))
+        roll = random.random()
+        for r, animal in risks:
+            if roll < r * light:
+                self.wake({"dog": "the floorboards creak under your paws",
+                           "bird": "a wing clips the lampshade, and it "
+                                   "rattles"}[animal])
+                return
+            roll -= r * light
 
     def wake(self, why):
         """She's awake, and the night's over."""
@@ -3622,6 +3629,8 @@ class Game(tilerpg.game.Game):
                      "and full of the sound of her snoring." % (
                          ", silent as a shadow" if self.animal() in (
                              "cat", "mouse") else
+                         ", in one long flutter up the stairwell" if
+                         self.animal() == "bird" else
                          ", with every one creaking"), "info")
         self.end_turn()
 
