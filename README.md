@@ -21,6 +21,7 @@ code, so there are no image or sound files.
 | [Six Petals](#six-petals) | a maid café on Bellwether's Main Street, a year after Some Assembly Required | The Black Hack, lightly, as Some Assembly Required plays it |
 | [Good Homes](#good-homes) | Little Hollow, an English village, the first week of the summer holidays, 1987 | its own: d20 under three stats, four children and the pets they become |
 | [Wishful Thinking](#wishful-thinking) | Hoshimizu, a Japanese seaside town, the week before Tanabata | its own: d20 under Nerve, Smarts or Style, and a genie who takes you literally |
+| [Hand-Me-Downs](#hand-me-downs) | Sakuragaoka, a Japanese university town, three weeks of cherry blossom | its own: d20 under Nerve, Smarts or Style, and what you wear |
 
 ## Running a game
 
@@ -78,6 +79,10 @@ The games need only Python 3 with Tk; there is nothing to install.
 ./wishful
 ```
 
+```bash
+./handmedowns
+```
+
 If Python reports `No module named '_tkinter'`, install your Python's Tk
 package (for example `brew install python-tk` on macOS with Homebrew Python,
 or `sudo apt install python3-tk` on Debian and Ubuntu).
@@ -118,9 +123,10 @@ Every game has a few things in common:
   it, Ashen Clover a four-leaf clover in front of Stable Two's
   cog-shaped door, and Six Petals a maid's white headdress with a
   daffodil pinned to it, on strawberry pink, Good Homes a
-  witch's hat over a paw print, under a full moon, and Wishful
+  witch's hat over a paw print, under a full moon, Wishful
   Thinking a blue bottle with lilac smoke curling out of it, under the
-  stars. It is the window icon on every system, and the app icon on macOS.
+  stars, and Hand-Me-Downs a pink sundress on a hanger, with a red
+  ribbon at its waist and cherry petals falling. It is the window icon on every system, and the app icon on macOS.
 - **Self-test:** `./<game> --selftest` builds every map, room, level and
   tune of several generated games without opening a window.
 
@@ -2160,6 +2166,147 @@ wishful-android/build.sh
 - `~/.wishful.json`: the saved game
 - `~/.cache/wishful/`: cached music and tiles
 - `wishful-android/`: made by `--build-android` (not kept in git)
+
+## Hand-Me-Downs
+
+*A nerd, a gacha machine, and a big sister who always wanted a little
+one.* An original story, in the manner of a romantic-comedy anime.
+
+Sakuragaoka, Monday the 6th of April, 2026: the first day of the
+university term, and the cherry trees are in bloom. You're a first-year,
+very good at exactly one nerdy thing. Walking home at two in the
+morning, in the rain, you put a hundred yen into a pink capsule machine
+that has never been in that alley before, and eat the sweet inside.
+
+You wake up a girl. Your big sister Mika, who shares her flat with you
+and who has always, always wanted a little sister, takes it very well:
+by breakfast she's emptied half her wardrobe into your dresser.
+
+### Every morning: the dresser
+
+Walk into the dresser in your room and you stand in front of the mirror
+in your pyjamas. Pick, slot by slot, and the doll beside the list puts
+each thing on as you choose it:
+
+- **Knickers**: plain, bows, stripes, boyshorts, period knickers, lace
+- **Bra** (optional): sports, plain, pink, black, a bralette
+- **Top**: a tee, a hoodie, a blouse, a crop top, a cardigan, an
+  off-shoulder top... or a **dress** (sundress, shirt dress, floral,
+  little black dress, Lolita, and, if you earn it, a maid's uniform),
+  which does the bottom too
+- **Bottom**: jeans, a pleated skirt, shorts, white trousers, track
+  pants, a mini, a long skirt, leather
+- Later, once you've bought or been given some: **hair** things
+  (Mika's red ribbon comes in the first week), **jewellery** and
+  **perfume**, each a new slot at the dresser
+
+Up and down choose a slot, left and right change it, Done gets you
+dressed (or tap: left half back, right half on). Each piece has a style:
+cute, cool, elegant, sporty, casual, bold or boyish. Pieces that match
+make your Style higher. Your old hoodie and jeans are boyish, and Kenji
+notices them. A top that needs a bra, worn without one, costs Nerve
+all day. Wear the same top two days running and somebody says so. A
+fitting room at Petal Boutique or Second Chance works like the dresser.
+
+### Being a girl
+
+The test of most things is a d20 under **Nerve**, **Smarts** or
+**Style**. Nerve starts low and Style lower; both grow as you learn.
+Each lesson is a first time, and each is worth a point:
+
+- your first hooked bra (Mika helps, if she's home)
+- the ladies' (after the gents', probably: everybody hears about it)
+- sitting in a skirt (Aya or Natsuki will tell you)
+- your hair (ask Mika) and make-up (ask Aya)
+- your first period, some day in the second week: pads, tampons,
+  cramps, painkillers, the hot-water bottle, and Nurse Fujita's bed
+
+You need the loo every few hours (the right one). During your period you
+change at a toilet every few hours. Kusuri-ya and SunnyMart sell what you
+need. In white, a leak is a stain, and a friend nearby covers for you.
+
+### Work and money
+
+Ask a manager for a **JOB**, then for **WORK**, five till nine:
+
+| Where | Getting the job | Pay |
+| --- | --- | --- |
+| SunnyMart | Mr. Tanaka hires anyone who can smile | ¥1,100 an hour |
+| Hinode Diner | say Mrs. Hino's order back to her (Smarts) | ¥1,200, and dinner |
+| Ribbon Maid Café | come dressed cute, then *moe moe kyun* (Nerve) | ¥1,300, plus tips for Style |
+
+Each has a coworker on some nights. One of them is a secret. You spend
+the money at Petal Boutique (where Mika works; her discount, when she's
+in), Second Chance, Twinkle (hair things, jewellery, perfume), the
+pharmacy, the café and the arcade.
+
+### Hearts
+
+Kenji (your best friend, who doesn't know), Yui (whom you've liked for a
+year), Ren (captain of tennis) and Natsuki (track team, sits behind
+you) can each become friends or more; so can Mika and Aya, as friends.
+Each likes a different style, and says so when they see you. They warm
+to talking (words in CAPITALS are worth asking about), gifts, notes in
+lectures, **HANG OUT** (the café, the arcade, the cherry trees, the
+river at dusk), and **THE TRUTH**, once they're close enough to hear it.
+
+### The cure, and the end
+
+Professor Kuroda can analyse the capsule, if he believes you. What he
+finds sends you to someone old who knows the legend of the tanuki, and
+then, on a rainy night after nine, to the alley where the machine is
+back. RETURN costs ¥10,000, and only works at midnight on the 26th,
+under the full moon.
+
+The 26th is Sakura Night: ask someone, or be asked, and meet at the park
+gate. At nine the lanterns go on the river, and you can say how you feel,
+or say nothing. At midnight, with the blue capsule in your hand, you
+choose: back to being the boy you were, or staying the girl you are. The
+ending is put together from that choice, who said yes, and what became
+of everyone.
+
+Everyone in the game is an adult: university students and grown-ups.
+
+### Keys
+
+| Key | Action |
+| --- | --- |
+| Arrows / WASD | Move (walk into people to talk, or ask them to move PAST; into things to use them: the dresser, your desk, a toilet) |
+| Space | Wait a moment |
+| Z | Wait for something to happen |
+| Wait button | Wait a moment, till something happens, an hour, or till morning |
+| T | Talk to someone beside you |
+| U | Use or give something |
+| E | Search |
+| I | You: stats, outfit, hearts, things |
+| J | Your diary: to do, what you know, what you've learned |
+| M | Map |
+| ? | Help |
+
+At the dresser: up and down pick a slot, left and right change it,
+Return on Done dresses you, and Escape closes the drawer.
+
+Gamepad: the d-pad or stick moves (and works the dresser), A waits or
+chooses, B backs out, X talks, Y shows you, LB uses something, RB opens
+the diary, View shows the map and Start opens the menu.
+
+### Kivy and Android
+
+Like the others, `./handmedowns --kivy` (or `HANDMEDOWNS_UI=kivy`) plays
+in a Kivy window, and `./handmedowns --build-android` makes
+`handmedowns-android/` for Buildozer:
+
+```bash
+handmedowns-android/build.sh
+```
+
+### Files
+
+- `handmedowns`: the game
+- `tilerpg/`: the engine, shared with the other games
+- `~/.handmedowns.json`: the saved game
+- `~/.cache/handmedowns/`: cached music and tiles
+- `handmedowns-android/`: made by `--build-android` (not kept in git)
 
 ---
 
