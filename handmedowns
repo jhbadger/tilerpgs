@@ -3256,6 +3256,42 @@ STAIN_HELP = {
     "mika": "Mika takes off her coat and wraps you in it without a word, "
             "and walks you home with her arm round you.",
 }
+WET = (
+    "It happens all at once. One moment you're thinking, I can hold it, "
+    "I've always been able to hold it; the next, your body, which is "
+    "apparently built to different specifications now, disagrees. Warm, "
+    "then cold, then a terrible stillness. Your {what} is soaked.{where}",
+    "Again. Your new body has the bladder of a sparrow and none of your "
+    "old stubbornness. Your {what} is soaked.{where}")
+WET_WHERE = {
+    "city": " A passing pigeon looks away, politely.",
+    "inside": " Nobody has noticed. Yet. You have about a minute.",
+    "home": " At least you're home. Small mercies."}
+WET_HELP = {
+    "natsuki": "Natsuki is there before you can move, tying her track "
+               "jacket round your waist. 'Long run on Sunday, I didn't "
+               "stop for the loo, I regret NOTHING,' she says, loudly, to "
+               "nobody. Then, quietly: 'Go home. Change. Nobody saw.'",
+    "yui": "Yui takes your hand, says 'Oh no, you spilled your tea!' "
+           "in a very carrying voice, and dabs at you with tissues and "
+           "her cardigan until it's believable. She's gone pink to the "
+           "ears. She doesn't let go of your hand.",
+    "aya": "Aya looks at you, looks at the problem, and whips off her "
+           "scarf. Thirty seconds later it's a sarong, and you look like "
+           "you meant it. 'Babe,' she says. 'The loo. Is. Free.'",
+    "mika": "Mika takes one look, and says nothing at all, and wraps you "
+            "in her coat, and walks you home with her arm round you. Later "
+            "she makes pudding, and still says nothing, which is the "
+            "kindest thing she's ever done.",
+    "kenji": "Kenji goes red, then white, then pulls off his hoodie and "
+             "hands it to you without looking. 'Tie it round your waist,' "
+             "he mutters. 'I, uh. I never saw anything. I'm famously "
+             "unobservant. Ask anyone.'",
+    "ren": "Ren steps between you and everyone else, shrugs off his "
+           "jacket, and holds it out. 'Here,' he says, easily, as if "
+           "people need jackets round their waists all the time. 'I'll "
+           "walk you to the gate.'",
+}
 GOSSIP = (
     "At the mirror: 'Ren Saeki's on the tennis court every day after "
     "lectures. Every. Day.'",
@@ -3722,9 +3758,10 @@ Friday. Sit at your desk (the middle row).
 Work: SunnyMart, Hinode Diner or Ribbon Maid Café,
 five till nine. Ask the manager for a JOB.
 
-Your body: you'll need the loo (the right one), and
-your period will come. Kusuri-ya sells what you need.
-Change at a toilet every few hours while it lasts.
+Your body: you'll need the loo (the right one); hold
+it too long and you'll have an accident. Your period
+will come. Kusuri-ya sells what you need. Change at a
+toilet every few hours while it lasts.
 
 Hearts: Kenji, Yui, Ren and Natsuki. Talk, listen,
 give things, HANG OUT. Words in CAPITALS are worth
@@ -5210,6 +5247,7 @@ class Game(tilerpg.game.Game):
         p["wear"] = wear
         p["dressed"] = True
         st["stain"] = False
+        st["wet"] = False
         st["aware"] = bool(wear["top"] in NEEDS_BRA and not bra)
         st["same"] = wear["top"] == st.get("yesterday") and \
             self.day_no() > 0
@@ -5358,6 +5396,46 @@ class Game(tilerpg.game.Game):
                      "body")
             if lvl >= 2:
                 self.interrupt = True
+        if n >= 140 and self.turn % 30 == 0 and \
+                random.random() < (n - 130) / 60:
+            self.accident()
+
+    def accident(self):
+        """You held it too long."""
+        st, p = self.st, self.p
+        st["need"] = 0.0
+        st["need_warn"] = 0
+        w = p["wear"]
+        what = CLOTHES[w.get("bottom") or w.get("top")][1].split(" (")[0] \
+            if p["dressed"] else "pyjamas"
+        where = WET_WHERE["home" if self.area.site == "home" else
+                          "city" if self.area.kind == "city" else "inside"]
+        first = self.once("wet")
+        self.say(fill(WET[0 if first else 1], self.world, {
+            "what": what, "where": where}), "bad")
+        self.sound.play("hurt")
+        st["stain"] = True
+        st["wet"] = True
+        helper = None
+        if self.area.site != "home":
+            for m in self.area.mobs:
+                if m.role in WET_HELP and abs(m.x - self.pos[0]) + abs(
+                        m.y - self.pos[1]) <= 6:
+                    helper = m
+                    break
+        if helper:
+            self.say(WET_HELP[helper.role], "heart")
+            self.love(helper.role, 5, "%s helped" % (
+                "he" if ROLES[helper.role][2] == "M" else "she"))
+            st["stain"] = "covered"
+        else:
+            self.say("(Style -3 till you change: home, to the dresser, or "
+                     "a fitting room. And next time, the loo.)", "info")
+        if first:
+            self.news("You held it too long, and had an accident. Your old "
+                      "body could hold it for a whole raid. This one "
+                      "can't.")
+        self.interrupt = True
 
     def use_toilet(self):
         a = self.area
@@ -5548,6 +5626,7 @@ class Game(tilerpg.game.Game):
                 st["prot"] = 300
         self.p["dressed"] = False
         st["stain"] = False
+        st["wet"] = False
         st["aware"] = False
         self.paint_you()
         n = (7 * 60 - m) % DAY
@@ -7304,7 +7383,7 @@ class Game(tilerpg.game.Game):
         if self.cramps():
             cond.append("CRAMPS")
         if st.get("stain") is True:
-            cond.append("STAINED")
+            cond.append("WET" if st.get("wet") else "STAINED")
         if self.in_class() and not self.at_campus():
             cond.append("LECTURE ON")
         if self.festival():
@@ -7668,6 +7747,28 @@ def play_tests():
     assert touch_tile(g, "toilet")
     clear(g)
     assert g.st["need"] < 2 and "loo" in g.st["lessons"]
+    # Holding it too long: sooner or later, an accident; Kenji, beside
+    # you, covers for you; dressing again puts it right.
+    keep_pos, keep_area = list(g.pos), g.area
+    g.enter(city, g.near_free(city, *CITY_SPOTS["quad"]))
+    kenji = mob_of(g, "kenji")
+    g.st["need"] = 160.0
+    for _ in range(600):
+        g.body_tick()
+        g.turn += 1
+        if g.st.get("wet"):
+            break
+    assert g.st.get("wet") and g.st["stain"] == "covered", g.shell.log[-3:]
+    assert g.st["need"] < 1 and "wet" in g.st["once"]
+    g.render_chrome()
+    covered = g.stat("Style")
+    g.st["stain"] = False
+    assert g.stat("Style") == covered + 3
+    g.st["stain"] = True
+    dress(g)
+    assert not g.st["stain"] and not g.st["wet"]
+    g.enter(keep_area, keep_pos)
+    clear(g)
     # A period, without Mika.
     g.period_starts()
     clear(g)

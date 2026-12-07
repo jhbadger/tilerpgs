@@ -2221,9 +2221,12 @@ Each lesson is a first time, and each is worth a point:
 - your first period, some day in the second week: pads, tampons,
   cramps, painkillers, the hot-water bottle, and Nurse Fujita's bed
 
-You need the loo every few hours (the right one). During your period you
-change at a toilet every few hours. Kusuri-ya and SunnyMart sell what you
-need. In white, a leak is a stain, and a friend nearby covers for you.
+You need the loo every few hours (the right one). Put it off and it
+costs you Smarts, then Nerve; put it off for hours and you have an
+accident, wet until you change, unless a friend nearby covers for you.
+During your period you change at a toilet every few hours. Kusuri-ya and
+SunnyMart sell what you need. In white, a leak is a stain, and again a
+friend nearby covers for you.
 
 ### Work and money
 
