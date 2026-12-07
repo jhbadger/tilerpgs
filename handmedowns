@@ -4608,18 +4608,29 @@ class Game(tilerpg.game.Game):
 
     # ── Time ────────────────────────────────────────────────────────────
 
-    def pass_time(self, minutes, quiet=False):
-        """Time passing while you wait: the world goes on."""
+    def pass_time(self, minutes, quiet=False, waiting=False):
+        """Time passing: the world goes on.  Waiting stops for anything
+        that happens; doing something (a shift, a lecture, a date) goes on
+        to the end, unless something new comes up that needs you.  A page
+        already showing (the shift's own story, say) doesn't stop it."""
         self.interrupt = False
+        before = self.on_screen()
         for _ in range(minutes):
             self.turn += 1
             self.timers()
-            if self.overlay or self.interrupt or self.st.get("ended") or \
-                    self.menu:
+            if self.st.get("ended") or (waiting and self.interrupt):
+                break
+            if (self.overlay or self.menu) and self.on_screen() != before:
                 break
         self.refresh_people()
         self.render()
         self.run_pending()
+
+    def on_screen(self):
+        """What's showing over the map, to tell whether something new
+        has come up."""
+        return (self.overlay, self.overlay_text if self.overlay else None,
+                id(self.menu) if self.menu else None)
 
     def end_turn(self, cost=1):
         a = self.area
@@ -4747,7 +4758,7 @@ class Game(tilerpg.game.Game):
         if not self.ready():
             return
         self.say("You wait.", "info")
-        self.pass_time(n)
+        self.pass_time(n, waiting=True)
         if not self.overlay:
             self.say("It's %s." % self.date_text(), "info")
 
@@ -4765,7 +4776,7 @@ class Game(tilerpg.game.Game):
             return
         n = (7 * 60 - self.clock()) % DAY or DAY
         self.say("You settle down to wait for morning.", "info")
-        self.pass_time(n)
+        self.pass_time(n, waiting=True)
         if not self.overlay:
             self.say("It's %s." % self.date_text(), "info")
 
@@ -5089,11 +5100,10 @@ class Game(tilerpg.game.Game):
 
     def mirror(self):
         p = self.p
-        self.say("In the mirror: {girl}, in %s. Style %d.%s" % (
-            self.wear_names(), self.stat("Style"),
+        self.say("In the mirror: %s, in %s. Style %d.%s" % (
+            p["girl"], self.wear_names(), self.stat("Style"),
             " You've gone a bit pink at the cheeks, for no reason."
-            if self.st["aff"]["mika"] > 50 else "") .replace(
-            "{girl}", p["girl"]), "info")
+            if self.st["aff"]["mika"] > 50 else ""), "info")
         if self.area.site == "campus" and room_part(
                 self.area, *self.pos) == "ladies' room":
             self.gossip()
@@ -5632,7 +5642,7 @@ class Game(tilerpg.game.Game):
         n = (7 * 60 - m) % DAY
         self.sleeping = True
         try:
-            self.pass_time(n)
+            self.pass_time(n, waiting=True)
         finally:
             self.sleeping = False
         st["need"] = 45.0
@@ -6406,7 +6416,7 @@ class Game(tilerpg.game.Game):
         if st["aff"][role] < 12 and role not in st["told"]:
             self.npc_say(mob, "Oh! Um. I've got... a thing. Sorry.")
             return
-        if not self.today("hang"):
+        if self.done_today("hang:" + role):
             self.npc_say(mob, "We already did, today! Tomorrow?")
             return
         self.end_talk()
@@ -6429,6 +6439,10 @@ class Game(tilerpg.game.Game):
     def outing(self, mob, where):
         role = mob.role
         st = self.st
+        if where == "cafe" and self.p["yen"] < 600:
+            self.spend(600)                 # says you can't afford it
+            return
+        st["today"].append("hang:" + role)
         n = OUTING_WHO[role][where]
         mins = 60
         text = OUTINGS[where]
@@ -7794,9 +7808,39 @@ def play_tests():
     g.start_talk(tanaka)
     g.choose_words("work")
     assert g.menu, g.shell.log[-3:]
-    g.menu_pick(len(g.menu["items"]) - 2)
+    t0 = g.turn
+    g.menu_pick(len(g.menu["items"]) - 2)       # till nine
+    assert g.overlay == "story" and g.clock() == SHIFT[1], (
+        g.date_text(), g.shell.log[-3:])        # the whole shift, worked
     clear(g)
     assert g.p["yen"] > before and g.st["shifts"] == 1, g.shell.log[-4:]
+    assert g.turn - t0 >= 4 * 60 - 20, g.turn - t0
+    # A date takes its hour, too.
+    g.turn = turn_at(g.day_no() + 1, 16 * 60 + 30)   # after lectures
+    g.midnight()
+    cafe = g.get_area(("bld", "cafe"))
+    g.enter(cafe, cafe.start)
+    yui = mob_of(g, "yui")
+    g.st["aff"]["yui"] = max(g.st["aff"]["yui"], 20)
+    t0 = g.turn
+    g.hang_out(yui)
+    g.menu_pick(0)                              # Café Momo
+    assert g.turn - t0 >= 60, g.turn - t0
+    clear(g)
+    # One outing a day each, not one between everybody.
+    g.enter(cafe, cafe.start)
+    yui = mob_of(g, "yui")
+    g.hang_out(yui)
+    assert not g.menu and "already" in g.shell.log[-1], g.shell.log[-1]
+    kenji = mob_of(g, "kenji")
+    g.st["aff"]["kenji"] = max(g.st["aff"]["kenji"], 20)
+    g.hang_out(kenji)
+    assert g.menu, g.shell.log[-2:]
+    g.menu_pick(len(g.menu["items"]) - 1)       # never mind...
+    g.hang_out(kenji)
+    assert g.menu, g.shell.log[-2:]             # ...doesn't use it up
+    g.menu = None
+    clear(g)
     # Shopping: something from Twinkle, and the dresser grows a slot.
     tw = g.get_area(("bld", "twinkle"))
     g.enter(tw, tw.start)
