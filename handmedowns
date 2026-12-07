@@ -378,10 +378,11 @@ ITEMS_ON_MAP = set()
 # a top that is also the bottom.  Hair things, jewellery and scent come
 # later, when you've got some.
 
-SLOTS = ("panties", "bra", "top", "bottom", "hair", "jewel", "scent")
+SLOTS = ("panties", "bra", "top", "bottom", "shoes", "hair", "jewel",
+         "scent")
 SLOT_NAMES = {"panties": "Knickers", "bra": "Bra", "top": "Top",
-              "bottom": "Bottom", "hair": "Hair", "jewel": "Jewellery",
-              "scent": "Perfume"}
+              "bottom": "Bottom", "shoes": "Shoes", "hair": "Hair",
+              "jewel": "Jewellery", "scent": "Perfume"}
 OPTIONAL = {"bra", "hair", "jewel", "scent"}
 LATER = ("hair", "jewel", "scent")      # slots you get once you own one
 TAGS = ("cute", "cool", "elegant", "sporty", "casual", "bold", "boyish")
@@ -467,6 +468,36 @@ CLOTHES = {
                ("#4aa0a0", "#a0e0d8"), "long", 3, 5000),
     "s_leather": ("bottom", "black faux-leather skirt", ("cool", "bold"),
                   ("#1a1a1e", "#5a5a66"), "mini", 3, 5500),
+    # shoes: (shoe, and its trim, strap, socks or sole)
+    "x_sneakers": ("shoes", "your old sneakers, two sizes too big",
+                   ("casual", "boyish"), ("#e8e8ec", "#3a6ad0"),
+                   "sneakers", 0, 0),
+    "x_canvas": ("shoes", "white canvas sneakers, pink laces",
+                 ("casual", "sporty"), ("#f8f8f8", "#f070a0"), "sneakers",
+                 1, 0),
+    "x_maryjane": ("shoes", "black Mary Janes, with white socks",
+                   ("cute", "elegant"), ("#1e1a22", "#f8f8f8"), "maryjane",
+                   2, 0),
+    "x_maryjane_red": ("shoes", "red patent Mary Janes, frilly socks",
+                       ("cute",), ("#d02a3a", "#fff0f4"), "maryjane", 2,
+                       2800),
+    "x_pumps": ("shoes", "black court heels", ("elegant",), ("#1e1a22",
+                "#5a4a52"), "pumps", 2, 4500),
+    "x_stiletto": ("shoes", "red stilettos (you can barely walk)",
+                   ("bold", "elegant"), ("#c81a2a", "#2a0a10"), "stiletto",
+                   3, 7000),
+    "x_strappy": ("shoes", "gold strappy sandals, with heels",
+                  ("elegant", "cute"), ("#e8c040", "#b08a20"), "strappy",
+                  2, 5200),
+    "x_platform": ("shoes", "pink platform heels", ("bold", "cute"),
+                   ("#f070a0", "#f8f8f8"), "platform", 2, 3800),
+    "x_fluffy": ("shoes", "fluffy white boots", ("cute",), ("#f4f0ec",
+                 "#ffffff"), "fluffy", 2, 4200),
+    "x_ankleboot": ("shoes", "pink ankle boots with a bow",
+                    ("cute", "bold"), ("#e87aa8", "#ffffff"), "ankleboot",
+                    2, 3600),
+    "x_kneeboot": ("shoes", "brown knee-high boots", ("cool", "elegant"),
+                   ("#6a3a22", "#8a5a3a"), "kneeboot", 3, 6500),
     # hair
     "h_ribbon": ("hair", "big red ribbon", ("cute",), ("#e03a4a",
                  "#ff8a9a"), "ribbon", 1, 0),
@@ -508,8 +539,11 @@ NEEDS_BRA = {"t_crop", "t_silk", "t_offshoulder", "d_black", "t_tank",
 FIRST_WARDROBE = ["p_white", "p_bow", "p_stripes", "p_boyshorts",
                   "b_sports", "b_white", "b_pink", "t_tee", "t_hoodie",
                   "t_blouse", "t_crop", "t_stripe", "d_sundress", "d_shirt",
-                  "s_jeans", "s_pleated", "s_shorts", "s_white"]
-OLD_YOU = {"t_tee", "t_hoodie", "s_jeans"}
+                  "s_jeans", "s_pleated", "s_shorts", "s_white",
+                  "x_sneakers", "x_canvas", "x_maryjane"]
+OLD_YOU = {"t_tee", "t_hoodie", "s_jeans", "x_sneakers"}
+HEELS = {"pumps", "stiletto", "strappy", "platform"}
+SHOE_KIND = {k: v[4] for k, v in CLOTHES.items() if v[0] == "shoes"}
 
 
 def outfit_tags(wear):
@@ -883,15 +917,110 @@ def garment(it, peek=None):
 
 
 def shoes_for(wear, dressed):
-    """What's on your feet: it goes with the rest."""
+    """What's on your feet: (kind, colour, second colour)."""
     if not dressed:
-        return {"slippers": "#f8c8d8"}
-    tags = outfit_tags(wear)
-    if tags.get("sporty") or tags.get("boyish"):
-        return {"sneakers": "#f4f4f4"}
-    if tags.get("elegant", 0) >= 2 or tags.get("bold", 0) >= 2:
-        return {"heels": "#2a1a22"}
-    return {"flats": "#c83a5a" if tags.get("cute") else "#6a4a3a"}
+        return "slippers", "#f8c8d8", "#ffffff"
+    it = wear.get("shoes")
+    if it:
+        return CLOTHES[it][4], CLOTHES[it][3][0], CLOTHES[it][3][1]
+    return "sneakers", "#e8e8ec", "#3a6ad0"      # (a game from before shoes)
+
+
+FEET = (range(14, 19), range(21, 26))       # left foot, right foot
+TOE = (14, 25)                              # and their toes
+
+
+def shoe_pixels(kind, c1, c2):
+    """Your feet, at the dresser: rows 59 to 63, and up the leg for
+    boots and socks."""
+    px = {}
+
+    def foot(y, c, inner=5):
+        for side, xs in enumerate(FEET):
+            xs = list(xs)
+            if side == 0:
+                xs = xs[-inner:]
+            else:
+                xs = xs[:inner]
+            for x in xs:
+                px[(x, y)] = c
+
+    def leg(y0, y1, c, grow=0):
+        for q in _legs(y0, y1, grow):
+            if q[0] not in (19, 20):        # two legs, not one
+                px[q] = c
+    lite = mix(c1, "#ffffff", 0.45)
+    if kind in ("sneakers", "slippers"):
+        for y in (59, 60, 61):
+            foot(y, c1)
+        foot(61, "#c8c8d0" if kind == "sneakers" else c1)
+        if kind == "sneakers":
+            px[(16, 60)] = px[(17, 60)] = c2
+            px[(22, 60)] = px[(23, 60)] = c2
+            px[(17, 59)] = px[(22, 59)] = "#ffffff"
+        else:
+            px[(15, 59)] = px[(24, 59)] = c2
+    elif kind == "maryjane":
+        leg(55, 58, c2, 0)                  # socks
+        foot(59, c2, 3)
+        for y in (60, 61):
+            foot(y, c1)
+        for x in (16, 17, 18, 21, 22, 23):  # the strap
+            px[(x, 59)] = c1
+        px[(15, 60)] = px[(24, 60)] = lite
+        px[(18, 59)] = px[(21, 59)] = "#e8d070"    # buckles
+    elif kind == "pumps":
+        foot(60, c1)
+        foot(61, c1)
+        px[(18, 62)] = px[(21, 62)] = c2      # heels
+        px[(14, 60)] = px[(25, 60)] = lite
+    elif kind == "stiletto":
+        foot(59, c1, 2)                     # the heel cup, raised
+        foot(60, c1)
+        px[(14, 61)] = px[(15, 61)] = c1    # the toe
+        px[(24, 61)] = px[(25, 61)] = c1
+        for y in (61, 62, 63):              # the spikes
+            px[(18, y)] = px[(21, y)] = c2
+        px[(15, 60)] = px[(24, 60)] = lite
+    elif kind == "strappy":
+        for x in (16, 17, 18, 21, 22, 23):  # ankle straps
+            px[(x, 57)] = c1
+        for x in (15, 17, 22, 24):
+            px[(x, 59)] = c1
+        foot(60, "_skin")
+        foot(61, c1)
+        px[(16, 60)] = px[(23, 60)] = c1
+        px[(18, 62)] = px[(21, 62)] = c2
+    elif kind == "platform":
+        foot(58, c1, 3)                     # lifted right up
+        foot(59, c1)
+        for y in (60, 61, 62, 63):          # on a great chunky sole
+            foot(y, c2 if y < 63 else shade(c2, 0.7))
+        px[(15, 59)] = px[(24, 59)] = lite
+    elif kind in ("ankleboot", "kneeboot", "fluffy"):
+        top = {"ankleboot": 55, "kneeboot": 50, "fluffy": 53}[kind]
+        leg(top, 58, c1, 1)
+        for y in (59, 60, 61):
+            foot(y, c1)
+        foot(62, shade(c1, 0.6))
+        if kind == "ankleboot":             # a bow on each
+            for dx, dy in ((0, 0), (-1, -1), (-1, 1), (1, -1), (1, 1)):
+                px[(17 + dx, 55 + dy)] = px[(22 + dx, 55 + dy)] = c2
+        elif kind == "fluffy":              # fur all over, a pompom
+            for q in list(px):
+                if (q[0] * 3 + q[1] * 2) % 5 == 0:
+                    px[q] = "#d8d0c8"
+            for q in _legs(top, top + 1, 1):
+                if q[0] not in (19, 20):
+                    px[q] = c2 if (q[0] + q[1]) % 2 else "#e8e0d8"
+            for x in (14, 25):
+                px[(x, top)] = px[(x, top + 1)] = "#e8e0d8"
+            px[(16, top + 2)] = px[(23, top + 2)] = "#f070a0"
+        else:                               # a seam, and a heel
+            for y in range(top, 59):
+                px[(17, y)] = px[(22, y)] = shade(c1, 0.85)
+            px[(18, 62)] = px[(21, 62)] = shade(c1, 0.5)
+    return px
 
 
 PAJAMAS = ("#bfd8ff", "#ffffff")
@@ -930,19 +1059,7 @@ def doll(p, wear, dressed=True, peek=None, bg=None):
             # never bare: a plain white vest stands in for what's missing
             clothes.insert(1, ("bra", {q: "#f2f0ea" for q in
                                        garment("t_tank")}))
-    kind, colour = next(iter(shoes_for(wear, dressed).items()))
-    feet = {}
-    for y in (59, 60, 61):
-        for x in list(range(14, 19)) + list(range(21, 26)):
-            if y == 59 and kind != "sneakers" and kind != "slippers":
-                continue
-            feet[(x, y)] = colour
-    if kind == "sneakers":
-        for x in list(range(14, 19)) + list(range(21, 26)):
-            feet[(x, 61)] = "#c8c8d0"
-        feet[(16, 59)] = feet[(23, 59)] = "#3a6ad0"
-    elif kind == "heels":
-        feet[(18, 62)] = feet[(21, 62)] = colour
+    feet = shoe_pixels(*shoes_for(wear, dressed))
     order = [layers[0], layers[1], ("feet", feet)] + clothes + \
         [layers[2], layers[3]]
     # the hair in front goes over the face, but not over a hat or a bow
@@ -1032,6 +1149,9 @@ def player_rows(p, wear, dressed):
             body += ["....pppppppp....", "....ppp..ppp....",
                      "....ppp..ppp....", "...sss....sss..."]
     rows += [list(r) for r in body]
+    if dressed and SHOE_KIND.get(wear.get("shoes")) in ("kneeboot",
+                                                         "fluffy"):
+        rows[14] = ["s" if c == "k" else c for c in rows[14]]
     do = p.get("hairdo", "Long")
     if do == "Long":
         for y in range(4, 12):
@@ -1071,8 +1191,7 @@ def player_pal(p, wear, dressed):
         pal["p"] = CLOTHES[bottom][3][0]
     else:
         pal["p"] = pal["c"] if top else PAJAMAS[0]
-    shoe = next(iter(shoes_for(wear, dressed).values()))
-    pal["s"] = shoe
+    pal["s"] = shoes_for(wear, dressed)[1]
     acc = wear.get("hair") if dressed else None
     pal["r"] = CLOTHES[acc][3][0] if acc else pal["h"]
     return pal
@@ -2511,10 +2630,12 @@ SHOP = {
 WEAR_SHOP = {
     "kanzaki": ("p_lace_lav", "p_lace_black", "b_bralette", "b_black",
                 "t_silk", "t_offshoulder", "d_black", "d_lolita", "s_mini",
-                "s_long", "s_leather", "f_vanilla"),
+                "s_long", "s_leather", "f_vanilla", "x_pumps", "x_stiletto",
+                "x_fluffy", "x_kneeboot"),
     "goro": ("t_cardigan", "t_tank", "t_jacket", "d_floral", "s_black",
-             "s_track", "h_cap"),
-    "kiki": ("h_star", "h_scrunchie", "h_headband", "h_flower", "j_heart",
+             "s_track", "h_cap", "x_maryjane_red", "x_platform",
+             "x_ankleboot"),
+    "kiki": ("x_strappy", "h_star", "h_scrunchie", "h_headband", "h_flower", "j_heart",
              "j_pearls", "j_choker", "j_beads", "f_sakura"),
     "sato": ("p_period", "f_citrus"),
 }
@@ -3035,6 +3156,24 @@ REACT = {
 }
 # Special things, the first time each of them sees each.
 ITEM_REACT = {
+    ("kenji", "x_sneakers"): "Those sneakers. The left one's got a "
+                             "melted bit from when {me} stood too near the "
+                             "barbecue. Exactly there. ...Huh.",
+    ("mika", "x_stiletto"): "STILETTOS. My baby sister. Walking in "
+                            "stilettos. ...Hold the wall, sweetie. Hold the "
+                            "wall.",
+    ("mika", "x_maryjane"): "My old Mary Janes! I wore those to my "
+                            "graduation! You look like a doll!",
+    ("natsuki", "x_stiletto"): "How do you even RUN in those? ...Do you "
+                               "ever need to run? Asking for science.",
+    ("natsuki", "x_canvas"): "Nice. Shoes you could actually run in.",
+    ("aya", "x_kneeboot"): "THE BOOTS, babe. The boots. I'm not even "
+                           "going to say anything else.",
+    ("aya", "x_sneakers"): "Babe. Those are men's sneakers. They're "
+                           "falling off you.",
+    ("yui", "x_fluffy"): "Your boots are so fluffy! Can I... is it weird "
+                         "if I touch one?",
+    ("ren", "x_pumps"): "Heels to a lecture? Respect.",
     ("kenji", "t_hoodie"): "Wait. That's a Raid Night 2024 hoodie. There "
                            "were only forty made. {me} has one. Is that "
                            "{me}'s hoodie?",
@@ -3746,8 +3885,8 @@ M      map          V / B  sound / music on and off
 + / -  zoom         N  new game
 
 Every morning: the dresser. Knickers, a bra if you
-like, a top, a bottom (not with a dress), and, once
-you've got some, hair things, jewellery, perfume.
+like, a top, a bottom (not with a dress), shoes, and,
+once you've got some, hair things, jewellery, perfume.
 People notice what you wear; some like one style,
 some another. Same top two days running? People
 notice that too.
@@ -3856,6 +3995,7 @@ LESSONS = {
     "makeup": "make-up (Aya's way: less than you think, and then a bit "
               "more)",
     "hair": "your hair (Mika's way: brush it from the ends up)",
+    "heels": "heels (small steps, heel first, and always hold the rail)",
 }
 
 
@@ -4076,6 +4216,10 @@ class Game(tilerpg.game.Game):
             raise ValueError("bad you")
         if any(it not in CLOTHES for it in p["wardrobe"]):
             raise ValueError("bad wardrobe")
+        if not any(CLOTHES[it][0] == "shoes" for it in p["wardrobe"]):
+            p["wardrobe"] = p["wardrobe"] + [     # (a game from before
+                it for it in FIRST_WARDROBE       # there were shoes)
+                if CLOTHES[it][0] == "shoes"]
         self.p = p
         self.p["held"] = self.p["out"] = 0
         self.flags = set(g.get("flags", []))
@@ -4294,7 +4438,7 @@ class Game(tilerpg.game.Game):
         out = [CLOTHES[w["top"]][1]]
         if w.get("bottom"):
             out.append(CLOTHES[w["bottom"]][1])
-        for s in ("hair", "jewel"):
+        for s in ("shoes", "hair", "jewel"):
             if w.get(s):
                 out.append(CLOTHES[w[s]][1])
         return ", ".join(out)
@@ -5120,7 +5264,7 @@ class Game(tilerpg.game.Game):
         return own
 
     def dresser_slots(self):
-        out = ["panties", "bra", "top", "bottom"]
+        out = ["panties", "bra", "top", "bottom", "shoes"]
         for s in LATER:
             if any(CLOTHES[it][0] == s for it in self.p["wardrobe"]):
                 out.append(s)
@@ -5131,12 +5275,15 @@ class Game(tilerpg.game.Game):
             return
         p = self.p
         wear = dict(p["wear"]) if p["dressed"] else {}
-        for slot in ("panties", "top", "bottom"):
+        for slot in ("panties", "top", "bottom", "shoes"):
             if not wear.get(slot):
                 ch = [c for c in self.slot_choices(slot, wear) if c]
                 if slot == "bottom" and wear.get("top") in DRESSES:
                     continue
-                if ch:
+                last = p["wear"].get(slot)      # yesterday's shoes, say
+                if slot == "shoes" and last in ch:
+                    wear[slot] = last
+                elif ch:
                     wear[slot] = ch[0]
         if where == "home" and not p["dressed"] and not wear.get("bra"):
             wear["bra"] = None
@@ -5224,6 +5371,8 @@ class Game(tilerpg.game.Game):
             return "You need a top."
         if not wear.get("bottom") and wear.get("top") not in DRESSES:
             return "You need something on the bottom! (Or a dress.)"
+        if not wear.get("shoes") and self.slot_choices("shoes", wear):
+            return "Shoes! You can't go out barefoot."
         if wear.get("top") == "d_maid" and self.area.site != "maid":
             return None
         return None
@@ -5254,6 +5403,29 @@ class Game(tilerpg.game.Game):
             else:
                 mins += 20
             self.learn_lesson("bra", "Style")
+        if SHOE_KIND.get(wear.get("shoes")) in HEELS and \
+                "heels" not in st["lessons"]:
+            mika_home = self.where("mika") and self.where("mika")[0] == \
+                "home" and self.area.site == "home"
+            texts.append(
+                "HEELS\n\nYou stand up in them. You are suddenly seven "
+                "centimetres taller and have no idea where your knees "
+                "are. You take a step, and the floor takes a step back.\n\n"
+                + ("Mika, in the doorway, is beside you in a flash. 'Small "
+                   "steps,' she says, holding your elbow. 'Heel first. "
+                   "Shoulders back. Don't look at your feet: they know "
+                   "where they are.' Three laps of the living room later, "
+                   "you can walk. Almost glide. 'A natural,' Mika says, "
+                   "and dabs her eyes." if mika_home else
+                   "You practise up and down the hall, one hand on the "
+                   "wall, for twenty minutes. Heel first. Small steps. By "
+                   "the end you can walk in a straight line, and you have "
+                   "enormous new respect for half of humanity."))
+            if mika_home:
+                self.love("mika", 2)
+            else:
+                mins += 20
+            self.learn_lesson("heels", "Style")
         p["wear"] = wear
         p["dressed"] = True
         st["stain"] = False
@@ -7372,7 +7544,7 @@ class Game(tilerpg.game.Game):
         if p["dressed"]:
             w = p["wear"]
             lines.append("Wearing:")
-            for s in ("top", "bottom", "hair", "jewel", "scent"):
+            for s in ("top", "bottom", "shoes", "hair", "jewel", "scent"):
                 if w.get(s):
                     lines.append("  " + CLOTHES[w[s]][1].split(" (")[0])
         else:
@@ -7744,6 +7916,19 @@ def play_tests():
     dress(g, {"bra": "b_white", "top": "d_sundress"})
     assert g.wearing("d_sundress") and not g.p["wear"].get("bottom")
     assert "bra" in g.st["lessons"]
+    assert g.p["wear"].get("shoes") in FIRST_WARDROBE     # never barefoot
+    g.p["wardrobe"].append("x_stiletto")
+    dress(g, {"shoes": "x_stiletto"})
+    assert g.wearing("x_stiletto") and "heels" in g.st["lessons"]
+    # A game saved before there were shoes still loads, with shoes.
+    old = json.loads(json.dumps(g.saved_game()))
+    old["p"]["wardrobe"] = [it for it in old["p"]["wardrobe"]
+                            if CLOTHES[it][0] != "shoes"]
+    old["p"]["wear"].pop("shoes")
+    g.restore(old)
+    assert "x_maryjane" in g.p["wardrobe"]
+    doll(g.p, g.p["wear"])
+    dress(g, {"top": "d_sundress"})
     assert g.stat("Style") > BASE["Style"], g.stat("Style")
     # The men's room, then the ladies'.
     city = g.get_area(("city",))

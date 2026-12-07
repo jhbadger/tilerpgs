@@ -2196,6 +2196,10 @@ each thing on as you choose it:
   which does the bottom too
 - **Bottom**: jeans, a pleated skirt, shorts, white trousers, track
   pants, a mini, a long skirt, leather
+- **Shoes**: your old sneakers (too big), canvas sneakers, Mary Janes
+  with socks; heels (court shoes, red stilettos, gold strappy sandals,
+  pink platforms); and boots (fluffy white, pink ankle boots with bows,
+  brown knee-highs)
 - Later, once you've bought or been given some: **hair** things
   (Mika's red ribbon comes in the first week), **jewellery** and
   **perfume**, each a new slot at the dresser
@@ -2217,6 +2221,7 @@ Each lesson is a first time, and each is worth a point:
 - your first hooked bra (Mika helps, if she's home)
 - the ladies' (after the gents', probably: everybody hears about it)
 - sitting in a skirt (Aya or Natsuki will tell you)
+- walking in heels (Mika helps, if she's home)
 - your hair (ask Mika) and make-up (ask Aya)
 - your first period, some day in the second week: pads, tampons,
   cramps, painkillers, the hot-water bottle, and Nurse Fujita's bed
@@ -2240,7 +2245,8 @@ Ask a manager for a **JOB**, then for **WORK**, five till nine:
 
 Each has a coworker on some nights. One of them is a secret. You spend
 the money at Petal Boutique (where Mika works; her discount, when she's
-in), Second Chance, Twinkle (hair things, jewellery, perfume), the
+in), Second Chance, Twinkle (hair things, jewellery, perfume, gold
+sandals), the
 pharmacy, the café and the arcade.
 
 ### Hearts
