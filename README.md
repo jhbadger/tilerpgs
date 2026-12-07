@@ -2125,7 +2125,7 @@ she passes, loving you, and leaves a tanzaku on the bamboo every year.
 
 | Key | Action |
 | --- | --- |
-| Arrows / WASD | Move (walk into people to talk, into things to use them) |
+| Arrows / WASD | Move (walk into people to talk, or ask them to move PAST; into things to use them) |
 | Space | Wait a moment |
 | Z | Wait for something to happen |
 | Wait button | Wait a moment, till something happens, an hour, or till morning |

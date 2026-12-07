@@ -2986,10 +2986,12 @@ PAGED = ("help", "you", "journal", "story", "ending")
 HELP = """WISHFUL THINKING
 
 Arrow keys / WASD   move; walk into people to
-                    talk, into Pari to change
-                    places, into things to use
-                    them (a desk, a bed, the
-                    crane game, the bamboo...)
+                    talk (PAST, if they're in
+                    your way), into Pari to
+                    change places, into things
+                    to use them (a desk, a bed,
+                    the crane game, the
+                    bamboo...)
 Space  wait         Z  wait for something to happen
        (the Wait button: a moment, till something
        happens, an hour, or till morning)
@@ -3309,8 +3311,9 @@ class Game(tilerpg.game.Game):
                  "never works. The tide's out. Something is glinting in the "
                  "sand at your feet: a blue glass bottle, stoppered with "
                  "gold.", "info")
-        self.say("Walk into people to talk to them, and into things to use "
-                 "them. Press ? for help.", "info")
+        self.say("Walk into people to talk to them (ask them to move PAST "
+                 "if they're in your way), and into things to use them. "
+                 "Press ? for help.", "info")
         self.layout()
         self.save()
 
@@ -4264,6 +4267,34 @@ class Game(tilerpg.game.Game):
             here not in ("exit", "stairs_up", "stairs_down") and \
             (x, y) not in a.links
 
+    def can_pass(self, mob):
+        """Whether mob, beside you, can step aside to let you by: you
+        change places."""
+        a = self.area
+        px, py = self.pos
+        if abs(mob.x - px) + abs(mob.y - py) != 1 or mob.role == "fan":
+            return False
+        if a.spots.get("@") == (mob.x, mob.y):
+            return False                # nobody goes behind the counter
+        here = a.grid[py][px]
+        return self.can_stand(mob.x, mob.y) and here in WALKABLE and \
+            here not in ("stairs_up", "stairs_down") and \
+            (px, py) not in a.links
+
+    def pass_by(self, mob):
+        """mob steps aside and you squeeze past, on through a door or
+        out of an exit if that's where they stood."""
+        self.end_talk()
+        a = self.area
+        x, y = mob.x, mob.y
+        mob.x, mob.y, self.pos = self.pos[0], self.pos[1], [x, y]
+        self.say("%s steps aside, and you squeeze past." %
+                 self.speaker(mob), "info")
+        if a.grid[y][x] == "exit":
+            self.go_outside()
+            return
+        self.end_turn()
+
     def bump(self):
         self.say("Blocked.", "info")
         self.sound.play("bump")
@@ -4494,11 +4525,40 @@ class Game(tilerpg.game.Game):
                      "Something in the box glints. She is not moving.",
                      "bad")
             self.learn("pin_alley")
+        elif "fed:daifuku" in st["once"]:
+            self.daifuku_tip()
         else:
             self.say("Daifuku's box: bottle caps, sweet wrappers, a "
                      "policeman's whistle. Daifuku watches you without "
                      "love.", "info")
         self.end_turn()
+
+    def daifuku_tip(self):
+        """Fed, with no star in her box: Daifuku pays in gossip."""
+        st, where = self.st, self.world["pin"]
+        self.say("Her box is unguarded: bottle caps, foil, a policeman's "
+                 "whistle. No silver star.", "info")
+        if st["pin"] != "lost":
+            return
+        talks = self.effect() == "cats"
+        if where == "nest":
+            self.say("'The crow's got your shiny,'" " Daifuku says, licking "
+                     "mayo off a paw. 'In his nest, in the big tree at the "
+                     "shrine. He'd sell his own mother for tuna.'" if talks
+                     else "Then she gets up, stretches, and stares hard up "
+                     "the hill, towards the shrine, where a crow is "
+                     "screaming about something.", "talk" if talks
+                     else "info")
+            self.learn("pin_nest")
+            self.learn("crow")
+        else:
+            self.say("'Your girl dropped her shiny in the park pond on "
+                     "Monday,' Daifuku says, licking mayo off a paw. 'The "
+                     "ducks saw. Ducks are idiots.'" if talks else
+                     "Then she gets up, stretches, and stares hard across "
+                     "the road, towards the park and its pond.", "talk"
+                     if talks else "info")
+            self.learn("pin_pond")
 
     def found_pin(self, text):
         self.say(text, "good")
@@ -4857,6 +4917,7 @@ class Game(tilerpg.game.Game):
                     self.found_pin("Her box is unguarded. Among the bottle "
                                    "caps and foil: a little silver star.")
                     return
+                self.daifuku_tip()
             else:
                 self.say("The cat eats it, and allows you to exist.",
                          "info")
@@ -5204,6 +5265,8 @@ class Game(tilerpg.game.Game):
         mob = t["mob"]
         words = ["NAME", "JOB", "NEWS"]
         role = mob.role
+        if self.can_pass(mob):
+            words.insert(0, "PAST")
         for w in getattr(self, "heard", []):
             if w not in words and w != "BYE":
                 words.append(w)
@@ -5308,6 +5371,12 @@ class Game(tilerpg.game.Game):
         handled."""
         role = mob.role
         st = self.st
+        if w4 in ("past", "move", "excu", "sque", "budg", "let"):
+            if self.can_pass(mob):
+                self.pass_by(mob)
+            else:
+                self.npc_say(mob, "Sorry, there's no room to get by.")
+            return True
         if w4 == "buy" or (w4 in ("buy", "shop") and role in SHOP):
             if role in SHOP:
                 self.end_talk()
@@ -5410,6 +5479,11 @@ class Game(tilerpg.game.Game):
                             "there's TUNA." if lost and where == "alley"
                             else "SHINY? I have NO shiny this week. "
                             "Tragic.")
+            if not (lost and where == "alley"):
+                talk["tuna"] = ("Tuna. Mayo. Onigiri. There's nothing in my "
+                                "box worth having this week, but give me "
+                                "one and I'll tell you a SECRET. Cats see "
+                                "everything.")
         if role == "mikan":
             talk["news"] = talk["pond"] = (
                 "The girl with the long black hair sat by the POND on "
@@ -6933,6 +7007,31 @@ def play_tests():
     g.own_words("I wish Haruka would love me")
     assert any("rule" in s.lower() or "can't" in s.lower()
                for s in g.shell.log[-2:]), g.shell.log[-2:]
+    # 2b. Someone in the doorway of the ramen shop: ask them to move PAST,
+    # and you're out in the street; and Daifuku, fed, always pays.
+    g = headless_game(6)
+    shop = g.get_area(("bld", "ramen"))
+    ex = next((x, y) for y in range(shop.h) for x in range(shop.w)
+              if shop.grid[y][x] == "exit")
+    inside = next(p for p in ((ex[0], ex[1] - 1), (ex[0] - 1, ex[1]),
+                              (ex[0] + 1, ex[1]))
+                  if shop.grid[p[1]][p[0]] in WALKABLE and
+                  shop.grid[p[1]][p[0]] != "exit")
+    g.enter(shop, list(inside))
+    shop.mobs = [m for m in shop.mobs if (m.x, m.y) != ex]
+    dai = make_person(g.world, "dai", *ex)
+    shop.mobs.append(dai)
+    g.move(ex[0] - inside[0], ex[1] - inside[1])
+    assert g.talk and "PAST" in [i[0] for i in g.menu["items"]]
+    g.choose_words("past")
+    assert g.area.kind == "city", g.shell.log[-3:]
+    for where in ("nest", "pond"):
+        g = headless_game(12)
+        g.world["pin"] = where
+        g.st["pin"] = "lost"
+        g.gain("tuna onigiri")
+        g.give(make_person(g.world, "daifuku", 0, 0), "tuna onigiri")
+        assert ("pin_" + where) in g.clues, (where, g.shell.log[-3:])
     # 3. Haruka, straight through: the hairpin, the festival, the
     # fireworks, and yes.
     g = headless_game(8)
