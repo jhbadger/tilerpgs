@@ -1794,10 +1794,10 @@ ANIMAL_TALK = {
         "job": "Being carried about upside down. Being put in a doll's "
                "pram. I bit one of the twins. Only a bit. The WITCH "
                "would be pleased.",
-        "news": "My MUM walks past the end of the garden every morning, "
-                "putting up posters. I can see her through the fence. She "
+        "news": "My mum walks past the end of the garden every morning, "
+                "putting up POSTERS. I can see her through the fence. She "
                 "doesn't know it's me.",
-        "mum": "She looked right at me yesterday. Right at me. And then "
+        "post": "She looked right at me yesterday. Right at me. And then "
                "she went on to the next lamppost.",
         "hutc": "There's a latch on the outside. It doesn't matter. Where "
                 "would a rabbit go? Home? Mum would think I was a rabbit.",
@@ -1841,6 +1841,41 @@ LUCY_ON_TOMMY = {
         "tomm": "The twins said a lady in a sunhat took the puppy, to "
                 "Cornwall. Cornwall! How will Tommy ever get home from "
                 "Cornwall?"},
+}
+
+# Tommy, once the Hendersons have bought him.
+ANIMAL_TALK["tommy_home"] = ("Wuff! Wuff! You found me! Don't call me REX.", {
+    "name": "Tommy. Tommy Dale. They call me REX. The awful thing is, "
+            "I've started coming when they shout it.",
+    "rex": "The twins picked it. Rex! Like a dinosaur. I don't even mind "
+           "any more, and that's what scares me.",
+    "job": "Fetching. Sitting. Not on the sofa. Sleeping in the KENNEL. "
+           "I get a biscuit when I sit. I really, really like the "
+           "biscuits.",
+    "news": "Mrs. Henderson walked me past my own house on the LEAD. My "
+            "dad was in the front garden. He patted me. He said, 'Good "
+            "boy.'",
+    "lead": "You'd think you'd hate a lead. You don't. That's the worst "
+            "part. You just want to go for the walk.",
+    "kenn": "The kennel's all right. It's got a blanket. I keep turning "
+            "round three times before I lie down. I can't stop.",
+    "witc": "She waved us off at the door. 'A good home,' she said. She "
+            "said it like a joke.",
+    "moon": "Sunday midnight. Then I'm Rex for good. I don't think I'd "
+            "even know. That's the bit I can't stop thinking about.",
+    "key": "Her KEY's on the hook behind the counter. Too high for me. "
+           "I tried, back in the shop.",
+    "malk": "MALKIN? Glad I'm out of there. I'd rather have the twins.",
+})
+
+# What Tommy, at the Hendersons, says about Lucy: by where she is now.
+TOMMY_ON_LUCY = {
+    "shop": {"lucy": "Lucy's still in the shop. The twins want a bunny "
+                     "next. I tried to tell them. They thought I wanted a "
+                     "walk."},
+    "henders": {"lucy": "LUCY's in the hutch by the fence. Mrs. "
+                        "Fluffington, they call her. We talk at night, "
+                        "through the wire. She says I snore."},
 }
 
 # Tommy, left in the shop after Lucy's been sold.
@@ -2060,6 +2095,8 @@ CLUES = {
                "Tommy Dale, then Lucy Fenn.",
     "opened": "The pet shop opened the day after Ben went missing.",
     "tommy": "The pet shop's puppy spells T-O-M.",
+    "tommy_home": "The Hendersons' new puppy, Rex, scratches T-O-M in the "
+                  "dirt when you whisper 'Tommy'.",
     "biscuit": "Mrs. Pennywhistle's new cat, Biscuit, brought her Ben "
                "Oduya's library card.",
     "lucy": "The pet shop's rabbit cries when anyone says 'Lucy'.",
@@ -4371,12 +4408,19 @@ class Game(tilerpg.game.Game):
         """Which ANIMAL_TALK entry an animal speaks from just now."""
         if role == "lucy" and self.lucy_sold():
             return "lucy_sold"
+        if role == "tommy" and self.st["npc"].get("tommy") == "henders":
+            return "tommy_home"
         if role == "tommy" and self.lucy_sold() and \
                 self.st["npc"].get("tommy") == "shop":
             return "tommy_alone"
         return role
 
     def animal_noise(self, role):
+        if role == "tommy" and self.st["npc"].get("tommy") == "henders":
+            return ("The Hendersons' new puppy bounds to the end of his "
+                    "chain. There's a shiny tag on his collar: REX. When "
+                    "you whisper 'Tommy?', he stops, and whines, and "
+                    "scratches in the dirt: a T, an O, an M.")
         if role == "lucy" and self.lucy_sold():
             return ("The Hendersons' new rabbit sits very straight in her "
                     "hutch. There's a pink ribbon round her neck. When you "
@@ -4395,13 +4439,17 @@ class Game(tilerpg.game.Game):
         if not self.pet() and role in ANIMAL_NOISE:
             self.say(self.animal_noise(role), "info")
             if role == "tommy":
-                self.learn("tommy")
+                self.learn("tommy_home" if self.st["npc"].get("tommy") ==
+                           "henders" else "tommy")
             if role == "lucy" and self.lucy_sold():
                 self.learn("lucy_home")
             return
         self.talk = {"mob": mob, "mode": "kw"}
         if self.pet():
             greet, talk = ANIMAL_TALK.get(self.talk_role(role), ("...", {}))
+            if role == "tommy" and self.talk_role(role) == "tommy_home":
+                talk = dict(talk, **TOMMY_ON_LUCY.get(
+                    self.st["npc"].get("lucy"), {}))
             if role == "lucy" and self.lucy_sold():
                 talk = dict(talk, **LUCY_ON_TOMMY[
                     self.st["npc"].get("tommy") or "gone"])
