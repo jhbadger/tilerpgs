@@ -2252,7 +2252,7 @@ ROOMS = {
              "W,,,,,W,,1,,WS,,,W",
              "W,,,,,W,,,,,W,,,,W",
              "WWW,WWWWW,WWWW,WWW",
-             "Wk,R,,,,,,,,,,,,,W",
+             "WkR,,,,,,,,,,,,,,W",
              "W,2,,,,aaa,,v,,,pW",
              "W,,,T,,,3,,,,,,,,W",
              "WWWWWWWWEWWWWWWWWW"),
@@ -7414,6 +7414,9 @@ def selftest():
                             lambda x, y: a.grid[y][x] in WALKABLE)
             for k, p in a.spots.items():      # @: behind the counter
                 assert tuple(p) in ins or k == "@", (sid, k, p)
+            if sid == "home":   # your own bed, from the front door
+                bed = tuple(Game.bed_spot(None, a))
+                assert bed != tuple(a.start) and bed in ins, ("home", bed)
     w0 = generate_world(0)
     for role in SCHEDULE:
         for days, a, b, where in SCHEDULE[role]:
