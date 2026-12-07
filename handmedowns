@@ -129,7 +129,8 @@ OPAQUE = {"city": {"wall_plaster", "wall_shop", "wall_konbini", "wall_neon",
                                  "campus")},
           "inside": {"wall", "window", "bookcase", "blackboard", "lockers",
                      "fridge", "clothes", "arcade_cab", "crane", "stall",
-                     "booth", "rack", "jewelcase", "dresser", "pharmacy"}}
+                     "booth", "rack", "jewelcase", "dresser", "pharmacy",
+                     "isign_ladies", "isign_gents"}}
 SPRITES = set()                 # filled in when the art is drawn
 
 # ── Dice ─────────────────────────────────────────────────────────────────────
@@ -1122,6 +1123,8 @@ def town_terrain(name, frame=0):
     rng = random.Random(name + str(frame))
     if name.startswith("sign_"):
         return draw_sign(name[5:])
+    if name.startswith("isign_"):          # a sign on a wall indoors
+        return draw_sign(name[6:], "wall")
     # ── Hoshimizu ──
     if name == "road":
         g = gravel(rng, "#5a5a62")
@@ -1654,9 +1657,10 @@ SIGNS = {"konbini": ("#30a060", "mart"), "cafe": ("#8a4a3a", "cup"),
          "campus": ("#6a2a3a", "book")}
 
 
-def draw_sign(sid):
+def draw_sign(sid, base=None):
     bg, glyph = SIGNS[sid]
-    g = draw_terrain("wall_brick" if sid == "campus" else "wall_shop")
+    g = draw_terrain(base or ("wall_brick" if sid == "campus" else
+                              "wall_shop"))
     rect(g, 1, 2, 14, 12, "#2a2a2a")
     rect(g, 2, 3, 13, 11, bg)
     ink = "#1a1a1a" if bg in ("#f4f4f4", "#f8c0d8", "#e0a030") \
@@ -1929,7 +1933,8 @@ TERRAIN = ["road", "crossing", "sidewalk", "street", "grass", "flowers",
            "gacha", "tanuki", "lanternpost", "flats", "wall_brick",
            "roof_pink", "pinkfloor", "checker", "mat", "dresser", "toilet",
            "urinal", "stall", "booth", "rack", "jewelcase", "pharmacy",
-           "labbench", "bath", "stage"] + ["sign_" + s for s in SIGNS]
+           "labbench", "bath", "stage"] + ["sign_" + s for s in SIGNS] + \
+    ["isign_ladies", "isign_gents"]
 ANIMATED_TERRAIN = {"flowers", "pond", "lamp", "vending", "window_ext",
                     "wall_neon", "pcdesk", "range", "fridge", "tv", "crane",
                     "arcade_cab", "window", "sakura", "river", "gacha",
@@ -2245,7 +2250,7 @@ ROOM_TILES = {"W": "wall", "w": "window", "E": "exit", ":": "tiles",
               "I": "mirror", "H": "clothes", "X": "dresser", "o": "toilet",
               "Y": "urinal", "l": "labbench", "q": "rack", "J": "jewelcase",
               "P": "pharmacy", "Z": "booth", "]": "bath", "~": "stage",
-              "V": "vending"}
+              "V": "vending", "F": "isign_ladies", "G": "isign_gents"}
 ROOMS = {
     "home": ("WWWWWWWWWWWWWWWWWW",
              "WBD,,XWB,,,bWo,,]W",
@@ -2265,7 +2270,7 @@ ROOMS = {
                "Wh3h,h4h6h7h,W,,,,,W,&,,*,,,W,,,,W",
                "WWWWWW,WWWWWWWWW,WWWWWW,WWWWWW,WWW",
                "W,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,W",
-               "WWWWW,WWWWWWW,WWWWW,,,WWWWWWWWWWWW",
+               "WWWWF,WWWWWWG,WWWWW,,,WWWWWWWWWWWW",
                "Wo,o,,SIWY,Y,,o,SIW,,,LLLLLVVLLLLW",
                "W,,,,,,,W,,,,,,,,,W,,,,,,,,,,,,,,W",
                "WWWWWWWWWWWWWWWWWWWWEWWWWWWWWWWWWW"),
@@ -4902,6 +4907,10 @@ class Game(tilerpg.game.Game):
             self.open_dresser("booth")
         elif t == "toilet":
             self.use_toilet()
+        elif t in ("isign_ladies", "isign_gents"):
+            self.say("The sign says %s, with a little figure in %s." % (
+                ("LADIES", "a skirt, in pink") if t == "isign_ladies" else
+                ("GENTS", "trousers, in blue")), "info")
         elif t == "urinal":
             self.say("A urinal. You look at it for a long moment, with "
                      "something like grief.", "info")
