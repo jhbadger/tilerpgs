@@ -20,6 +20,7 @@ code, so there are no image or sound files.
 | [Ashen Clover](#ashen-clover) | the pony wasteland around the ruins of Clover Vale, two hundred years after the megaspells | The Black Hack, as Broken Moon plays it |
 | [Six Petals](#six-petals) | a maid café on Bellwether's Main Street, a year after Some Assembly Required | The Black Hack, lightly, as Some Assembly Required plays it |
 | [Good Homes](#good-homes) | Little Hollow, an English village, the first week of the summer holidays, 1987 | its own: d20 under three stats, four children and the pets they become |
+| [Wishful Thinking](#wishful-thinking) | Hoshimizu, a Japanese seaside town, the week before Tanabata | its own: d20 under Nerve, Smarts or Style, and a genie who takes you literally |
 
 ## Running a game
 
@@ -73,6 +74,10 @@ The games need only Python 3 with Tk; there is nothing to install.
 ./goodhomes
 ```
 
+```bash
+./wishful
+```
+
 If Python reports `No module named '_tkinter'`, install your Python's Tk
 package (for example `brew install python-tk` on macOS with Homebrew Python,
 or `sudo apt install python3-tk` on Debian and Ubuntu).
@@ -112,8 +117,10 @@ Every game has a few things in common:
   Dead Drop a gold globe at midnight with a strip of microfilm across
   it, Ashen Clover a four-leaf clover in front of Stable Two's
   cog-shaped door, and Six Petals a maid's white headdress with a
-  daffodil pinned to it, on strawberry pink, and Good Homes a
-  witch's hat over a paw print, under a full moon. It is the window icon on every system, and the app icon on macOS.
+  daffodil pinned to it, on strawberry pink, Good Homes a
+  witch's hat over a paw print, under a full moon, and Wishful
+  Thinking a blue bottle with lilac smoke curling out of it, under the
+  stars. It is the window icon on every system, and the app icon on macOS.
 - **Self-test:** `./<game> --selftest` builds every map, room, level and
   tune of several generated games without opening a window.
 
@@ -2030,6 +2037,129 @@ goodhomes-android/build.sh
 - `~/.goodhomes.json`: the saved game
 - `~/.cache/goodhomes/`: cached music and tiles
 - `goodhomes-android/`: made by `--build-android` (not kept in git)
+
+## Wishful Thinking
+
+*A boy, a bottle, and a genie who takes everything literally.* An
+original story, in the manner of a romantic-comedy anime.
+
+Hoshimizu, Monday the 1st of July, 2024: six days before Tanabata, the
+Star Festival, when the Weaver and the Cowherd cross the Milky Way to
+meet for one night a year and everyone in town ties a wish to the
+bamboo at the shrine. You're a second-year at Hoshimizu High, good at
+exactly one nerdy thing, and you've been in love with Haruka Shiomi,
+who sits by the window, since the first day of first year. She doesn't
+know. Nobody knows.
+
+On the way to school you find a bottle on the beach. In it is Pari, an
+apprentice genie, twelve hundred years old and last let out in 1793.
+She has to grant seven wishes by the seventh night of the seventh month,
+or the Lamp Board seals her up for another thousand years. She is eager,
+kind, and very, very literal.
+
+### Every week is different
+
+Each new game makes a new week: where Haruka's lost hairpin went (a
+crow's nest, the park pond, or the box of a cat who wants tuna), and so
+who knows about it. The town keeps a timetable: classes, clubs, shop
+hours, who's where after school, Ryuji Kurosawa asking Haruka to the
+festival on Thursday at the school gate, the festival itself on Sunday
+evening, and the fireworks at nine.
+
+### You
+
+One dialog: name, hair, glasses, skin and club (Anime, Games, Science or
+Stars), each good for something: the crane game, the maths test, a
+conversation about Deneb. Stats are **Nerve**, **Smarts** and
+**Style**; tests are a d20 under one of them. Nerve starts low. Talking
+to Haruka at all takes Nerve; so does passing her a note in class, or
+asking her to the festival.
+
+### Wishes
+
+F makes a wish: pick one from the list, or type it in your own words.
+Pari grants what you *said*:
+
+| You wish... | You get |
+| --- | --- |
+| to be popular | a pop idol, with screaming fans |
+| for lots of money | a sack of gold dinars of the Caliph (sand at midnight) |
+| to be taller | three metres tall, and no door fits you |
+| to be smart | smartly dressed, in a white suit and top hat |
+| Haruka would notice me | you glow in the dark |
+| to be brave | a lion's heart, ears and tail |
+| to understand girls | you understand the town's cats (all girls) |
+| to fly | a flying carpet: fast, and over water |
+| ...and others | rain (a cloud of your own), the perfect lunch (a roast camel), a date for the festival (a box of dates), a rival who'd get lost (in the woods) |
+
+Every wish wears off at midnight. After each, Pari asks if that's what
+you meant: laughing it off pleases her, and shouting doesn't. Some
+misfires help: Haruka shares her umbrella with a boy under his own rain
+cloud, and three metres tall you can reach the crow's nest. No wish makes
+anyone love anyone; Pari won't even try.
+
+### Hearts
+
+Haruka's heart and Pari's go from 0 to 100, shown in the side panel.
+Haruka warms to someone who talks to her, studies with her in the
+library, comes to class, finds her grandmother's hairpin, asks her out
+after school (the café, the arcade, the beach, the lookout at dusk),
+remembers what she likes, and asks her to the festival before Ryuji
+does. Pari warms to a master who's kind about her mistakes, shows her
+the modern world (automatic doors, ramune, karaoke), and asks what *she*
+wishes for. Ask her that when she trusts you, and you learn the oldest
+rule in the field guide: a master can spend a wish to set his genie
+free. Nobody ever has.
+
+### The end
+
+Under the fireworks on Sunday night, whoever's beside you, you can say
+how you feel, or say nothing. At midnight the Board grades Pari: free
+(you wished it), passed (seven wishes, and sent to a new master far
+away), or sealed for a thousand years. The ending is put together from
+who you told, what she said, and what became of Pari, Ryuji and Dai.
+The happy ones: Haruka says yes; or Pari, wished free, chooses you; or
+she passes, loving you, and leaves a tanzaku on the bamboo every year.
+
+### Keys
+
+| Key | Action |
+| --- | --- |
+| Arrows / WASD | Move (walk into people to talk, into things to use them) |
+| Space | Wait a moment |
+| Z | Wait for something to happen |
+| Wait button | Wait a moment, till something happens, an hour, or till morning |
+| F | Make a wish |
+| T | Talk to someone beside you (Pari, say) |
+| R | Rub the bottle: Pari in, or out |
+| U | Use or give something |
+| E | Search |
+| I | You: stats, hearts, wishes, things |
+| J | Your diary: to do, what you know, this week |
+| M | Map |
+| ? | Help |
+
+Gamepad: the d-pad or stick moves, A waits or chooses, B backs out, X
+makes a wish, Y shows you, LB uses something, RB rubs the bottle, View
+shows the map and Start opens the menu.
+
+### Kivy and Android
+
+Like the others, `./wishful --kivy` (or `WISHFUL_UI=kivy`) plays in a
+Kivy window, and `./wishful --build-android` makes `wishful-android/`
+for Buildozer:
+
+```bash
+wishful-android/build.sh
+```
+
+### Files
+
+- `wishful`: the game
+- `tilerpg/`: the engine, shared with the other games
+- `~/.wishful.json`: the saved game
+- `~/.cache/wishful/`: cached music and tiles
+- `wishful-android/`: made by `--build-android` (not kept in git)
 
 ---
 
