@@ -5000,6 +5000,47 @@ class Game(tilerpg.game.Game):
         else:
             self.bump()
 
+    def search(self):
+        """E: look about you for anything worth finding."""
+        if not self.ready():
+            return
+        a = self.area
+        x, y = self.pos
+        near = {a.grid[y + dy][x + dx] for dx, dy in DIRS + ((0, 0),)
+                if a.inside(x + dx, y + dy)}
+        if "vending" in near and self.today("search_vending"):
+            self.p["yen"] += 100
+            self.say("You crouch and look under the vending machine, as "
+                     "every student in history has done. A hundred-yen "
+                     "coin! (Also, a lot of dust.)", "good")
+        elif near & {"pond", "river"}:
+            self.say("You look into the water: petals, carp, and your own "
+                     "reflection, which still takes you by surprise.",
+                     "info")
+        elif "dresser" in near:
+            self.say("You go through the drawers. Mika has folded "
+                     "everything into tiny perfect squares. You will "
+                     "never be able to fold them back.", "info")
+        elif "gacha" in near or (a.kind == "city" and 48 <= x <= 52 and
+                                 y <= 9):
+            self.say("You search the alley: wet bricks, a cat, and a "
+                     "single small leaf that doesn't belong to any tree "
+                     "here." if self.st["cure"] < 2 else
+                     "You search the alley. Somewhere, very faintly, "
+                     "someone chuckles: 'Hm hm hm.'", "info")
+        elif near & {"sakura", "petals"}:
+            self.say("You find a perfect five-petalled cherry blossom, and "
+                     "put it behind your ear before you can stop "
+                     "yourself.", "info")
+        elif near & {"desk", "mydesk"}:
+            self.say("Under the desk: a pencil, a hair tie, and a note "
+                     "that says 'Kuroda's quiz is HARD' in Natsuki's "
+                     "writing.", "info")
+        else:
+            self.say("You look about you. Nothing out of the ordinary, "
+                     "except, still, you.", "info")
+        self.end_turn()
+
     def mirror(self):
         p = self.p
         self.say("In the mirror: {girl}, in %s. Style %d.%s" % (
@@ -7583,6 +7624,16 @@ def play_tests():
             clear(g)
         g.ending_pages()
         g.text_pages(g.overlay_text or "")
+    # Every key does what it should, and nothing's missing behind one.
+    g = headless_game(11)
+    clear(g)
+    acts = g.key_actions()
+    for k in sorted(acts):
+        if k in ("n", "N"):
+            continue
+        g.on_key(type("Ev", (), {"keysym": k, "char": k, "state": 0})())
+        clear(g)
+        g.overlay = None
     # 2. A month, the long way round: dressing, the loo, a period, a job,
     # a cure, a festival, a confession, an ending.
     g = headless_game(7)
