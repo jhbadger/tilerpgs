@@ -3288,6 +3288,76 @@ ROLE_TALK = {
 }
 
 # What they think of what you're wearing: love, like, meh, dislike.
+# What they say instead, once you've told them the truth.
+TOLD_TALK = {
+    "kenji": {
+        "news": ("My best friend turned into a girl and I'm the only one "
+                 "who knows. Well, me and your sister. It's a very "
+                 "exclusive club.",
+                 "I keep texting your old number and then remembering "
+                 "you're standing right next to me.",
+                 "New event in Starfall Online, Thursday. Tank or no tank, "
+                 "you're coming.",
+                 "I told the guild you'd 'changed a lot'. They think you "
+                 "got a haircut.",
+                 "Sakura Night's coming up. We always watch the lanterns. "
+                 "Are we... still doing that? As bros? Or as...? Never "
+                 "mind. Forget I said anything."),
+        "me": "{me}? He's right here. In a skirt. Still owes me eleven "
+              "thousand yen for the crane game.",
+        "raid": "Raid Night's Thursday. You're still our tank. I don't care "
+                "what you look like. A tank's a tank.",
+        "game": "Starfall Online. Same guild, same Thursday, same you. "
+                "Mostly the same you.",
+        "star": "Starfall Online. Same guild, same Thursday, same you. "
+                "Mostly the same you.",
+        "girl": "Girls? You're... I'm... this is a lot. Ask me again in a "
+                "week.",
+    },
+    "yui": {
+        "news": ("There's a new translation of 'The Tale of Genji' in the "
+                 "library. Five hundred pages! We could read it together. "
+                 "If you want.",
+                 "I keep looking at the back row in literature, where you "
+                 "used to sit. Then I look at you. It's a lot of looking.",
+                 "I finished the Genji. I cried at the end. I always cry "
+                 "at the end.",
+                 "Have you been to Café Momo? The PUDDING. I go Mondays "
+                 "and Thursdays.",
+                 "Sakura Night! I've never gone with anyone. Every year I "
+                 "say this year. Every year."),
+        "me": "{me}... is you. You lent me pens. You looked at me and "
+              "looked away very fast. You're still doing it.",
+    },
+}
+# Yui, about her job: where she can't deny it, and once you know.
+YUI_AT_MAID = {
+    "job": "...You're IN it. You're standing in it. Fine. I'm a maid. "
+           "Wednesdays, Fridays, Saturdays. Please, PLEASE don't tell "
+           "anyone at uni.",
+    "work": "...You're IN it. You're standing in it. Fine. I'm a maid. "
+            "Wednesdays, Fridays, Saturdays. Please, PLEASE don't tell "
+            "anyone at uni.",
+    "maid": "Yes. I'm a maid. In a maid café. In a maid uniform. You can "
+            "stop looking at me like that. ...Do you like the headband?",
+}
+YUI_KNOWN = {
+    "job": "You KNOW where. Ribbon Maid Café. Please don't say it out "
+           "loud. Not here.",
+    "work": "You KNOW where. Ribbon Maid Café. Please don't say it out "
+            "loud. Not here.",
+    "maid": "Shh! Shh. Yes. Wednesdays, Fridays, Saturdays. It's our "
+            "secret. Ours.",
+}
+YUI_COWORKER = {
+    "job": "We work at the same place! You and me, in matching aprons. "
+           "I still can't believe it. Don't tell anyone.",
+    "work": "We work at the same place! You and me, in matching aprons. "
+            "I still can't believe it. Don't tell anyone.",
+    "maid": "Two maids! A matching pair! ...That sounded better in my "
+            "head.",
+}
+
 ITEM_LOVE = {("kenji", "d_princess"): 6, ("kenji", "d_healer"): 5,
              ("kenji", "h_tiara"): 2, ("yui", "d_magical"): 6}
 REACT = {
@@ -6476,6 +6546,28 @@ class Game(tilerpg.game.Game):
                  for m in near]
         self.open_menu("Talk to:", items + [("Nobody", lambda: None)])
 
+    def talk_for(self, mob):
+        """What mob can tell you about: their own lines, as far as they
+        fit what they know, and where you are."""
+        role, st = mob.role, self.st
+        talk = dict(ROLE_TALK.get(role, ("", {}))[1])
+        if role in st["told"]:
+            talk.update(TOLD_TALK.get(role, {}))
+        if role == "yui":
+            if "maid" in st["jobs"] and "yui_maid_secret" in st["once"]:
+                talk.update(YUI_COWORKER)
+            elif self.area.site == "maid":
+                talk.update(YUI_AT_MAID)
+                self.learn("maid", quiet=True)
+            elif "maid" in self.clues:
+                talk.update(YUI_KNOWN)
+        if role == "mika" and "kenji" in st["told"]:
+            talk["news"] = tuple(
+                "Kenji messaged me to say he KNOWS, and to ask if you're "
+                "eating properly. He's sweet. Is he sweet? I'm asking."
+                if "Kenji" in line else line for line in talk["news"])
+        return talk
+
     def outfit_tier(self, role, wear=None):
         """How role likes what you're wearing: 0 love, 1 like, 2 meh, 3
         dislike."""
@@ -6529,7 +6621,7 @@ class Game(tilerpg.game.Game):
             return
         self.talk = {"mob": mob, "mode": "kw"}
         greet = mob.greet
-        mob.talk = dict(ROLE_TALK.get(role, ("", {}))[1])
+        mob.talk = self.talk_for(mob)
         if role in st["told"] and role in ("kenji", "yui", "ren",
                                            "natsuki", "aya"):
             greet = {"kenji": "{me}! I mean {girl}. I mean... hey.",
@@ -8015,6 +8107,31 @@ def selftest():
     before = g.st["aff"]["kenji"]
     g.outfit_react(kenji)
     assert g.st["aff"]["kenji"] >= before + 3 + 6 + 2, g.st["aff"]
+    # People talk about what they know: Kenji, once he's told...
+    g.turn = turn_at(0, 12 * 60)
+    talk_word(g, kenji, "news")
+    assert "vanished" in " ".join(g.shell.log[-3:]), g.shell.log[-3:]
+    g.st["told"].append("kenji")
+    for day in range(0, 20, 3):
+        g.turn = turn_at(day, 12 * 60)
+        talk_word(g, kenji, "news")
+        assert not any(w in " ".join(g.shell.log[-3:]) for w in (
+            "vanished", "no word", "would've")), g.shell.log[-3:]
+    talk_word(g, kenji, "me")
+    assert "right here" in " ".join(g.shell.log[-3:]), g.shell.log[-3:]
+    # ...and Yui, in the maid café, can't pretend.
+    cafe = g.get_area(("bld", "maid"))
+    g.enter(cafe, cafe.start)
+    clear(g)
+    yui = mob_of(g, "yui")
+    talk_word(g, yui, "job")
+    assert "IN it" in " ".join(g.shell.log[-3:]), g.shell.log[-3:]
+    campus = g.get_area(("bld", "campus"))
+    g.enter(campus, campus.start)
+    clear(g)
+    yui = mob_of(g, "yui")
+    talk_word(g, yui, "job")
+    assert "Ribbon Maid" in " ".join(g.shell.log[-3:]), g.shell.log[-3:]
     # the yellow plaid's better as a set
     half = outfit_style({"top": "t_plaid_blazer", "bottom": "s_micro_black"})
     both = outfit_style({"top": "t_plaid_blazer", "bottom": "s_plaid_mini"})
