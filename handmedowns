@@ -434,6 +434,23 @@ CLOTHES = {
                ("#2a9a6a", "#8af0c0"), "silk", 3, 6000),
     "t_offshoulder": ("top", "black off-shoulder top", ("bold", "cool"),
                       ("#22202a", "#4a4a5a"), "offshoulder", 3, 4500),
+    "t_plaid_blazer": ("top", "yellow plaid blazer, white top under",
+                       ("elegant", "bold"), ("#f0c830", "#f8f8f8"),
+                       "blazer", 3, 6800),
+    "t_crop_white": ("top", "white ribbed crop top", ("casual", "cool"),
+                     ("#f4f4f0", "#d8d8d0"), "croptank", 1, 1500),
+    "t_crop_hoodie": ("top", "lilac cropped hoodie", ("casual", "cute"),
+                      ("#c8a8f0", "#ffffff"), "crophoodie", 2, 2800),
+    "t_crop_stripe": ("top", "navy-and-white striped crop top",
+                      ("cute", "casual"), ("#f8f8f8", "#2a3a6a"),
+                      "cropstripe", 1, 1600),
+    "t_bandeau_black": ("top", "black bandeau top", ("bold", "cool"),
+                        ("#1e1c24", "#4a4852"), "bandeau", 2, 2400),
+    "t_bandeau_pink": ("top", "pink bandeau with a little bow",
+                       ("cute", "bold"), ("#f890b8", "#e03a6a"), "bandeau",
+                       2, 1800),
+    "t_bandeau_floral": ("top", "floral bandeau", ("cute", "casual"),
+                         ("#a0d8f0", "#f8e060"), "bandeau", 1, 1200),
     "t_jacket": ("top", "denim jacket over a white tee", ("cool",
                  "casual"), ("#4a6aa0", "#f4f4f4"), "jacket", 2, 3500),
     # dresses: tops that are bottoms too
@@ -468,6 +485,17 @@ CLOTHES = {
                ("#4aa0a0", "#a0e0d8"), "long", 3, 5000),
     "s_leather": ("bottom", "black faux-leather skirt", ("cool", "bold"),
                   ("#1a1a1e", "#5a5a66"), "mini", 3, 5500),
+    "s_micro_black": ("bottom", "black microskirt", ("bold", "cool"),
+                      ("#1e1c24", "#4a4852"), "micro", 2, 3500),
+    "s_micro_denim": ("bottom", "denim microskirt, frayed hem",
+                      ("casual", "bold"), ("#5a7ab0", "#c8d8f0"), "micro",
+                      1, 1800),
+    "s_micro_pleat": ("bottom", "white pleated tennis microskirt",
+                      ("sporty", "cute"), ("#f8f8f8", "#c8c8d8"),
+                      "micropleat", 2, 2200),
+    "s_plaid_mini": ("bottom", "yellow plaid pleated mini (matches the "
+                     "blazer)", ("cute", "bold"), ("#f0c830", "#2a2a2a"),
+                     "plaidmini", 2, 4200),
     # shoes: (shoe, and its trim, strap, socks or sole)
     "x_sneakers": ("shoes", "your old sneakers, two sizes too big",
                    ("casual", "boyish"), ("#e8e8ec", "#3a6ad0"),
@@ -532,7 +560,7 @@ CLOTHES = {
 DRESSES = {k for k, v in CLOTHES.items() if v[4] in (
     "sundress", "shirtdress", "floral", "lbd", "frilly", "maid")}
 HOOKED = {"b_white", "b_pink", "b_black", "b_bralette"}     # hooks!
-LIGHT = {"s_white", "d_sundress", "p_white"}    # where a stain would show
+LIGHT = {"s_white", "d_sundress", "p_white", "s_micro_pleat"}    # where a stain would show
 NEEDS_BRA = {"t_crop", "t_silk", "t_offshoulder", "d_black", "t_tank",
              "d_sundress", "t_blouse"}
 # Mika's old things, and yours, in the dresser on the first morning
@@ -542,6 +570,10 @@ FIRST_WARDROBE = ["p_white", "p_bow", "p_stripes", "p_boyshorts",
                   "s_jeans", "s_pleated", "s_shorts", "s_white",
                   "x_sneakers", "x_canvas", "x_maryjane"]
 OLD_YOU = {"t_tee", "t_hoodie", "s_jeans", "x_sneakers"}
+SKIRTS = {k for k, v in CLOTHES.items() if v[4] in (
+    "pleated", "mini", "long", "micro", "micropleat", "plaidmini")}
+CROPPED = {"crop", "croptank", "crophoodie", "cropstripe", "bandeau"}
+SETS = ({"t_plaid_blazer", "s_plaid_mini"},)    # better together
 HEELS = {"pumps", "stiletto", "strappy", "platform"}
 SHOE_KIND = {k: v[4] for k, v in CLOTHES.items() if v[0] == "shoes"}
 
@@ -567,6 +599,8 @@ def outfit_style(wear):
         n -= 1
     if "cute" in tags and "boyish" in tags:
         n -= 1
+    worn = set(wear.values())
+    n += sum(1 for st in SETS if st <= worn)
     return n
 
 
@@ -712,6 +746,16 @@ def body_layers(p):
             ("hairfront", front)]
 
 
+def plaid(px, c):
+    """Yellow plaid (or any colour): dark lines and fine white ones."""
+    dark, lite = mix(c, "#2a2a2a", 0.55), mix(c, "#ffffff", 0.5)
+    for (x, y) in px:
+        if x % 5 == 0 or y % 5 == 0:
+            px[(x, y)] = dark
+        elif x % 5 == 2 or y % 5 == 2:
+            px[(x, y)] = lite
+
+
 def garment(it, peek=None):
     """The pixels of one thing you wear, as {(x, y): colour}."""
     slot, name, tags, (c1, c2), kind, q, price = CLOTHES[it]
@@ -788,6 +832,39 @@ def garment(it, peek=None):
         fill(_torso(25, 32) | _arm(-1, 24, 27) | _arm(1, 24, 27))
         fill({(x, 25) for x in range(14, 26)}, c2)
         fill({(19, 28), (20, 28), (18, 29), (21, 29)}, c2)
+    elif kind == "blazer":
+        fill(_torso(24, 40) | _arm(-1, 24, 42) | _arm(1, 24, 42))
+        plaid(px, c1)
+        fill({(x, y) for y in range(24, 37) for x in range(18, 22)
+              if x - 18 >= (y - 24) // 4 - 1 or 21 - x >= (y - 24) // 4
+              - 1}, c2)                     # the white top, in the V
+        fill({(17, y) for y in range(24, 40)} | {(22, y) for y in
+                                                  range(24, 40)},
+             shade(c1, 0.75))               # lapels
+        fill({(16, 36), (23, 36)}, "#2a2a2a")      # buttons
+    elif kind == "croptank":
+        fill(_torso(26, 33) | {(x, y) for y in (24, 25) for x in
+                               (15, 16, 23, 24)})
+        fill({(x, y) for (x, y) in px if x % 2 == 0 and y > 25}, c2)
+    elif kind == "crophoodie":
+        fill(_torso(23, 34, 1) | _arm(-1, 24, 43, 1) | _arm(1, 24, 43, 1))
+        fill({(x, y) for y in (22, 23) for x in range(15, 25)},
+             shade(c1, 0.85))
+        fill({(x, 34) for x in range(12, 28) if (x, 34) in px},
+             shade(c1, 0.8))
+        fill({(18, y) for y in range(24, 28)} | {(21, y) for y in
+                                                  range(24, 28)}, c2)
+    elif kind == "cropstripe":
+        fill(_torso(24, 32) | _arm(-1, 24, 28) | _arm(1, 24, 28))
+        fill({(x, y) for (x, y) in px if y % 2 == 0}, c2)
+    elif kind == "bandeau":
+        fill(_torso(27, 33))
+        fill({(x, y) for (x, y) in px if y in (27, 33)}, shade(c1, 0.8))
+        if CLOTHES[it][2][0] == "cute" and "bow" in name:
+            fill({(19, 29), (20, 29), (18, 28), (21, 28), (18, 30),
+                  (21, 30)}, c2)
+        elif "floral" in name:
+            fill({(x, y) for (x, y) in px if (x * 5 + y * 3) % 7 == 0}, c2)
     elif kind == "tank":
         fill(_torso(26, 38) | {(x, y) for y in (24, 25) for x in
                                (15, 16, 23, 24)})
@@ -866,9 +943,24 @@ def garment(it, peek=None):
         fill({(x, y) for (x, y) in sk if x % 3 == 0}, c2)
         fill({(x, y) for (x, y) in sk if y % 4 == 0}, shade(c1, 0.7))
     elif kind == "mini":
-        sk = _flare(38, 45, 7, 9)
+        sk = _flare(38, 47, 7, 9)
         fill(sk)
         fill({(x, 38) for x in range(13, 27)}, c2)
+    elif kind in ("micro", "micropleat"):
+        sk = _flare(38, 44, 7, 9)           # just covers what it must
+        fill(sk)
+        if kind == "micropleat":
+            fill({(x, y) for (x, y) in sk if x % 2 == 0 and y > 39}, c2)
+        else:
+            fill({(x, 38) for x in range(13, 27)}, c2)
+            fill({(x, 44) for x in range(10, 30) if (x, 44) in sk and
+                  x % 2}, c2)               # the hem, frayed or shining
+    elif kind == "plaidmini":
+        sk = _flare(38, 47, 7, 10)
+        fill(sk)
+        plaid(px, c1)
+        fill({(x, y) for (x, y) in sk if x % 3 == 0 and y > 40},
+             shade(c1, 0.82))               # pleats
     elif kind == "long":
         sk = _flare(38, 60, 7, 12)
         fill(sk)
@@ -1049,6 +1141,9 @@ def doll(p, wear, dressed=True, peek=None, bg=None):
                 continue
             if slot == "top" and hide_top:
                 continue
+            if slot == "bra" and not hide_top and top and \
+                    CLOTHES[top][4] == "bandeau":
+                continue                    # (a strapless one, under it)
             if slot == "bottom" and hide_bottom:
                 continue
             if slot == "top" and it in DRESSES and hide_bottom:
@@ -1126,19 +1221,24 @@ def player_rows(p, wear, dressed):
             body[3] = "....cddddddc...."
             body[4] = "...ccddddddcc..."
     else:
-        crop = tk_ in ("crop",)
-        body = ["....cccccccc....",
-                "...kcccccccck..." if tk_ not in ("tank", "sports") else
-                "...kkcccccckk...",
+        crop = tk_ in CROPPED
+        body = ["....cccccccc...." if tk_ != "bandeau" else
+                "....kkkkkkkk....",
+                "...kcccccccck..." if tk_ not in ("tank", "sports",
+                                                  "croptank", "bandeau")
+                else "...kkcccccckk...",
                 "...kcccddccck..." if tk_ in ("tee", "hoodie", "jacket",
-                                              "cardigan") else
+                                              "cardigan", "blazer",
+                                              "crophoodie") else
                 "...kcccccccck...",
                 "....kkkkkkkk...." if crop else "....cccccccc...."]
-        if bk in ("pleated", "mini"):
+        if bk in ("pleated", "mini", "micro", "micropleat", "plaidmini"):
             body += ["...pppppppppp...", "..pppppppppppp..",
                      ".....kk..kk.....", ".....ss..ss....."]
-            if bk == "mini":
+            if bk in ("mini", "plaidmini"):
                 body[5] = "...pppppppppp..."
+            if bk in ("micro", "micropleat"):
+                body[5] = "....kkkkkkkk...."
         elif bk == "long":
             body += ["...pppppppppp...", "..pppppppppppp..",
                      "..pppppppppppp..", ".....ss..ss....."]
@@ -2631,10 +2731,13 @@ WEAR_SHOP = {
     "kanzaki": ("p_lace_lav", "p_lace_black", "b_bralette", "b_black",
                 "t_silk", "t_offshoulder", "d_black", "d_lolita", "s_mini",
                 "s_long", "s_leather", "f_vanilla", "x_pumps", "x_stiletto",
-                "x_fluffy", "x_kneeboot"),
+                "x_fluffy", "x_kneeboot", "t_plaid_blazer", "s_plaid_mini",
+                "s_micro_black", "t_bandeau_black", "t_crop_stripe"),
     "goro": ("t_cardigan", "t_tank", "t_jacket", "d_floral", "s_black",
              "s_track", "h_cap", "x_maryjane_red", "x_platform",
-             "x_ankleboot"),
+             "x_ankleboot", "s_micro_denim", "s_micro_pleat",
+             "t_crop_white", "t_crop_hoodie", "t_bandeau_pink",
+             "t_bandeau_floral"),
     "kiki": ("x_strappy", "h_star", "h_scrunchie", "h_headband", "h_flower", "j_heart",
              "j_pearls", "j_choker", "j_beads", "f_sakura"),
     "sato": ("p_period", "f_citrus"),
@@ -3156,6 +3259,28 @@ REACT = {
 }
 # Special things, the first time each of them sees each.
 ITEM_REACT = {
+    ("aya", "t_plaid_blazer"): "Yellow plaid, head to toe? Babe. That's "
+                               "not an outfit, that's a whole "
+                               "personality. I'm obsessed.",
+    ("aya", "t_bandeau_black"): "Bandeau. Bold. Approved. Don't lift your "
+                                "arms too fast.",
+    ("kenji", "t_bandeau_black"): "Is that... the whole top? That's the "
+                                  "whole top. Cool. I'm going to look at "
+                                  "the ceiling now.",
+    ("kenji", "t_bandeau_pink"): "Uh. Nice... bow. On the. Yeah. Nice "
+                                 "weather, huh?",
+    ("mika", "t_bandeau_pink"): "A bandeau! In APRIL! Take a cardigan. "
+                                "Take two cardigans.",
+    ("mika", "t_plaid_blazer"): "The plaid! You look like the girl who "
+                                "runs the whole school. I'd vote for you.",
+    ("natsuki", "s_micro_pleat"): "Tennis skirt? Ren's going to want you "
+                                  "on his team. ...Can you actually play?",
+    ("ren", "s_micro_pleat"): "Nice skirt. Do you play? We need a doubles "
+                              "partner. I'm serious.",
+    ("ren", "t_plaid_blazer"): "That's a lot of yellow. It works. How does "
+                               "it work?",
+    ("yui", "t_crop_hoodie"): "Your hoodie's so cute! Isn't your tummy "
+                              "cold, though?",
     ("kenji", "x_sneakers"): "Those sneakers. The left one's got a "
                              "melted bit from when {me} stood too near the "
                              "barbecue. Exactly there. ...Huh.",
@@ -6772,8 +6897,7 @@ class Game(tilerpg.game.Game):
             self.take_quiz()
             return
         skirt = self.p["dressed"] and (
-            self.p["wear"].get("bottom") in ("s_pleated", "s_mini",
-                                             "s_long", "s_leather") or
+            self.p["wear"].get("bottom") in SKIRTS or
             self.p["wear"].get("top") in DRESSES)
         if skirt and "skirt" not in st["lessons"]:
             helper = next((m for m in self.area.mobs if m.role in (
@@ -7777,6 +7901,13 @@ def selftest():
                 assert ch == "." or ch in pal, (ch, wear)
     for (role, it) in ITEM_REACT:
         assert it in CLOTHES, it
+    # the yellow plaid's better as a set
+    half = outfit_style({"top": "t_plaid_blazer", "bottom": "s_micro_black"})
+    both = outfit_style({"top": "t_plaid_blazer", "bottom": "s_plaid_mini"})
+    assert both > half, (half, both)
+    for it, (slot, *_r) in CLOTHES.items():         # everything's for sale,
+        price = CLOTHES[it][6]                      # or yours already
+        assert price <= 0 or any(it in v for v in WEAR_SHOP.values()), it
     global SAVE_FILE
     keep = SAVE_FILE
     import tempfile

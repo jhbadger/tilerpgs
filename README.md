@@ -2190,12 +2190,16 @@ each thing on as you choose it:
 
 - **Knickers**: plain, bows, stripes, boyshorts, period knickers, lace
 - **Bra** (optional): sports, plain, pink, black, a bralette
-- **Top**: a tee, a hoodie, a blouse, a crop top, a cardigan, an
-  off-shoulder top... or a **dress** (sundress, shirt dress, floral,
-  little black dress, Lolita, and, if you earn it, a maid's uniform),
-  which does the bottom too
+- **Top**: a tee, a hoodie, a blouse, crop tops (pink, white ribbed,
+  sailor stripes, a cropped hoodie), bandeaus (black, pink with a bow,
+  floral), a cardigan, an off-shoulder top, a yellow plaid blazer... or
+  a **dress** (sundress, shirt dress, floral, little black dress,
+  Lolita, and, if you earn it, a maid's uniform), which does the bottom
+  too
 - **Bottom**: jeans, a pleated skirt, shorts, white trousers, track
-  pants, a mini, a long skirt, leather
+  pants, a mini, a long skirt, leather, microskirts (black, denim, a
+  white tennis one), and the yellow plaid mini that goes with the
+  blazer: together they're a matching set, worth a point of Style more
 - **Shoes**: your old sneakers (too big), canvas sneakers, Mary Janes
   with socks; heels (court shoes, red stilettos, gold strappy sandals,
   pink platforms); and boots (fluffy white, pink ankle boots with bows,
