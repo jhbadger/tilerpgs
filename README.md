@@ -2217,8 +2217,14 @@ dressed (or tap: left half back, right half on). Each piece has a style:
 cute, cool, elegant, sporty, casual, bold, boyish or cosplay. Pieces that
 match make your Style higher. Your old hoodie and jeans are boyish, and
 Kenji notices them. He loves cosplay above everything, and the princess
-most of all. A top that needs a bra, worn without one, costs Nerve
-all day. Wear the same top two days running and somebody says so. A
+most of all.
+
+At the start you choose your new figure: **flat** or **busty**. Flat, a
+bra is up to you. Busty, going without costs Nerve all day (more in a
+thin top), and people say so: Aya approves, Mika despairs, Yui offers
+her cardigan, Kenji studies the ceiling. A few people also remark on a
+busty figure the first time you meet, with practical advice, mostly
+about bras. Wear the same top two days running and somebody says so. A
 fitting room at Petal Boutique or Second Chance works like the dresser.
 
 ### Being a girl
