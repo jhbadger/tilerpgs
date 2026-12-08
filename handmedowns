@@ -328,6 +328,8 @@ PEOPLE = {
                      collar="#f0f0f0"),
     "lantern": person("M", "#2a2a2a", "#2a4a8a", "#2a2a3a", skin=SKIN[3],
                       tie="#f4f4f4", collar="#f4f4f4"),
+    "regular": person("M", "#4a4038", "#c8b088", "#5a5040", skin=SKIN[0],
+                      collar="#a89068", glasses="#1a1a1a"),
 }
 
 ART = {
@@ -2767,6 +2769,8 @@ ROLES = {   # role: tile, who they are, M or F
     "salaryman": ("salaryman", "a salaryman, late for something", "M"),
     "granny": ("granny", "an old lady walking a very old dog", "F"),
     "lantern": ("lantern", "the lantern seller", "M"),
+    "regular": ("regular", "the man in the beige coat, from the café",
+                "M"),
 }
 FIXED_NAMES = {"mika": "Mika", "kenji": "Kenji", "yui": "Yui",
                "ren": "Ren", "natsuki": "Natsuki", "aya": "Aya",
@@ -2777,7 +2781,8 @@ FIXED_NAMES = {"mika": "Mika", "kenji": "Kenji", "yui": "Yui",
                "sato": "Mrs. Sato", "momo": "Momo", "pon": "Old Pon",
                "student": "the student", "student2": "the student",
                "salaryman": "the salaryman", "granny": "the old lady",
-               "lantern": "the lantern seller"}
+               "lantern": "the lantern seller",
+               "regular": "the man in the beige coat"}
 ROAMERS = {"salaryman": {"sidewalk", "street", "crossing"},
            "student": {"grass", "path"},
            "student2": {"street", "sidewalk"},
@@ -3408,6 +3413,133 @@ NOBRA_REACT = {
                0),
     "momo": ("Oh! Free and easy today! Lovely weather for it.", 0),
     "kiki": ("Love the confidence. Want a necklace to go with it?", 0),
+}
+
+# ── The man in the beige coat ──
+REGULAR_FIRST = (
+    "There's a new regular at table four: a man in a beige coat, cap "
+    "pulled low, glasses. He orders the omurice and asks for you by name. "
+    "Then he asks your real name. Then he asks what time you finish. You "
+    "don't tell him. He smiles as if you had. Chouchou, passing, frowns.")
+REGULAR_YUI = (
+    "Yui, sliding past with a tray, murmurs without moving her lips: 'That "
+    "one. Be careful. Ask me about him later.'")
+REGULAR_AGAIN = (
+    "The man in the beige coat is back at table four. He orders the "
+    "omurice. He doesn't eat it. He watches you all evening, and when he "
+    "leaves there's a very large tip under the plate, and a note in "
+    "careful capitals: SEE YOU AFTER.")
+REGULAR_FOLLOWS = (
+    "As you step out into the night, someone steps out of a doorway "
+    "across the street. Beige coat. Cap. He falls in behind you, three "
+    "steps back, and stays there. When you stop, he stops.\n\n"
+    "(Lose him, go home, or turn round and face him: walk into him.)")
+REGULAR_CONFRONT = (
+    "You turn round. He stops, close enough to touch. Up close he's "
+    "ordinary: forty, tired, a stain on his coat. That's almost worse.\n\n"
+    "'Miss {girl},' he says. 'I only wanted to walk you home. You never "
+    "smile at me like you do inside.'")
+REGULAR_NO = (
+    "You plant your feet. You take a breath right down to your stomach, the "
+    "way Kenji's guild leader yells at raids, and you say it so loud it "
+    "comes back off the shutters:\n\n"
+    "'STOP. FOLLOWING. ME.'\n\n"
+    "Across the street, a salaryman turns. A window goes up. The man in "
+    "the beige coat looks round at all of it, and shrinks, the way a "
+    "balloon does, and mutters something, and walks away very fast, and "
+    "doesn't look back.\n\n"
+    "Your hands are shaking. You find you're grinning anyway.")
+REGULAR_NO_FAIL = (
+    "'Stop f-following me,' you say, and it comes out small, and he hears "
+    "how small it is. 'Don't be like that,' he says, gently, which is "
+    "awful. 'See you Saturday, Miss {girl}.' He tips his cap and goes. "
+    "You walk home with your keys between your fingers.")
+REGULAR_HELP = {
+    "kenji": "Kenji is suddenly there, all elbows, standing between you. "
+             "'She said BYE,' he says, in his raid-leader voice, which you "
+             "have never once heard him use on a person. The man goes.",
+    "ren": "Ren strolls over, very calm, very tall, and puts himself "
+           "between you. 'Evening,' he says. 'We're leaving. You're "
+           "leaving the other way.' The man does.",
+    "natsuki": "Natsuki is across the street at a sprint. She doesn't say "
+               "anything. She just stands next to you, arms folded, and "
+               "stares, and the man discovers he's late for something.",
+    "aya": "Aya strides up, phone already out, filming. 'Smile, babe,' "
+           "she tells him. 'You're going on the internet.' He runs.",
+    "yui": "Yui runs to you and takes your hand, white as paper, and says "
+           "in a voice like a fire alarm, 'GO AWAY OR I'LL SCREAM AGAIN,' "
+           "and he goes, and she bursts into tears.",
+    "mika": "Mika comes at him with her handbag. He doesn't wait to find "
+            "out what's in it.",
+    "tanaka": "Mr. Tanaka comes out of SunnyMart with a mop, and holds it "
+              "the way a samurai holds a sword, and the man goes.",
+}
+REGULAR_HELP_ANYONE = (
+    "'Hey!' {who} looks over, and keeps looking, and starts walking "
+    "towards you. The man in the beige coat looks at the two of you, and "
+    "goes.")
+REGULAR_PHONE = {
+    "mika": "Mika arrives in four minutes flat, in her slippers, with the "
+            "hairbrush from the first morning, ready to fight a burglar. "
+            "The man takes one look at her face and leaves. Mika walks you "
+            "home with her arm round you and doesn't let go till the door.",
+    "kenji": "Kenji answers on the first ring and arrives eight minutes "
+             "later, out of breath, in odd socks. The man's gone by then. "
+             "Kenji walks you home anyway, talking about Starfall the whole "
+             "way so you don't have to talk, which is the kindest thing "
+             "he's ever done.",
+    "police": "A young officer from the police box by the station comes on "
+              "a bicycle. The man's gone by then. She takes notes, very "
+              "seriously, takes your number, and walks you home. 'Tell your "
+              "café,' she says. 'They'll know him.'",
+}
+REGULAR_HOME_MIKA = (
+    "Through the window, across the street, a man in a beige coat is "
+    "looking up at your building.\n\n"
+    "Mika sees your face, and then sees him. She goes very quiet. Then "
+    "she picks up the hairbrush from the first morning and goes "
+    "downstairs in her slippers.\n\n"
+    "You don't hear what she says. You see him back away, and keep "
+    "backing, and turn the corner. Mika comes back up and locks the door "
+    "and makes cocoa and says, 'Tell Chouchou tomorrow. Tell him "
+    "EVERYTHING,' and hugs you for a long time.")
+REGULAR_HOME_ALONE = (
+    "Through the window, across the street, a man in a beige coat is "
+    "looking up at your building. After a while he walks away. You check "
+    "the lock three times.")
+REGULAR_BANNED = (
+    "Behind the counter, between the menu and the cat calendar, Chouchou "
+    "has pinned up a photo of the man in the beige coat with BANNED "
+    "across it in pink marker. 'Nobody,' he says, tapping it, 'follows my "
+    "maids home. Nobody.' Yui squeezes your hand.")
+STALK_TALK = {      # (before it's over, after)
+    "yui": ("A customer FOLLOWING you? ...Oh, {girl}. It happens. It "
+            "happens to all of us. Never walk home alone after a late "
+            "shift. Never tell them your real name. And if he does it "
+            "again, turn round and say NO, as loud as you can. They hate "
+            "loud.",
+            "You stood up to him? Good. GOOD. ...It's so common, you know. "
+            "Every maid I know has had one. Last year a man waited for me "
+            "outside every Saturday for two months. I used to cry in the "
+            "back room. Chouchou banned him in the end. ...Walk home with "
+            "me on Saturdays? Please?"),
+    "chouchou": ("Beige coat? Table four? I KNEW it. Tell me the second he "
+                 "does anything. ANYTHING. We ban them, honey. We put "
+                 "their picture up.",
+                 "He's banned. Photo's up. If he so much as walks past the "
+                 "window I'm calling the police box, and then I'm calling "
+                 "my mother, and she's worse."),
+    "mika": ("WHAT? Somebody's following you? Where is he? Where's my "
+             "hairbrush? ...Don't walk home alone. Call me. ANY time.",
+             "My little sister. Standing up to creeps. I'm so proud I "
+             "could scream. I might scream. Hold my cocoa."),
+    "kenji": ("Some guy's following you home? Call me. I'm serious. I'll "
+              "come. I'm extremely intimidating. I can be. Sometimes.",
+              "You told him off? To his FACE? ...You were always the tank. "
+              "Some things don't change."),
+    "natsuki": ("Someone's following you? Run my route with me. Nobody "
+                "follows me. Nobody can keep up.",
+                "Heard you yelled a creep off the street. Nice. Respect."),
 }
 
 ITEM_LOVE = {("kenji", "d_princess"): 6, ("kenji", "d_healer"): 5,
@@ -4342,6 +4474,8 @@ LESSONS = {
               "more)",
     "hair": "your hair (Mika's way: brush it from the ends up)",
     "heels": "heels (small steps, heel first, and always hold the rail)",
+    "no": "saying no (turn round, plant your feet, and be LOUD: they hate "
+          "loud)",
 }
 
 
@@ -4581,6 +4715,8 @@ class Game(tilerpg.game.Game):
         self.flags = set(g.get("flags", []))
         self.clues = list(g.get("clues", []))
         self.st = dict(g["st"])
+        if self.st.get("stalker") == 2:     # he doesn't survive a reload
+            self.st["stalker"] = 1
         self.turn = int(g.get("turn", 0))
         self.half = 0
         self.pending = []
@@ -4866,7 +5002,7 @@ class Game(tilerpg.game.Game):
         allies = {m.role for m in area.mobs if m.ally}
         keep = []
         for m in area.mobs:
-            if m.ally:
+            if m.ally or getattr(m, "stalker", False):
                 keep.append(m)
             elif m.role and self.where(m.role) and \
                     self.where(m.role)[0] == site:
@@ -5108,6 +5244,11 @@ class Game(tilerpg.game.Game):
             self.learn("maid")
         if a.kind == "city":
             self.lanterns_check()
+            if self.st.get("stalk_tonight") and self.st.get("stalker") == 1 \
+                    and list(self.pos) == list(self.front_of("maid")):
+                self.stalker_appears()
+        if sid == "home" and self.st.get("stalker") == 2:
+            self.stalker_at_home()
 
     # ── Time ────────────────────────────────────────────────────────────
 
@@ -5157,6 +5298,8 @@ class Game(tilerpg.game.Game):
                 continue
             if mob.ally:
                 self.ally_follow(mob)
+            elif getattr(mob, "stalker", False):
+                self.stalk(mob)
             elif mob.roam:
                 self.wander(mob)
         self.render()
@@ -5294,6 +5437,9 @@ class Game(tilerpg.game.Game):
         st["yesterday"] = self.p["wear"].get("top") if self.p["dressed"] \
             else st.get("yesterday")
         st["today"] = []
+        st["stalk_tonight"] = False
+        if st.get("stalker") == 2:
+            self.stalker_gone(1)
         st["hover"] = None
         st["same"] = False
 
@@ -6567,6 +6713,8 @@ class Game(tilerpg.game.Game):
                              "she whispers. 'I'd die. I'd actually die.' "
                              "You promise. She looks at you as if you'd "
                              "handed her something precious.")
+        if job == "maid":
+            texts += self.regular_shift()
         pay = JOB_PAY[job] * hours
         tips = 0
         if job == "maid":
@@ -6592,6 +6740,142 @@ class Game(tilerpg.game.Game):
                 "now.)", "info")))
         self.pass_time(mins)
 
+    # ── The man in the beige coat ───────────────────────────────────────
+
+    def regular_shift(self):
+        """What the regular at table four does on your maid shifts."""
+        st = self.st
+        st["maid_shifts"] = st.get("maid_shifts", 0) + 1
+        yui = self.where("yui") and self.where("yui")[0] == "maid"
+        if st.get("stalker") is None:
+            st["stalker"] = 1
+            return [REGULAR_FIRST] + ([REGULAR_YUI] if yui else [])
+        if st["stalker"] == 1:
+            st["stalk_tonight"] = True
+            if self.once("regular_note"):
+                return [REGULAR_AGAIN]
+            return ["The man in the beige coat is at table four again, "
+                    "watching. Chouchou keeps walking past him, slowly, "
+                    "like a shark."]
+        if st["stalker"] == "done" and self.once("regular_banned"):
+            return [REGULAR_BANNED]
+        return []
+
+    def regular_mob(self):
+        for m in self.get_area(("city",)).mobs:
+            if getattr(m, "stalker", False):
+                return m
+        return None
+
+    def stalker_appears(self):
+        st = self.st
+        st["stalk_tonight"] = False
+        a = self.area
+        x, y = self.pos
+        pos = None
+        for dx in (-4, 4, -3, 3, -5, 5):
+            if a.inside(x + dx, y) and a.grid[y][x + dx] in WALKABLE and \
+                    not a.mob_at(x + dx, y) and (x + dx, y) not in a.links:
+                pos = (x + dx, y)
+                break
+        if pos is None:
+            pos = self.near_free(a, x, y + 2)
+        if pos is None:
+            return
+        m = make_person(self.world, "regular", *pos)
+        m.stalker = True
+        m.roam = None
+        a.mobs.append(m)
+        st["stalker"] = 2
+        self.story(REGULAR_FOLLOWS)
+
+    def stalk(self, mob):
+        d = abs(mob.x - self.pos[0]) + abs(mob.y - self.pos[1])
+        if d > 15:
+            self.stalker_gone(1)
+            self.say("You cut through a crowd, round a corner, into another "
+                     "street. When you look back, the beige coat is gone. "
+                     "(You've lost him. For tonight.)", "info")
+            return
+        if d > 3:
+            ok = (lambda x, y: self.area.grid[y][x] in WALKABLE)
+            self.path_step(mob, tuple(self.pos), ok)
+
+    def stalker_gone(self, state):
+        m = self.regular_mob()
+        if m:
+            self.get_area(("city",)).mobs.remove(m)
+        self.st["stalker"] = state
+        if state == "done":
+            self.st["stalk_tonight"] = False
+            self.news("You saw off the man who followed you home from the "
+                      "café.")
+
+    def stalker_at_home(self):
+        if self.where("mika") and self.where("mika")[0] == "home":
+            self.stalker_gone("done")
+            self.story(fill(REGULAR_HOME_MIKA, self.world))
+            self.love("mika", 5)
+        else:
+            self.stalker_gone(1)
+            self.story(REGULAR_HOME_ALONE)
+
+    def confront(self, mob):
+        self.open_menu(fill(REGULAR_CONFRONT, self.world), [
+            ("'Stop following me. Now.'", lambda: self.say_no(mob)),
+            ("Shout for help", lambda: self.shout_help(mob)),
+            ("Phone someone", lambda: self.phone_help(mob)),
+            ("Walk away, fast", lambda: self.say(
+                "You turn and walk away, fast. Behind you, footsteps: "
+                "unhurried, the same distance back.", "info"))])
+
+    def say_no(self, mob):
+        st = self.st
+        tries = st.get("stalk_tries", 0)
+        mod = -3 * tries - (2 if "no" in st["lessons"] else 0)
+        if self.test("Nerve", mod, "Nerve, to say it loud"):
+            self.stalker_gone("done")
+            self.story(fill(REGULAR_NO, self.world))
+            self.learn_lesson("no", "Nerve")
+            self.sound.play("gold")
+        else:
+            st["stalk_tries"] = tries + 1
+            self.stalker_gone(1)
+            self.story(fill(REGULAR_NO_FAIL, self.world))
+
+    def shout_help(self, mob):
+        near = [m for m in self.area.mobs if m.role and m is not mob and
+                not getattr(m, "stalker", False) and
+                abs(m.x - self.pos[0]) + abs(m.y - self.pos[1]) <= 6]
+        if not near:
+            self.say("'HELP!' The street's empty. Your voice goes nowhere. "
+                     "He smiles, as if you'd made a joke.", "bad")
+            return
+        friends = [m for m in near if m.role in REGULAR_HELP]
+        m = (friends or near)[0]
+        self.stalker_gone("done")
+        if m.role in REGULAR_HELP:
+            self.story(REGULAR_HELP[m.role])
+            self.love(m.role, 3)
+        else:
+            self.story(REGULAR_HELP_ANYONE.replace("{who}", cap(m.title)))
+
+    def phone_help(self, mob):
+        st = self.st
+        items = [("Mika", lambda: self.phoned(mob, "mika"))]
+        if "kenji" in st["met"]:
+            items.append(("Kenji", lambda: self.phoned(mob, "kenji")))
+        items += [("The police box", lambda: self.phoned(mob, "police")),
+                  ("Nobody", lambda: None)]
+        self.open_menu("Who do you call?", items)
+
+    def phoned(self, mob, who):
+        self.pass_time(8 if who == "mika" else 10, quiet=True)
+        self.stalker_gone("done")
+        self.story(REGULAR_PHONE[who])
+        if who in self.st["aff"]:
+            self.love(who, 5 if who == "mika" else 4)
+
     # ── Talking ─────────────────────────────────────────────────────────
 
     def hear(self, text):
@@ -6606,7 +6890,9 @@ class Game(tilerpg.game.Game):
                 "DUDE", "WHITE", "SPORTS", "DAY", "PUDDING", "OPEN",
                 "MIRACLE", "NEW", "RETURN", "TRY", "ONLY", "DID", "SHE",
                 "OUT", "KYUN", "STAR", "CANDIDATE", "DIE", "ALL", "FIGHT",
-                "PRETTY", "FOUR", "GOOD", "DARE", "RAID", "CHOCOLATE"}
+                "PRETTY", "FOUR", "GOOD", "DARE", "RAID", "CHOCOLATE",
+                "FOLLOWING", "KNEW", "ANYTHING", "WHAT", "FACE",
+                "EVERYTHING", "GOOD"}
         self.heard = []
         for w in words:
             w = re.sub(r"'S?$", "", w)
@@ -6733,6 +7019,9 @@ class Game(tilerpg.game.Game):
         if role == "pon":
             self.pon_talk(mob)
             return
+        if role == "regular":
+            self.confront(mob)
+            return
         self.talk = {"mob": mob, "mode": "kw"}
         greet = mob.greet
         mob.talk = self.talk_for(mob)
@@ -6842,6 +7131,8 @@ class Game(tilerpg.game.Game):
             extra += ["BRA", "PERIOD"]
         if role in ("nurse", "sato") and st.get("period") == "on":
             extra.append("PERIOD")
+        if role in STALK_TALK and st.get("stalker"):
+            extra.append("STALKER")
         for w in extra:
             if w not in words:
                 words.append(w)
@@ -6906,6 +7197,14 @@ class Game(tilerpg.game.Game):
         handled."""
         role = mob.role
         st = self.st
+        if w4 in ("stal", "foll", "cree") and role in STALK_TALK and \
+                st.get("stalker"):
+            done = st["stalker"] == "done"
+            self.npc_say(mob, STALK_TALK[role][done])
+            if done and role == "yui" and self.once("yui_stalker"):
+                st["walk_yui"] = True
+                self.love("yui", 4, "walking home together")
+            return True
         if w4 in ("past", "move", "excu", "sque", "budg", "let"):
             if self.can_pass(mob):
                 self.pass_by(mob)
@@ -8335,6 +8634,7 @@ def selftest():
     import tempfile
     SAVE_FILE = os.path.join(tempfile.gettempdir(), "handmedowns-test.json")
     try:
+        stalker_tests()
         play_tests()
     finally:
         SAVE_FILE = keep
@@ -8654,6 +8954,91 @@ def play_tests():
     g.text_pages(g.overlay_text)
     g.next_page()
     assert g.overlay == "won"
+
+
+def stalker_tests():
+    """The man in the beige coat: two maid shifts, the follow, and every
+    way of ending it."""
+    def follow(seed):
+        g = headless_game(seed)
+        clear(g)
+        dress(g)
+        g.st["jobs"].append("maid")
+        for n in range(2):
+            g.shift(None, "maid", 60)
+            assert g.overlay == "story" and (
+                "beige coat" in g.overlay_text), g.overlay_text
+            clear(g)
+        assert g.st["stalker"] == 1 and g.st["stalk_tonight"]
+        walk_to(g, ("city",), g.front_of("maid"))   # (clears his story)
+        assert g.st["stalker"] == 2 and g.regular_mob(), g.st["stalker"]
+        return g, g.regular_mob()
+
+    def dist(g, m):
+        return abs(m.x - g.pos[0]) + abs(m.y - g.pos[1])
+
+    # He follows; say no, loud, and it's over; Yui tells you it's common.
+    g, m = follow(0)
+    a = g.area
+    x, y = g.pos
+    far = next((x + dx, y) for dx in (6, -6, 7, -7)
+               if a.inside(x + dx, y) and a.grid[y][x + dx] in WALKABLE and
+               not a.mob_at(x + dx, y))
+    before = dist(g, m)
+    g.pos = list(far)
+    d0 = dist(g, m)
+    g.end_turn()
+    assert dist(g, m) < d0 and m in a.mobs, (before, d0, dist(g, m))
+    g.start_talk(m)
+    assert g.menu and not g.talk
+    g.test = lambda *a, **k: True
+    g.menu_pick(0)
+    assert g.st["stalker"] == "done" and "no" in g.st["lessons"]
+    assert g.regular_mob() is None
+    clear(g)
+    yui = mob_of(g, "yui")
+    g.start_talk(yui)
+    love = g.st["aff"]["yui"]
+    g.choose_words("STALKER")
+    said = " ".join(g.shell.log[-4:])
+    assert "common" in said and g.st["aff"]["yui"] == love + 4, said
+    clear(g)
+    g.shift(None, "maid", 60)
+    assert "BANNED" in g.overlay_text
+    clear(g)
+
+    # Too small a no: he goes, for now, and comes back after a shift.
+    g, m = follow(1)
+    g.test = lambda *a, **k: False
+    g.start_talk(m)
+    g.menu_pick(0)
+    assert g.st["stalker"] == 1 and g.st["stalk_tries"] == 1
+    assert g.regular_mob() is None
+    clear(g)
+    g.shift(None, "maid", 60)
+    assert g.st["stalk_tonight"]
+    clear(g)
+
+    # Phoning Mika; going home; losing him; midnight.
+    g, m = follow(2)
+    g.start_talk(m)
+    g.menu_pick(2)
+    assert g.menu
+    g.menu_pick(0)
+    assert g.st["stalker"] == "done", g.st["stalker"]
+    clear(g)
+    g, m = follow(3)
+    walk_to(g, ("bld", "home"), g.get_area(("bld", "home")).start)
+    assert g.st["stalker"] in (1, "done") and g.regular_mob() is None
+    g, m = follow(4)
+    g.pos = list(g.near_free(g.area, m.x + 30, m.y) or g.pos)
+    if dist(g, m) > 15:
+        g.end_turn()
+        assert g.st["stalker"] == 1 and g.regular_mob() is None
+    g, m = follow(5)
+    g.midnight()
+    assert g.st["stalker"] == 1 and g.regular_mob() is None
+    print("stalker ok")
 
 
 # ── Icon ─────────────────────────────────────────────────────────────────────

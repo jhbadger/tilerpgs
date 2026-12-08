@@ -2272,6 +2272,19 @@ in), Second Chance, Twinkle (hair things, jewellery, perfume, gold
 sandals), the
 pharmacy, the café and the arcade.
 
+Work at the maid café and a regular starts sitting at table four: a man
+in a beige coat who asks your real name and when you finish. On your
+next shift he leaves a note, and when you walk out he is waiting on the
+street and follows you, three steps behind. You can lose him in the
+streets or go home: Mika, if she's in, deals with him, and if she isn't
+he'll be back. Or you can walk into him and face him. Tell him to stop,
+loud, with Nerve (easier each time you try, and you learn **saying no**).
+Shout for anyone close enough to hear: friends each have their own way
+of stepping in. Or phone Mika, Kenji or the police box. Ask Yui, Chouchou,
+Mika, Kenji or Natsuki about the **STALKER**, before or after. Yui has
+advice beforehand. Afterwards she tells you how common this is for
+maids, and asks you to walk home with her.
+
 ### Hearts
 
 Kenji (your best friend, who doesn't know), Yui (whom you've liked for a
