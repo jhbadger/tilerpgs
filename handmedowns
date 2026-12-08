@@ -381,12 +381,12 @@ ITEMS_ON_MAP = set()
 # later, when you've got some.
 
 SLOTS = ("panties", "bra", "top", "bottom", "shoes", "hair", "jewel",
-         "scent")
+         "scent", "bag")
 SLOT_NAMES = {"panties": "Knickers", "bra": "Bra", "top": "Top",
               "bottom": "Bottom", "shoes": "Shoes", "hair": "Hair",
-              "jewel": "Jewellery", "scent": "Perfume"}
-OPTIONAL = {"bra", "hair", "jewel", "scent"}
-LATER = ("hair", "jewel", "scent")      # slots you get once you own one
+              "jewel": "Jewellery", "scent": "Perfume", "bag": "Bag"}
+OPTIONAL = {"bra", "hair", "jewel", "scent", "bag"}
+LATER = ("hair", "jewel", "scent", "bag")   # slots once you own one
 TAGS = ("cute", "cool", "elegant", "sporty", "casual", "bold", "boyish",
         "cosplay")
 
@@ -477,6 +477,12 @@ CLOTHES = {
                  ("#f4f4f0", "#3ab070"), "robe", 2, 5500),
     "d_magical": ("top", "Pastel Comet magical-girl dress", ("cosplay",
                   "cute"), ("#f878b0", "#ffffff"), "magical", 2, 6500),
+    "d_yukata_navy": ("top", "Mika's old yukata: navy, with white "
+                      "morning glories and a red obi", ("elegant", "cute"),
+                      ("#24305a", "#d83a4a"), "yukata", 3, -1),
+    "d_yukata_pink": ("top", "pink yukata with goldfish, yellow obi",
+                      ("cute",), ("#f8b0c4", "#f0c838"), "yukata", 3,
+                      6800),
     # bottoms
     "s_jeans": ("bottom", "your old jeans, belted tight", ("casual",
                 "boyish"), ("#3a5a8a", "#8a5a2a"), "jeans", 0, 0),
@@ -571,10 +577,24 @@ CLOTHES = {
                  "#ffffff"), "mist", 1, 2200),
     "f_vanilla": ("scent", "Vanilla Noir perfume", ("elegant", "bold"),
                   ("#d8b890", "#6a4a3a"), "mist", 2, 4800),
+    # bags
+    "g_tote": ("bag", "Mika's old canvas tote (it says I ♥ NY; she has "
+               "never been)", ("casual",), ("#e8dcc0", "#d03a5a"), "tote",
+               0, -1),
+    "g_cross": ("bag", "little pink quilted crossbody bag", ("cute",),
+                ("#f8a8c8", "#f0c840"), "cross", 1, 3500),
+    "g_backpack": ("bag", "lilac mini backpack", ("cute", "casual"),
+                   ("#c8a8f0", "#f4f4f4"), "backpack", 1, 2800),
+    "g_clutch": ("bag", "black clutch with a gold clasp", ("elegant",),
+                 ("#1e1c22", "#e0c050"), "clutch", 2, 4500),
 }
 DRESSES = {k for k, v in CLOTHES.items() if v[4] in (
     "sundress", "shirtdress", "floral", "lbd", "frilly", "maid", "gown",
-    "robe", "magical")}
+    "robe", "magical", "yukata")}
+YUKATA = {k for k, v in CLOTHES.items() if v[4] == "yukata"}
+# Pockets: real ones, in your old jeans and track pants, hoodies and
+# jackets.  Everything else Mika owns has pocket SHAPES.
+POCKETED = {"jeans", "track", "hoodie", "crophoodie", "jacket", "blazer"}
 HOOKED = {"b_white", "b_pink", "b_black", "b_bralette"}     # hooks!
 LIGHT = {"s_white", "d_sundress", "p_white", "s_micro_pleat", "d_healer"}    # where a stain would show
 NEEDS_BRA = {"t_crop", "t_silk", "t_offshoulder", "d_black", "t_tank",
@@ -777,8 +797,9 @@ def plaid(px, c):
             px[(x, y)] = lite
 
 
-def garment(it, peek=None):
-    """The pixels of one thing you wear, as {(x, y): colour}."""
+def garment(it, peek=None, wrong=False):
+    """The pixels of one thing you wear, as {(x, y): colour}.  A yukata
+    wrapped wrong is drawn wrong: you can see it, if you know."""
     slot, name, tags, (c1, c2), kind, q, price = CLOTHES[it]
     px = {}
 
@@ -971,6 +992,47 @@ def garment(it, peek=None):
                  c2)
             fill({(x, y) for y in (23, 24) for x in range(15, 25)}, c2)
             fill({(x, y) for (x, y) in skirt if y == long}, c2)
+    elif kind == "yukata":
+        top = _torso(24, 37, 1) | _arm(-1, 24, 37, 2) | _arm(1, 24, 37, 2)
+        skirt = _flare(37, 58, 7, 7)
+        if peek == "panties":
+            skirt = set()
+        fill(top | skirt)
+        flower = mix(c1, "#ffffff", 0.75)
+        fill({(x, y) for (x, y) in px if (x * 5 + y * 3) % 11 == 0 and
+              not 32 <= y <= 37}, flower)
+        fill({(x, y) for (x, y) in px if 33 <= y <= 37 and
+              12 <= x < 28}, c2)                    # the obi
+        fill({(x, 35) for x in range(13, 27)}, shade(c2, 0.75))
+        # the wrap: left over right makes a little y, looked at
+        edge = {(23 - (y - 24) * 6 // 8, y) for y in range(24, 33)}
+        edge |= {(17, y) for y in range(38, 59) if (17, y) in px}
+        under = {(x + 1, y) for (x, y) in edge if y < 33}
+        if wrong:
+            edge = {(39 - x, y) for (x, y) in edge}
+            under = {(39 - x, y) for (x, y) in under}
+        fill(under, "#f4f2ea")
+        fill(edge, shade(c1, 0.6))
+    elif kind == "tote":
+        fill({(24, y) for y in range(23, 37)} | {(25, y) for y in
+                                                  range(23, 37)}, c1)
+        fill({(x, y) for y in range(37, 47) for x in range(23, 31)})
+        fill({(26, 40), (28, 40), (25, 41), (26, 41), (27, 41), (28, 41),
+              (29, 41), (26, 42), (27, 42), (28, 42), (27, 43)}, c2)
+    elif kind == "cross":
+        fill({(24 - (y - 23) * 12 // 16, y) for y in range(23, 39)}, c2)
+        fill({(x, y) for y in range(38, 44) for x in range(7, 14)})
+        fill({(x, y) for y in range(38, 44) for x in range(7, 14)
+              if (x + y) % 3 == 0}, shade(c1, 0.85))
+        fill({(10, 39), (11, 39)}, c2)
+    elif kind == "backpack":
+        fill({(x, y) for y in range(23, 35) for x in (15, 24)})
+        fill({(x, y) for y in range(26, 36) for x in (11, 12, 27, 28)
+              if (x, y) not in _arm(-1, 24, 45) | _arm(1, 24, 45)})
+        fill({(x, 34) for x in (14, 15, 16, 23, 24, 25)}, c2)
+    elif kind == "clutch":
+        fill({(x, y) for y in range(42, 46) for x in range(5, 12)})
+        fill({(8, 42), (9, 42), (8, 43), (9, 43)}, c2)
     elif kind in ("jeans", "slacks", "track"):
         g = 1 if kind == "jeans" else 0
         fill(_torso(38, 44, g) | _legs(45, 59, g))
@@ -1201,7 +1263,8 @@ def doll(p, wear, dressed=True, peek=None, bg=None):
         top = wear.get("top")
         hide_top = peek == "bra" and wear.get("bra")
         hide_bottom = peek in ("panties",)
-        for slot in ("panties", "bra", "bottom", "top", "jewel", "hair"):
+        for slot in ("panties", "bra", "bottom", "top", "jewel", "bag",
+                     "hair"):
             it = wear.get(slot)
             if not it:
                 continue
@@ -1215,7 +1278,8 @@ def doll(p, wear, dressed=True, peek=None, bg=None):
             if slot == "top" and it in DRESSES and hide_bottom:
                 clothes.append((slot, garment(it, "panties")))
                 continue
-            clothes.append((slot, garment(it)))
+            clothes.append((slot, garment(it, wrong=it in YUKATA and
+                                          p.get("wrap") == "wrong")))
         if not wear.get("bra") and (not top or hide_top):
             # never bare: a plain white vest stands in for what's missing
             clothes.insert(1, ("bra", {q: "#f2f0ea" for q in
@@ -1277,7 +1341,7 @@ def player_rows(p, wear, dressed):
         "dress" if top in DRESSES else "pj")
     if top in DRESSES:
         long = CLOTHES[top][4] in ("shirtdress", "floral", "maid",
-                                   "sundress", "gown", "robe")
+                                   "sundress", "gown", "robe", "yukata")
         body = ["....cccccccc....", "...kcccccccck...", "...kccddddcck...",
                 "....cccccccc....", "...cccccccccc...", "..cccccccccccc..",
                 ".....kk..kk....." if not long else
@@ -1286,6 +1350,9 @@ def player_rows(p, wear, dressed):
             body[2] = "...kcdddddcck..."
             body[3] = "....cddddddc...."
             body[4] = "...ccddddddcc..."
+        if CLOTHES[top][4] == "yukata":
+            body[1] = "..cccccccccccc.."
+            body[3] = "....dddddddd...."
     else:
         crop = tk_ in CROPPED
         body = ["....cccccccc...." if tk_ != "bandeau" else
@@ -1330,6 +1397,10 @@ def player_rows(p, wear, dressed):
         for y in range(3, 11):
             rows[y][1] = rows[y][14] = "h"
         rows[3][2] = rows[3][13] = "h"
+    if dressed and wear.get("bag"):
+        y0 = len(MAP_HEAD)
+        rows[y0 + 3][13] = rows[y0 + 4][13] = "g"
+        rows[y0 + 1][12] = rows[y0 + 2][12] = "g"
     hair_acc = wear.get("hair") if dressed else None
     if hair_acc:
         k = CLOTHES[hair_acc][4]
@@ -1366,6 +1437,8 @@ def player_pal(p, wear, dressed):
     pal["s"] = shoes_for(wear, dressed)[1]
     acc = wear.get("hair") if dressed else None
     pal["r"] = CLOTHES[acc][3][0] if acc else pal["h"]
+    bag = wear.get("bag") if dressed else None
+    pal["g"] = CLOTHES[bag][3][0] if bag else pal["c"]
     return pal
 
 # ── Terrain, drawn ───────────────────────────────────────────────────────────
@@ -2803,17 +2876,17 @@ SHOP = {
     "lantern": (("paper lantern", 300),),
 }
 WEAR_SHOP = {
-    "kanzaki": ("p_lace_lav", "p_lace_black", "b_bralette", "b_black",
+    "kanzaki": ("d_yukata_pink", "p_lace_lav", "p_lace_black", "b_bralette", "b_black",
                 "t_silk", "t_offshoulder", "d_black", "d_lolita", "s_mini",
                 "s_long", "s_leather", "f_vanilla", "x_pumps", "x_stiletto",
                 "x_fluffy", "x_kneeboot", "t_plaid_blazer", "s_plaid_mini",
                 "s_micro_black", "t_bandeau_black", "t_crop_stripe"),
-    "goro": ("d_princess", "d_healer", "d_magical", "t_cardigan", "t_tank", "t_jacket", "d_floral", "s_black",
+    "goro": ("g_backpack", "d_princess", "d_healer", "d_magical", "t_cardigan", "t_tank", "t_jacket", "d_floral", "s_black",
              "s_track", "h_cap", "x_maryjane_red", "x_platform",
              "x_ankleboot", "s_micro_denim", "s_micro_pleat",
              "t_crop_white", "t_crop_hoodie", "t_bandeau_pink",
              "t_bandeau_floral"),
-    "kiki": ("x_strappy", "h_tiara", "h_catears", "h_star", "h_scrunchie", "h_headband", "h_flower", "j_heart",
+    "kiki": ("g_cross", "g_clutch", "x_strappy", "h_tiara", "h_catears", "h_star", "h_scrunchie", "h_headband", "h_flower", "j_heart",
              "j_pearls", "j_choker", "j_beads", "f_sakura"),
     "sato": ("p_period", "f_citrus"),
 }
@@ -3517,12 +3590,12 @@ STALK_TALK = {      # (before it's over, after)
             "happens to all of us. Never walk home alone after a late "
             "shift. Never tell them your real name. And if he does it "
             "again, turn round and say NO, as loud as you can. They hate "
-            "loud.",
+            "loud. ...And walk home with me, after our shifts. Promise?",
             "You stood up to him? Good. GOOD. ...It's so common, you know. "
             "Every maid I know has had one. Last year a man waited for me "
             "outside every Saturday for two months. I used to cry in the "
-            "back room. Chouchou banned him in the end. ...Walk home with "
-            "me on Saturdays? Please?"),
+            "back room. Chouchou banned him in the end. ...Keep walking home "
+            "with me after shifts? Please?"),
     "chouchou": ("Beige coat? Table four? I KNEW it. Tell me the second he "
                  "does anything. ANYTHING. We ban them, honey. We put "
                  "their picture up.",
@@ -3541,6 +3614,123 @@ STALK_TALK = {      # (before it's over, after)
                 "follows me. Nobody can keep up.",
                 "Heard you yelled a creep off the street. Nice. Respect."),
 }
+
+# ── Pockets ──
+THINGS = {"phone": "phone", "keys": "keys", "purse": "purse"}
+POCKETS_ALONE = (
+    "POCKETS\n\n"
+    "Phone, keys, purse. You go to put them in your pockets, the way "
+    "you've done every day of your life, and your hands slide down flat "
+    "fabric. There are pocket SHAPES. There are stitched little lines "
+    "where pockets would be. There are no pockets.\n\n"
+    "You go out holding your phone, keys and purse like a waiter with "
+    "three plates.\n\n"
+    "(Hands full: Style -1. And things you put down get left behind. Ask "
+    "Mika about POCKETS.)")
+POCKETS_MIKA = (
+    "POCKETS\n\n"
+    "At the door you stop, phone in one hand, keys in the other, purse "
+    "under your chin, patting yourself down for pockets that aren't "
+    "there.\n\n"
+    "Mika watches this for a while, enjoying it. Then she goes to the "
+    "cupboard and comes back with a canvas tote bag that says I ♥ NY. "
+    "('I've never been,' she says. 'It was a present. From me.') She "
+    "drops your things into it and hangs it on your shoulder.\n\n"
+    "'Girls' clothes don't have pockets,' she says. 'Nobody knows why. "
+    "It's the great mystery. You carry a bag. The bag goes everywhere. "
+    "EVERYTHING goes in the bag.' She pauses. 'You'll lose it at least "
+    "once. Everyone does.'\n\n"
+    "(The tote is yours. There's a Bag slot at your dresser now.)")
+POCKETS_TALK = (
+    "Pockets? Oh, honey. Girls' clothes don't HAVE pockets. It's the "
+    "great mystery. You carry a bag.' She digs in the cupboard and comes "
+    "out with a canvas tote that says I ♥ NY. 'Never been. Take it. "
+    "Everything goes in the bag. The bag goes everywhere.")
+LOST_AT = {     # where you left it, what they say when you come back
+    "konbini": "Mr. Tanaka holds up your {thing} from behind the counter "
+               "without a word, and the look he gives you says he has "
+               "seen this a thousand times.",
+    "cafe": "The barista has your {thing} in the tip jar, 'for safe "
+            "keeping'. You tip, to get it out.",
+    "diner": "Mrs. Hino slaps your {thing} on the counter. 'Next to the "
+             "soy sauce,' she says. 'You'd lose your head.'",
+    "maid": "Chouchou hands you your {thing} on a doily, on a tray. "
+            "'Mistress forgot something,' he sings.",
+    "campus": "Your {thing} is in the lost property box at the office, "
+              "between an umbrella and somebody's retainer.",
+    "arcade": "Your {thing} is on top of the crane machine, exactly "
+              "where you put it down to have both hands free.",
+}
+LOST_ANY = ("Your {thing} is behind the counter, where somebody put it "
+            "for you. 'Left it on the side, love,' they say.")
+WRAP_FIX = {
+    "granny": "The old lady stops dead, and so does her very old dog. "
+              "'Child! RIGHT over LEFT? That's how we dress the DEAD!' "
+              "She has you behind a cherry tree and rewrapped in thirty "
+              "seconds flat. "
+              "'LEFT over right. Like a little y, if you look at "
+              "yourself. Never forget.'",
+    "yui": "Yui goes pale, takes your hand and walks you, briskly, behind "
+           "a tree. 'Right over left is for... funerals,' she whispers, "
+           "and rewraps you, left over right, so gently you barely feel "
+           "it. 'There. Now you're alive again.'",
+    "aya": "'Babe. BABE. You're wrapped like a corpse.' Aya fixes it on "
+           "the spot, left over right, tugging the obi straight. 'Like a "
+           "little y. Lowercase. Now you're gorgeous AND alive.'",
+    "kenji": "Kenji squints. 'Isn't that the... in Starfall the undead "
+             "skins wrap it that way round.' He goes pink. 'Sorry. Maybe "
+             "check?' You check. He's right.",
+    "natsuki": "Natsuki frowns. 'Other way round. My gran'd have a "
+               "heart attack.' She flips it for you, quick as a "
+               "pit-stop.",
+    "ren": "Ren tilts his head. 'Isn't it left over right? My mum always "
+           "said right over left is for funerals.' You go behind a tree "
+           "and fix it, scarlet to the ears.",
+    "chouchou": "'HONEY.' Chouchou, appalled. 'Left over RIGHT. You look "
+                "like you're going to your own wake.' He rewraps you "
+                "like a professional.",
+}
+WRAP_ANY = ("{who} looks at you, and looks again, and says, very kindly, "
+            "'Dear, you've wrapped it right over left. That's for the "
+            "dead.' You go somewhere quiet and fix it, scarlet to the "
+            "ears.")
+YUKATA_MIKA = (
+    "Mika, at breakfast, puts a flat paper parcel next to your toast. In "
+    "it is a yukata, navy, with white morning glories, and a red obi "
+    "folded on top. 'Mine, from when I was your age,' she says. 'For "
+    "tomorrow. For Sakura Night. Everybody wears one.' (It's in your "
+    "dresser.)")
+WALK_HOME = [
+    "Yui walks with you to the corner by the station, arm through yours. "
+    "She talks the whole way, about the book she's reading and what "
+    "Chouchou said to the man who ordered his omurice 'without the "
+    "love'. At the corner she makes you promise to text when you're "
+    "in.",
+    "You walk home with Yui. She shows you the way the street lights "
+    "run, which roads are bright all night and which go dark after "
+    "ten. 'Bright ones,' she says. 'Always the bright ones. Even if it's "
+    "longer.'",
+    "Yui walks you as far as the river. 'Keys,' she says, before you "
+    "split, and holds hers up, ready. You get yours out too. She nods, "
+    "as if you've passed something.",
+    "You walk home with Yui in comfortable silence, sharing a melon bread "
+    "from SunnyMart. At the corner she hugs you. 'Text me.' You do. She "
+    "sends back eleven hearts.",
+    "Yui walks with you to your corner, telling you about the poem she's "
+    "writing. She won't say what it's about. She goes a bit pink not "
+    "saying it.",
+]
+WALK_HOME_FIRST = (
+    "Outside, Yui is waiting under the café's pink awning, scarf up, "
+    "keys already in her hand. 'Together,' she says, taking your arm. "
+    "'Always together, after a late one. Keys out before you get to the "
+    "door. Bright streets, not short ones. And text me when you're "
+    "in.' She squeezes your arm. 'That's the whole lesson. Everyone "
+    "should know it. Nobody tells you.'")
+WALK_BLOCKS = (
+    "Across the street, in his doorway, the man in the beige coat. He "
+    "sees the two of you, arm in arm, and Chouchou standing in the café "
+    "door with his arms folded. He doesn't follow. Not tonight.")
 
 ITEM_LOVE = {("kenji", "d_princess"): 6, ("kenji", "d_healer"): 5,
              ("kenji", "h_tiara"): 2, ("yui", "d_magical"): 6}
@@ -4476,6 +4666,12 @@ LESSONS = {
     "heels": "heels (small steps, heel first, and always hold the rail)",
     "no": "saying no (turn round, plant your feet, and be LOUD: they hate "
           "loud)",
+    "bag": "the bag (never trust a pocket: everything goes in the bag, "
+           "and the bag goes everywhere)",
+    "yukata": "the yukata (left over right; right over left is for the "
+              "dead)",
+    "home": "getting home (walk together, keys ready, and text when "
+            "you're in)",
 }
 
 
@@ -4809,6 +5005,9 @@ class Game(tilerpg.game.Game):
                 v -= 3
             if st.get("same"):
                 v -= 1
+            if self.juggling() and getattr(self, "area", None) and \
+                    self.area.site != "home":
+                v -= 1
         comfy = p["dressed"] and p["wear"].get("panties") == "p_boyshorts"
         if s == "Nerve":
             if st.get("aware"):
@@ -4840,6 +5039,8 @@ class Game(tilerpg.game.Game):
         return ok
 
     def spend(self, yen):
+        if self.missing("purse"):
+            return False
         if self.p["yen"] < yen:
             self.say("You haven't got ¥%d. You've got ¥%d." % (
                 yen, self.p["yen"]), "bad")
@@ -5165,6 +5366,17 @@ class Game(tilerpg.game.Game):
         if sid == "home" and not self.p["dressed"]:
             self.not_dressed()
             return
+        mika = sid == "home" and self.where("mika") and \
+            self.where("mika")[0] == "home"
+        if self.juggling() and "g_tote" not in self.p["wardrobe"] and \
+                sid == "home" and (mika or self.once("pockets")):
+            if mika:
+                self.st["once"].append("pockets")
+                self.give_tote(wear=True)
+                self.story(POCKETS_MIKA)
+                self.love("mika", 2)
+                return
+            self.story(POCKETS_ALONE)
         self.enter(self.get_area(("city",)), self.front_of(sid))
 
     def not_dressed(self):
@@ -5221,12 +5433,26 @@ class Game(tilerpg.game.Game):
         if sid == "wc_m":
             self.wrong_loo()
             return
+        if sid == "home" and self.st.get("lost", {}).get("keys"):
+            if not self.where("mika") or self.where("mika")[0] != "home":
+                self.missing("keys")
+                self.sound.play("bump")
+                return
+            self.say(fill("You ring the bell. Mika opens the door, looks at "
+                          "your empty hands, and says, 'Keys at %s?' in a "
+                          "voice of infinite patience." % self.site_name(
+                              self.st["lost"]["keys"]), self.world),
+                     "sister")
+        elif sid not in ("home", "wc_f") and self.juggling() and \
+                random.random() < 0.25:
+            self.put_down(sid)
         area = self.get_area(("bld", sid))
         self.enter(area, area.start)
 
     def on_arrival(self):
         a = self.area
         sid = a.site
+        self.found_things(sid)
         if sid == "campus" and self.in_class() and \
                 self.once("first_class_hint"):
             self.say("A lecture's on. Your desk is in the middle row of the "
@@ -5244,8 +5470,12 @@ class Game(tilerpg.game.Game):
             self.learn("maid")
         if a.kind == "city":
             self.lanterns_check()
-            if self.st.get("stalk_tonight") and self.st.get("stalker") == 1 \
-                    and list(self.pos) == list(self.front_of("maid")):
+            at_cafe = list(self.pos) == list(self.front_of("maid"))
+            if at_cafe and self.done_today("yui_walk") and \
+                    self.today("yui_walked"):
+                self.walk_with_yui()
+            elif self.st.get("stalk_tonight") and \
+                    self.st.get("stalker") == 1 and at_cafe:
                 self.stalker_appears()
         if sid == "home" and self.st.get("stalker") == 2:
             self.stalker_at_home()
@@ -5469,6 +5699,8 @@ class Game(tilerpg.game.Game):
                      "would be... brave.", "info")
         if day == 7 and self.once("mika_ribbon"):
             self.pending.append(("fn", self.mika_ribbon))
+        if day == LAST - 1 and self.once("mika_yukata"):
+            self.pending.append(("fn", self.mika_yukata))
         if day == LAST:
             self.say("Sunday the 26th. Sakura Night. The full moon. Today "
                      "is the day.", "quest")
@@ -5791,6 +6023,8 @@ class Game(tilerpg.game.Game):
                     wear[slot] = last
                 elif ch:
                     wear[slot] = ch[0]
+        if not wear.get("bag") and p["wear"].get("bag") in p["wardrobe"]:
+            wear["bag"] = p["wear"]["bag"]      # the bag goes everywhere
         if where == "home" and not p["dressed"] and not wear.get("bra"):
             wear["bra"] = None
         self.dress = {"where": where, "wear": wear, "sel": 0, "msg": "",
@@ -5934,6 +6168,9 @@ class Game(tilerpg.game.Game):
             self.learn_lesson("heels", "Style")
         p["wear"] = wear
         p["dressed"] = True
+        p["wrap"] = None
+        if wear["top"] in YUKATA and "yukata" not in st["lessons"]:
+            self.pending.append(("fn", self.wrap_menu))
         st["stain"] = False
         st["wet"] = False
         st["aware"] = self.busty() and (not bra or bra in SOFT)
@@ -6356,6 +6593,13 @@ class Game(tilerpg.game.Game):
                                    "clear": "clear"}[self.weather()]),
                      "info")
 
+    def mika_yukata(self):
+        if "d_yukata_navy" in self.p["wardrobe"]:
+            return
+        self.p["wardrobe"].append("d_yukata_navy")
+        self.say(YUKATA_MIKA, "sister")
+        self.love("mika", 3)
+
     def mika_ribbon(self):
         if not self.where("mika") or self.where("mika")[0] != "home":
             return
@@ -6715,6 +6959,10 @@ class Game(tilerpg.game.Game):
                              "handed her something precious.")
         if job == "maid":
             texts += self.regular_shift()
+            if self.st.get("walk_yui") and str(self.weekday()) in \
+                    JOB_DAYS["maid"] and self.where("yui") and \
+                    self.where("yui")[0] == "maid":
+                self.st["today"].append("yui_walk")
         pay = JOB_PAY[job] * hours
         tips = 0
         if job == "maid":
@@ -6739,6 +6987,93 @@ class Game(tilerpg.game.Game):
                 "Everybody does. Nobody says why.' (It's in your dresser "
                 "now.)", "info")))
         self.pass_time(mins)
+
+    # ── Pockets, and the bag ────────────────────────────────────────────
+
+    def has_pockets(self, wear=None):
+        wear = self.p["wear"] if wear is None else wear
+        return any(it and CLOTHES[it][4] in POCKETED and
+                   s in ("top", "bottom") for s, it in wear.items())
+
+    def juggling(self):
+        """Phone, keys and purse, and nowhere to put them."""
+        p = self.p
+        return bool(p.get("dressed")) and not p["wear"].get("bag") and \
+            not self.has_pockets()
+
+    def give_tote(self, wear=False):
+        p = self.p
+        if "g_tote" not in p["wardrobe"]:
+            p["wardrobe"].append("g_tote")
+        if wear:
+            p["wear"]["bag"] = "g_tote"
+            self.paint_you()
+        self.learn_lesson("bag", "Smarts")
+
+    def site_name(self, sid):
+        if sid == "campus":
+            return "the university"
+        return ROOM_NAMES.get(sid) or SITES[sid][0]
+
+    def put_down(self, sid):
+        """Hands full: something gets put down, and left there."""
+        lost = self.st.setdefault("lost", {})
+        free = [t for t in THINGS if t not in lost]
+        if free:
+            lost[random.choice(free)] = sid
+
+    def missing(self, thing):
+        """Whether thing is somewhere you left it (and saying so)."""
+        sid = self.st.get("lost", {}).get(thing)
+        if not sid:
+            return False
+        self.say("You reach for your %s. Your hand finds nothing. You "
+                 "left it at %s, when you put it down to have a hand "
+                 "free.%s" % (THINGS[thing], self.site_name(sid),
+                              "" if "bag" in self.st["lessons"] else
+                              " (Ask Mika about POCKETS.)"), "bad")
+        return True
+
+    def found_things(self, sid):
+        lost = self.st.get("lost", {})
+        here = [t for t, w in lost.items() if w == sid]
+        for t in here:
+            del lost[t]
+            self.say(LOST_AT.get(sid, LOST_ANY).replace("{thing}",
+                                                        THINGS[t]), "good")
+
+    # ── Yukata ──────────────────────────────────────────────────────────
+
+    def wrap_menu(self):
+        self.open_menu(
+            "The yukata. You hold the two front panels, one in each hand. "
+            "Which goes over the other?", [
+                ("Left over right", lambda: self.wrap(True)),
+                ("Right over left", lambda: self.wrap(False))])
+
+    def wrap(self, right):
+        self.p["wrap"] = None if right else "wrong"
+        self.paint_you()
+        if right:
+            self.say("Left over right. It feels right. (It is.)", "info")
+            self.learn_lesson("yukata", "Style")
+            return
+        self.say("Right over left. Looks fine in the mirror. Probably.",
+                 "info")
+        if self.area.site == "home" and self.where("mika") and \
+                self.where("mika")[0] == "home":
+            self.wrap_fixed((
+                "Mika, passing your door, stops, gasps and drops a "
+                "hairbrush. 'Right over LEFT? {girl}, that's how they "
+                "dress the DEAD!' She has you rewrapped, left over right, "
+                "before you can blink. 'Like a little y, if you look at "
+                "yourself. Never, ever forget.'"))
+
+    def wrap_fixed(self, text):
+        self.p["wrap"] = None
+        self.paint_you()
+        self.story(fill(text, self.world))
+        self.learn_lesson("yukata", "Style")
 
     # ── The man in the beige coat ───────────────────────────────────────
 
@@ -6766,6 +7101,19 @@ class Game(tilerpg.game.Game):
             if getattr(m, "stalker", False):
                 return m
         return None
+
+    def walk_with_yui(self):
+        st = self.st
+        n = st.get("walks", 0)
+        st["walks"] = n + 1
+        texts = [WALK_HOME_FIRST if n == 0 else
+                 WALK_HOME[(n - 1) % len(WALK_HOME)]]
+        if st.get("stalk_tonight") and st.get("stalker") == 1:
+            st["stalk_tonight"] = False
+            texts.append(WALK_BLOCKS)
+        self.story("\n\n".join(texts))
+        self.learn_lesson("home", "Nerve")
+        self.love("yui", 2)
 
     def stalker_appears(self):
         st = self.st
@@ -6862,6 +7210,8 @@ class Game(tilerpg.game.Game):
 
     def phone_help(self, mob):
         st = self.st
+        if self.missing("phone"):
+            return
         items = [("Mika", lambda: self.phoned(mob, "mika"))]
         if "kenji" in st["met"]:
             items.append(("Kenji", lambda: self.phoned(mob, "kenji")))
@@ -7049,6 +7399,14 @@ class Game(tilerpg.game.Game):
         self.say("You talk to %s." % (self.speaker(mob) if mob.known
                                       else mob.title), "info")
         self.npc_say(mob, greet)
+        if self.p.get("wrap") == "wrong" and self.p["dressed"] and \
+                self.p["wear"].get("top") in YUKATA:
+            self.end_talk()
+            self.wrap_fixed(WRAP_FIX.get(role, WRAP_ANY).replace(
+                "{who}", cap(self.speaker(mob))))
+            if role in st["aff"]:
+                self.love(role, 2)
+            return
         self.figure_react(mob)
         self.outfit_react(mob)
         self.moments(mob)
@@ -7129,6 +7487,9 @@ class Game(tilerpg.game.Game):
             extra.append("HAIR")
         if role == "mika":
             extra += ["BRA", "PERIOD"]
+            if "g_tote" not in self.p["wardrobe"] and (
+                    "pockets" in st["once"] or st.get("lost")):
+                extra.append("POCKETS")
         if role in ("nurse", "sato") and st.get("period") == "on":
             extra.append("PERIOD")
         if role in STALK_TALK and st.get("stalker"):
@@ -7201,9 +7562,15 @@ class Game(tilerpg.game.Game):
                 st.get("stalker"):
             done = st["stalker"] == "done"
             self.npc_say(mob, STALK_TALK[role][done])
-            if done and role == "yui" and self.once("yui_stalker"):
+            if role == "yui":
                 st["walk_yui"] = True
+            if done and role == "yui" and self.once("yui_stalker"):
                 self.love("yui", 4, "walking home together")
+            return True
+        if w4 in ("pock", "bag") and role == "mika" and \
+                "g_tote" not in self.p["wardrobe"]:
+            self.npc_say(mob, POCKETS_TALK)
+            self.give_tote()
             return True
         if w4 in ("past", "move", "excu", "sque", "budg", "let"):
             if self.can_pass(mob):
@@ -7481,6 +7848,10 @@ class Game(tilerpg.game.Game):
                 "'...Interesting.' They laugh. So do you.")[tier],
                 FIXED_NAMES[mob.role]), self.world))
         self.love(mob.role, (5, 3, 1, 0)[tier])
+        if self.p["wear"].get("top") in YUKATA:
+            self.say("(%s keeps looking at the yukata. Sakura Night is a "
+                     "yukata night.)" % FIXED_NAMES[mob.role], "heart")
+            self.love(mob.role, 2)
         self.sync_allies()
 
     def makeup(self, mob):
@@ -8635,6 +9006,7 @@ def selftest():
     SAVE_FILE = os.path.join(tempfile.gettempdir(), "handmedowns-test.json")
     try:
         stalker_tests()
+        lesson_tests()
         play_tests()
     finally:
         SAVE_FILE = keep
@@ -9039,6 +9411,95 @@ def stalker_tests():
     g.midnight()
     assert g.st["stalker"] == 1 and g.regular_mob() is None
     print("stalker ok")
+
+
+def lesson_tests():
+    """Pockets and the bag; the yukata; walking home with Yui."""
+    nobody = (lambda r: None)
+
+    # Mika catches you at the door with no pockets, and gives you a bag.
+    g = headless_game(0)
+    clear(g)
+    dress(g, {"top": "t_blouse", "bottom": "s_pleated"})
+    assert g.juggling()
+    assert g.where("mika") and g.where("mika")[0] == "home"
+    g.go_outside()
+    assert g.p["wear"].get("bag") == "g_tote" and "bag" in g.st["lessons"]
+    assert not g.juggling() and g.area.site == "home"
+    clear(g)
+    g.go_outside()
+    assert g.area.kind == "city"
+    clear(g)
+
+    # Alone, you juggle, and leave things behind.
+    g = headless_game(1)
+    clear(g)
+    dress(g, {"top": "t_blouse", "bottom": "s_pleated"})
+    where = g.where
+    g.where = nobody
+    g.go_outside()
+    assert g.area.kind == "city" and "POCKETS" in g.overlay_text
+    clear(g)
+    style = g.stat("Style")
+    g.p["wear"]["bag"] = "g_cross"
+    assert g.stat("Style") == style + 1 + 1, (style, g.stat("Style"))
+    del g.p["wear"]["bag"]
+    g.st["lost"] = {"purse": "konbini", "keys": "cafe"}
+    yen = g.p["yen"]
+    assert not g.spend(10) and g.p["yen"] == yen
+    assert "SunnyMart" in g.shell.log[-1], g.shell.log[-1]
+    g.enter_link((None, "home"), 0, 0)
+    assert g.area.kind == "city" and "keys" in g.shell.log[-1]
+    g.where = where
+    walk_to(g, ("bld", "konbini"), g.get_area(("bld", "konbini")).start)
+    assert "purse" not in g.st["lost"]
+    assert g.spend(10)
+    mika = mob_of(g, "mika")
+    talk_word(g, mika, "POCKETS")
+    assert "g_tote" in g.p["wardrobe"] and "bag" in g.st["lessons"]
+
+    # The yukata: wrapped wrong, and put right by whoever sees it.
+    g = headless_game(2)
+    clear(g)
+    g.mika_yukata()
+    assert "d_yukata_navy" in g.p["wardrobe"]
+    g.where = nobody
+    dress(g, {"top": "d_yukata_navy"})
+    g.wrap(False)
+    assert g.p["wrap"] == "wrong"
+    g.paint_you()
+    doll(g.p, g.p["wear"])
+    g.where = where
+    city = g.get_area(("city",))
+    g.enter(city, g.near_free(city, *CITY_SPOTS["quad"]))
+    clear(g)
+    yui = mob_of(g, "yui")
+    g.start_talk(yui)
+    assert g.p["wrap"] is None and "yukata" in g.st["lessons"]
+    assert "funerals" in g.overlay_text, g.overlay_text
+    clear(g)
+    g.start_talk(yui)
+    assert g.talk
+    clear(g)
+
+    # Yui walks you home after a shift, and he doesn't follow.
+    g = headless_game(3)
+    clear(g)
+    dress(g)
+    g.st["jobs"].append("maid")
+    g.st["walk_yui"] = True
+    g.st["stalker"] = 1
+    g.weekday = lambda: 5
+    g.where = lambda r: ("maid", "x") if r == "yui" else where(r)
+    g.shift(None, "maid", 60)
+    clear(g)
+    assert g.done_today("yui_walk") and g.st["stalk_tonight"]
+    g.where = where
+    walk_to(g, ("city",), g.front_of("maid"))
+    assert "home" in g.st["lessons"] and g.st["walks"] == 1
+    assert g.regular_mob() is None and g.st["stalker"] == 1
+    assert not g.st["stalk_tonight"]
+    print("lessons ok")
 
 
 # ── Icon ─────────────────────────────────────────────────────────────────────

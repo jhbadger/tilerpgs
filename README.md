@@ -2194,8 +2194,9 @@ each thing on as you choose it:
   sailor stripes, a cropped hoodie), bandeaus (black, pink with a bow,
   floral), a cardigan, an off-shoulder top, a yellow plaid blazer... or
   a **dress** (sundress, shirt dress, floral, little black dress,
-  Lolita, and, if you earn it, a maid's uniform), which does the bottom
-  too; or **cosplay** from Second Chance: Princess Seren's Moonveil
+  Lolita, and, if you earn it, a maid's uniform; a **yukata**: Mika's
+  old navy one comes the day before Sakura Night, and Petal Boutique has
+  a pink one with goldfish), which does the bottom too; or **cosplay** from Second Chance: Princess Seren's Moonveil
   gown and the healer's robes from *Starfall Online*, Kenji's game, and
   the dress from *Pastel Comet*, the magical-girl show Yui pretends she
   doesn't watch
@@ -2209,8 +2210,9 @@ each thing on as you choose it:
   brown knee-highs)
 - Later, once you've bought or been given some: **hair** things
   (Mika's red ribbon comes in the first week; Twinkle has Seren's star
-  tiara and cat ears), **jewellery** and
-  **perfume**, each a new slot at the dresser
+  tiara and cat ears), **jewellery**,
+  **perfume** and a **bag** (Mika's old I ♥ NY tote; Twinkle and Second
+  Chance sell more), each a new slot at the dresser
 
 Up and down choose a slot, left and right change it, Done gets you
 dressed (or tap: left half back, right half on). Each piece has a style:
@@ -2248,6 +2250,23 @@ Each lesson is a first time, and each is worth a point:
 - your hair (ask Mika) and make-up (ask Aya)
 - your first period, some day in the second week: pads, tampons,
   cramps, painkillers, the hot-water bottle, and Nurse Fujita's bed
+- pockets, or the lack of them: only your old jeans, track pants,
+  hoodies and jackets have real ones. Go out in anything else without a
+  bag and you're juggling phone, keys and purse (Style -1), and now and
+  then you put one down in a shop and leave it there. You find out when
+  you need it: no purse, no buying; no keys, no getting in unless Mika's
+  home; no phone, no phoning. Go back for it. Mika gives you her old tote
+  (at the door, if she sees you, or ask her about POCKETS), and the bag
+  goes everywhere after that
+- the yukata: left over right. Wrap it the other way and the first
+  person you meet tells you, in horror, that that's for the dead (and
+  you can see it on the doll, if you know). At Sakura Night a yukata
+  wins extra hearts
+- getting home: after you've talked to Yui about the stalker, she walks
+  home with you after the shifts you work together, a different walk
+  each time. The first time she teaches you how: together, bright
+  streets, keys ready, text when you're in. While she's with you, the
+  man in the beige coat doesn't follow
 
 You need the loo every few hours (the right one). Put it off and it
 costs you Smarts, then Nerve; put it off for hours and you have an
