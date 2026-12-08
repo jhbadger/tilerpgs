@@ -2195,7 +2195,10 @@ each thing on as you choose it:
   floral), a cardigan, an off-shoulder top, a yellow plaid blazer... or
   a **dress** (sundress, shirt dress, floral, little black dress,
   Lolita, and, if you earn it, a maid's uniform), which does the bottom
-  too
+  too; or **cosplay** from Second Chance: Princess Seren's Moonveil
+  gown and the healer's robes from *Starfall Online*, Kenji's game, and
+  the dress from *Pastel Comet*, the magical-girl show Yui pretends she
+  doesn't watch
 - **Bottom**: jeans, a pleated skirt, shorts, white trousers, track
   pants, a mini, a long skirt, leather, microskirts (black, denim, a
   white tennis one), and the yellow plaid mini that goes with the
@@ -2205,14 +2208,16 @@ each thing on as you choose it:
   pink platforms); and boots (fluffy white, pink ankle boots with bows,
   brown knee-highs)
 - Later, once you've bought or been given some: **hair** things
-  (Mika's red ribbon comes in the first week), **jewellery** and
+  (Mika's red ribbon comes in the first week; Twinkle has Seren's star
+  tiara and cat ears), **jewellery** and
   **perfume**, each a new slot at the dresser
 
 Up and down choose a slot, left and right change it, Done gets you
 dressed (or tap: left half back, right half on). Each piece has a style:
-cute, cool, elegant, sporty, casual, bold or boyish. Pieces that match
-make your Style higher. Your old hoodie and jeans are boyish, and Kenji
-notices them. A top that needs a bra, worn without one, costs Nerve
+cute, cool, elegant, sporty, casual, bold, boyish or cosplay. Pieces that
+match make your Style higher. Your old hoodie and jeans are boyish, and
+Kenji notices them. He loves cosplay above everything, and the princess
+most of all. A top that needs a bra, worn without one, costs Nerve
 all day. Wear the same top two days running and somebody says so. A
 fitting room at Petal Boutique or Second Chance works like the dresser.
 

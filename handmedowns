@@ -385,7 +385,8 @@ SLOT_NAMES = {"panties": "Knickers", "bra": "Bra", "top": "Top",
               "jewel": "Jewellery", "scent": "Perfume"}
 OPTIONAL = {"bra", "hair", "jewel", "scent"}
 LATER = ("hair", "jewel", "scent")      # slots you get once you own one
-TAGS = ("cute", "cool", "elegant", "sporty", "casual", "bold", "boyish")
+TAGS = ("cute", "cool", "elegant", "sporty", "casual", "bold", "boyish",
+        "cosplay")
 
 CLOTHES = {
     # knickers
@@ -466,6 +467,14 @@ CLOTHES = {
                  "#ffffff"), "frilly", 3, 7500),
     "d_maid": ("top", "maid uniform (Ribbon Café's)", ("cute",),
                ("#2a2230", "#ffffff"), "maid", 2, -1),
+    # cosplay (Starfall Online, Kenji's game; Pastel Comet, on TV)
+    "d_princess": ("top", "Princess Seren's Moonveil gown (Starfall "
+                   "Online)", ("cosplay", "elegant"), ("#a8c8f8",
+                   "#f0c840"), "gown", 3, 9800),
+    "d_healer": ("top", "Starfall healer's robes", ("cosplay", "casual"),
+                 ("#f4f4f0", "#3ab070"), "robe", 2, 5500),
+    "d_magical": ("top", "Pastel Comet magical-girl dress", ("cosplay",
+                  "cute"), ("#f878b0", "#ffffff"), "magical", 2, 6500),
     # bottoms
     "s_jeans": ("bottom", "your old jeans, belted tight", ("casual",
                 "boyish"), ("#3a5a8a", "#8a5a2a"), "jeans", 0, 0),
@@ -539,6 +548,10 @@ CLOTHES = {
                  ("#ffc0d8", "#ffffff"), "flower", 2, 1200),
     "h_cap": ("hair", "baseball cap, backwards", ("sporty", "boyish"),
               ("#2a6ad0", "#f4f4f4"), "cap", 1, 1500),
+    "h_tiara": ("hair", "Princess Seren's star tiara", ("cosplay",
+                "elegant"), ("#f0c840", "#8ad0f8"), "tiara", 1, 1500),
+    "h_catears": ("hair", "cat-ear headband", ("cosplay", "cute"),
+                  ("#2a2230", "#f8a8c8"), "catears", 1, 900),
     # jewellery
     "j_heart": ("jewel", "silver heart necklace", ("cute",), ("#e0e4f0",
                 "#ff7aa0"), "necklace", 1, 2000),
@@ -558,9 +571,10 @@ CLOTHES = {
                   ("#d8b890", "#6a4a3a"), "mist", 2, 4800),
 }
 DRESSES = {k for k, v in CLOTHES.items() if v[4] in (
-    "sundress", "shirtdress", "floral", "lbd", "frilly", "maid")}
+    "sundress", "shirtdress", "floral", "lbd", "frilly", "maid", "gown",
+    "robe", "magical")}
 HOOKED = {"b_white", "b_pink", "b_black", "b_bralette"}     # hooks!
-LIGHT = {"s_white", "d_sundress", "p_white", "s_micro_pleat"}    # where a stain would show
+LIGHT = {"s_white", "d_sundress", "p_white", "s_micro_pleat", "d_healer"}    # where a stain would show
 NEEDS_BRA = {"t_crop", "t_silk", "t_offshoulder", "d_black", "t_tank",
              "d_sundress", "t_blouse"}
 # Mika's old things, and yours, in the dresser on the first morning
@@ -877,14 +891,20 @@ def garment(it, peek=None):
         fill(_torso(28, 37, 1) | _arm(-1, 27, 30, 1) | _arm(1, 27, 30, 1))
         fill({(x, 28) for x in range(9, 31) if x % 2}, c2)
     elif kind in ("sundress", "shirtdress", "floral", "lbd", "frilly",
-                  "maid"):
+                  "maid", "gown", "robe", "magical"):
         long = {"sundress": 52, "shirtdress": 54, "floral": 53, "lbd": 48,
-                "frilly": 51, "maid": 52}[kind]
-        top = _torso(27 if kind in ("sundress", "lbd") else 24, 37)
-        if kind in ("shirtdress", "floral", "frilly", "maid"):
+                "frilly": 51, "maid": 52, "gown": 61, "robe": 57,
+                "magical": 46}[kind]
+        top = _torso(27 if kind in ("sundress", "lbd") else
+                     26 if kind == "magical" else 24, 37)
+        if kind in ("shirtdress", "floral", "frilly", "maid", "gown",
+                    "magical"):
             top |= _arm(-1, 24, 28, 1 if kind != "shirtdress" else 0)
             top |= _arm(1, 24, 28, 1 if kind != "shirtdress" else 0)
-        skirt = _flare(37, long, 6, 11 if kind != "lbd" else 8)
+        if kind == "robe":                  # long, wide sleeves
+            top |= _arm(-1, 24, 43, 1) | _arm(1, 24, 43, 1)
+        skirt = _flare(37, long, 6, {"lbd": 8, "gown": 13, "robe": 10,
+                                     "magical": 11}.get(kind, 11))
         if peek == "panties":
             skirt = set()
         fill(top | skirt)
@@ -909,6 +929,31 @@ def garment(it, peek=None):
             fill({(x, y) for (x, y) in skirt if y in (long, long - 3)}, c2)
             fill({(x, y) for y in (23, 24) for x in range(15, 25)}, c2)
             fill({(18, 33), (19, 33), (20, 33), (21, 33)}, c2)
+        elif kind == "gown":
+            gold = c2
+            fill({(x, y) for y in (24, 25) for x in range(15, 25)}, gold)
+            fill({(x, 37) for x in range(13, 27)}, gold)
+            fill({(x, y) for (x, y) in skirt if y >= long - 1}, gold)
+            fill({(x, y) for (x, y) in skirt if (x - 20) % 6 == 0 and
+                  y > 40}, mix(c1, "#ffffff", 0.45))     # the folds
+            fill({(19, 29), (20, 29), (18, 30), (19, 30), (20, 30),
+                  (21, 30), (19, 31), (20, 31)}, gold)   # the star
+            fill({(x, y) for (x, y) in skirt if (x * 5 + y * 7) % 13 == 0
+                  and y < long - 2}, "#ffffff")          # moon-glitter
+        elif kind == "robe":
+            fill({(x, y) for (x, y) in px if x in (19, 20)}, c2)
+            fill({(x, y) for (x, y) in skirt if y >= long - 1}, c2)
+            fill({(x, y) for (x, y) in px if y in (42, 43) and
+                  (x < 13 or x > 26)}, c2)            # the cuffs
+            fill({(16, 29), (15, 30), (16, 30), (17, 30), (16, 31)}, c2)
+            fill({(x, 37) for x in range(13, 27)}, shade(c1, 0.8))
+        elif kind == "magical":
+            fill({(x, y) for (x, y) in skirt if y in (long, long - 3)}, c2)
+            fill({(x, y) for (x, y) in px if y == 26}, c2)
+            fill({(17, 28), (18, 29), (21, 29), (22, 28), (17, 30),
+                  (22, 30), (19, 29), (20, 29)}, c2)   # a big bow
+            fill({(19, 30), (20, 30)}, "#f8e040")       # its star
+            fill(_arm(-1, 38, 43) | _arm(1, 38, 43), c2)  # gloves
         elif kind == "maid":
             apron = {(x, y) for y in range(33, long - 1)
                      for x in range(15, 25)}
@@ -994,6 +1039,20 @@ def garment(it, peek=None):
         fill({(x, 23) for x in range(17, 23)} | {(16, 22), (23, 22)})
         fill({(19, 24), (20, 24), (19, 25), (20, 25), (18, 24), (21, 24)},
              c2)
+    elif kind == "tiara":
+        fill({(x, 4) for x in range(15, 25)} | {(16, 3), (18, 3), (21, 3),
+                                                  (23, 3), (19, 2),
+                                                  (20, 2), (19, 1),
+                                                  (20, 1)})
+        fill({(19, 3), (20, 3)}, c2)
+    elif kind == "catears":
+        for cx in (14, 25):
+            ear = {(x, y) for y in range(0, 5) for x in range(cx - 2,
+                                                              cx + 3)
+                   if abs(x - cx) <= y // 2 + (1 if y > 2 else 0)}
+            fill(ear)
+            fill({(cx, 3), (cx, 4)}, c2)
+        fill({(x, 5) for x in range(12, 28)})
     elif kind == "earrings":
         fill({(12, 15), (27, 15), (12, 16), (27, 16)})
     elif kind == "choker":
@@ -1211,7 +1270,7 @@ def player_rows(p, wear, dressed):
         "dress" if top in DRESSES else "pj")
     if top in DRESSES:
         long = CLOTHES[top][4] in ("shirtdress", "floral", "maid",
-                                   "sundress")
+                                   "sundress", "gown", "robe")
         body = ["....cccccccc....", "...kcccccccck...", "...kccddddcck...",
                 "....cccccccc....", "...cccccccccc...", "..cccccccccccc..",
                 ".....kk..kk....." if not long else
@@ -1273,6 +1332,12 @@ def player_rows(p, wear, dressed):
         elif k == "headband":
             for x in range(4, 12):
                 rows[2][x] = "r"
+        elif k == "tiara":
+            for x in range(6, 10):
+                rows[1][x] = "r"
+            rows[0][7] = rows[0][8] = "r"
+        elif k == "catears":
+            rows[0][4] = rows[0][11] = rows[1][4] = rows[1][11] = "r"
         else:
             rows[1][11] = rows[1][12] = rows[2][12] = "r"
     return ["".join(r) for r in rows]
@@ -2733,12 +2798,12 @@ WEAR_SHOP = {
                 "s_long", "s_leather", "f_vanilla", "x_pumps", "x_stiletto",
                 "x_fluffy", "x_kneeboot", "t_plaid_blazer", "s_plaid_mini",
                 "s_micro_black", "t_bandeau_black", "t_crop_stripe"),
-    "goro": ("t_cardigan", "t_tank", "t_jacket", "d_floral", "s_black",
+    "goro": ("d_princess", "d_healer", "d_magical", "t_cardigan", "t_tank", "t_jacket", "d_floral", "s_black",
              "s_track", "h_cap", "x_maryjane_red", "x_platform",
              "x_ankleboot", "s_micro_denim", "s_micro_pleat",
              "t_crop_white", "t_crop_hoodie", "t_bandeau_pink",
              "t_bandeau_floral"),
-    "kiki": ("x_strappy", "h_star", "h_scrunchie", "h_headband", "h_flower", "j_heart",
+    "kiki": ("x_strappy", "h_tiara", "h_catears", "h_star", "h_scrunchie", "h_headband", "h_flower", "j_heart",
              "j_pearls", "j_choker", "j_beads", "f_sakura"),
     "sato": ("p_period", "f_citrus"),
 }
@@ -2782,16 +2847,19 @@ GIFT_LIKES = {
 # How each likes each style you wear: a point or two, or less than none.
 STYLE_LIKES = {
     "kenji": {"casual": 2, "sporty": 1, "boyish": 1, "cute": 1, "cool": 1,
-              "bold": -1},
+              "bold": -1, "cosplay": 3},
     "ren": {"elegant": 2, "cool": 2, "sporty": 1, "bold": 1, "boyish": -1},
-    "yui": {"cute": 2, "elegant": 1, "casual": 1, "bold": -1},
+    "yui": {"cute": 2, "elegant": 1, "casual": 1, "bold": -1,
+            "cosplay": 1},
     "natsuki": {"sporty": 2, "casual": 1, "cool": 1, "boyish": 1,
                 "cute": -1, "elegant": -1},
     "aya": {"elegant": 1, "cute": 1, "bold": 2, "cool": 1, "boyish": -2,
-            "casual": -1, "sporty": -1},
-    "mika": {"cute": 2, "elegant": 1, "bold": 1, "cool": 1, "boyish": -1},
-    "chouchou": {"cute": 2, "elegant": 1, "boyish": -2},
-    "kanzaki": {"elegant": 2, "cool": 1, "bold": 1, "boyish": -2},
+            "casual": -1, "sporty": -1, "cosplay": -1},
+    "mika": {"cute": 2, "elegant": 1, "bold": 1, "cool": 1, "boyish": -1,
+             "cosplay": 1},
+    "chouchou": {"cute": 2, "elegant": 1, "boyish": -2, "cosplay": 2},
+    "kanzaki": {"elegant": 2, "cool": 1, "bold": 1, "boyish": -2,
+                "cosplay": -1},
 }
 
 
@@ -3220,6 +3288,8 @@ ROLE_TALK = {
 }
 
 # What they think of what you're wearing: love, like, meh, dislike.
+ITEM_LOVE = {("kenji", "d_princess"): 6, ("kenji", "d_healer"): 5,
+             ("kenji", "h_tiara"): 2, ("yui", "d_magical"): 6}
 REACT = {
     "kenji": ("You look... wow. I mean. Comfortable. You look comfortable. "
               "I like... comfortable.",
@@ -3259,6 +3329,32 @@ REACT = {
 }
 # Special things, the first time each of them sees each.
 ITEM_REACT = {
+    ("kenji", "d_princess"): "That's... that's Princess Seren. The Moonveil "
+                             "gown. Patch 3.2. Do you know how many times "
+                             "I've died keeping her alive? FOUR HUNDRED. "
+                             "...Can I take a photo? For the guild. For "
+                             "science.",
+    ("kenji", "d_healer"): "Healer robes. HEALER robes. Starfall. You play "
+                           "HEALER? Raid with me. Thursday. I'm not even "
+                           "asking. I'm begging.",
+    ("kenji", "h_tiara"): "And the star tiara. You did the TIARA. Nobody "
+                          "does the tiara.",
+    ("kenji", "h_catears"): "Cat ears. Okay. Okay. I'm fine. I'm totally "
+                            "fine. Why is it hot in here?",
+    ("kenji", "d_magical"): "Is that Pastel Comet? Yui watches that. "
+                            "Everyone pretends they don't.",
+    ("yui", "d_magical"): "PASTEL COMET! 'By the light of the falling "
+                          "star...' Oh no, I said that out loud. ...You "
+                          "look exactly like her.",
+    ("yui", "h_catears"): "Ears! Can I... no. I won't. ...Can I?",
+    ("mika", "d_princess"): "A PRINCESS. My little sister is an actual "
+                            "PRINCESS. Twirl. TWIRL.",
+    ("aya", "d_princess"): "Babe. It's not a convention. ...Okay, fine, the "
+                           "gown's well made.",
+    ("natsuki", "d_healer"): "Are you... a priest? A ghost? Is it a club "
+                             "thing?",
+    ("ren", "d_princess"): "Did I miss a ball? Nobody invites me to "
+                           "balls.",
     ("aya", "t_plaid_blazer"): "Yellow plaid, head to toe? Babe. That's "
                                "not an outfit, that's a whole "
                                "personality. I'm obsessed.",
@@ -6409,6 +6505,8 @@ class Game(tilerpg.game.Game):
             if (role, it) in ITEM_REACT and self.once("seen:%s:%s" % (role,
                                                                        it)):
                 self.npc_say(mob, ITEM_REACT[(role, it)])
+                if (role, it) in ITEM_LOVE:
+                    self.love(role, ITEM_LOVE[(role, it)])
                 if role == "kenji" and it in OLD_YOU:
                     self.st["sus"] += 1
         if role == "aya" and self.st.get("same") and \
@@ -6893,6 +6991,10 @@ class Game(tilerpg.game.Game):
                      "it. It was you, last year.", "info")
             return
         a, b = block
+        if any("cosplay" in CLOTHES[it][2] for it in
+               self.p["wear"].values()) and self.once("cosplay_class"):
+            self.say("Dr. Ishida looks at your outfit for a long moment, "
+                     "and decides it is not his problem.", "info")
         if self.day_no() == 11 and a == CLASS[0][0] and st["quiz"] is None:
             self.take_quiz()
             return
@@ -7901,6 +8003,18 @@ def selftest():
                 assert ch == "." or ch in pal, (ch, wear)
     for (role, it) in ITEM_REACT:
         assert it in CLOTHES, it
+    # Kenji loves the princess
+    assert outfit_tags({"top": "d_princess", "hair": "h_tiara"})[
+        "cosplay"] == 2
+    g = headless_game(2)
+    g.p["wear"] = {"panties": "p_white", "top": "d_princess",
+                   "hair": "h_tiara", "shoes": "x_strappy"}
+    g.p["dressed"] = True
+    assert g.outfit_tier("kenji") == 0, g.outfit_tier("kenji")
+    kenji = mob_of(g, "kenji")
+    before = g.st["aff"]["kenji"]
+    g.outfit_react(kenji)
+    assert g.st["aff"]["kenji"] >= before + 3 + 6 + 2, g.st["aff"]
     # the yellow plaid's better as a set
     half = outfit_style({"top": "t_plaid_blazer", "bottom": "s_micro_black"})
     both = outfit_style({"top": "t_plaid_blazer", "bottom": "s_plaid_mini"})
