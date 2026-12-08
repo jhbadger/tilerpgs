@@ -2224,7 +2224,15 @@ bra is up to you. Busty, going without costs Nerve all day (more in a
 thin top), and people say so: Aya approves, Mika despairs, Yui offers
 her cardigan, Kenji studies the ceiling. A few people also remark on a
 busty figure the first time you meet, with practical advice, mostly
-about bras. Wear the same top two days running and somebody says so. A
+about bras.
+
+What's underneath matters too, though nobody sees it. Lace knickers are
+worth a point of Nerve, and so is a matching set (white and white, pink
+and pink, black lace, lavender, or the grey sports set). Boyshorts are
+comfy: needing the loo bothers you less. Period knickers stop a leak.
+The sports bra helps on a run with Natsuki; busty without one, a run's
+a disaster. The lavender bralette is pretty but no support: busty,
+you'll feel it, but nobody else will notice. Wear the same top two days running and somebody says so. A
 fitting room at Petal Boutique or Second Chance works like the dresser.
 
 ### Being a girl

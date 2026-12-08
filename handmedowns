@@ -588,6 +588,11 @@ SKIRTS = {k for k, v in CLOTHES.items() if v[4] in (
     "pleated", "mini", "long", "micro", "micropleat", "plaidmini")}
 CROPPED = {"crop", "croptank", "crophoodie", "cropstripe", "bandeau"}
 SETS = ({"t_plaid_blazer", "s_plaid_mini"},)    # better together
+# A bra and knickers that match: nobody knows but you (Nerve +1).
+MATCHING = {("b_white", "p_white"), ("b_pink", "p_bow"),
+            ("b_black", "p_lace_black"), ("b_bralette", "p_lace_lav"),
+            ("b_sports", "p_boyshorts")}
+SOFT = {"b_bralette"}       # pretty, and holds up approximately nothing
 HEELS = {"pumps", "stiletto", "strappy", "platform"}
 SHOE_KIND = {k: v[4] for k, v in CLOTHES.items() if v[0] == "shoes"}
 
@@ -4226,6 +4231,8 @@ Every morning: the dresser. Knickers, a bra if you
 like, a top, a bottom (not with a dress), shoes, and,
 once you've got some, hair things, jewellery, perfume.
 If you're busty, going without a bra costs Nerve.
+Underneath counts: lace, or a matching set, gives
+you Nerve; boyshorts are comfy.
 People notice what you wear; some like one style,
 some another. Same top two days running? People
 notice that too.
@@ -4666,18 +4673,21 @@ class Game(tilerpg.game.Game):
                 v -= 3
             if st.get("same"):
                 v -= 1
+        comfy = p["dressed"] and p["wear"].get("panties") == "p_boyshorts"
         if s == "Nerve":
             if st.get("aware"):
                 v -= 2 if p["wear"].get("top") in NEEDS_BRA else 1
             if p["dressed"] and p["wear"].get("panties") in (
                     "p_lace_black", "p_lace_lav"):
                 v += 1
-            if need >= 120:
+            if self.matching():
+                v += 1
+            if need >= 120 and not comfy:
                 v -= 1
-        if s == "Smarts":
+        if s == "Smarts":               # boyshorts: desperate, but comfy
             if need >= 120:
-                v -= 3
-            elif need >= 90:
+                v -= 2 if comfy else 3
+            elif need >= 90 and not comfy:
                 v -= 1
         if s in ("Nerve", "Smarts") and self.cramps():
             v -= 2
@@ -5604,7 +5614,8 @@ class Game(tilerpg.game.Game):
     # ── The dresser ─────────────────────────────────────────────────────
 
     def slot_choices(self, slot, wear):
-        own = [it for it in self.p["wardrobe"] if CLOTHES[it][0] == slot]
+        own = [it for it in dict.fromkeys(self.p["wardrobe"])
+               if CLOTHES[it][0] == slot]
         own.sort(key=lambda it: list(CLOTHES).index(it))
         if slot == "bottom" and wear.get("top") in DRESSES:
             return [None]
@@ -5779,7 +5790,8 @@ class Game(tilerpg.game.Game):
         p["dressed"] = True
         st["stain"] = False
         st["wet"] = False
-        st["aware"] = self.busty() and not bra
+        st["aware"] = self.busty() and (not bra or bra in SOFT)
+        st["braless"] = self.busty() and not bra
         st["same"] = wear["top"] == st.get("yesterday") and \
             self.day_no() > 0
         if wear["top"] not in st["worn"]:
@@ -5788,9 +5800,16 @@ class Game(tilerpg.game.Game):
         self.paint_you()
         self.say("You get dressed: %s." % self.wear_names(), "info")
         if st["aware"]:
-            self.say("No bra. You feel... very aware of it, with every "
-                     "step. (Nerve -%d till you change.)" % (
+            self.say(("No bra. You feel... very aware of it, with every "
+                      "step." if not bra else
+                      "The bralette is soft and pretty and holds up "
+                      "approximately nothing. You'll feel it all day, but "
+                      "nobody else will notice.") +
+                     " (Nerve -%d till you change.)" % (
                          2 if wear["top"] in NEEDS_BRA else 1), "body")
+        if self.matching(wear):
+            self.say("(A matching set underneath. Nobody knows but you. "
+                     "You know. Nerve +1.)", "good")
         if st["same"]:
             self.say("(That's what you wore yesterday. Somebody will "
                      "notice. Somebody always notices.)", "info")
@@ -5896,6 +5915,16 @@ class Game(tilerpg.game.Game):
                          "people will notice." % (
                              2 if wear["top"] in NEEDS_BRA else 1),
                          INK_DIM))
+        elif self.busty() and wear.get("bra") in SOFT:
+            info.append(("A bralette: pretty, but no support. You'll feel "
+                         "it (Nerve -%d); nobody else will." % (
+                             2 if wear.get("top") in NEEDS_BRA else 1),
+                         INK_DIM))
+        if self.matching(wear):
+            info.append(("A matching set underneath (Nerve +1).", GOOD))
+        if wear.get("panties") == "p_boyshorts":
+            info.append(("Boyshorts: comfy. Needing the loo bothers you "
+                         "less.", INK_DIM))
         if self.st.get("period") == "on" and (
                 wear.get("bottom") in LIGHT or wear.get("top") in LIGHT):
             info.append(("White, this week? Brave.", INK_DIM))
@@ -6164,7 +6193,7 @@ class Game(tilerpg.game.Game):
         self.p["dressed"] = False
         st["stain"] = False
         st["wet"] = False
-        st["aware"] = False
+        st["aware"] = st["braless"] = False
         self.paint_you()
         n = (7 * 60 - m) % DAY
         self.sleeping = True
@@ -6613,6 +6642,13 @@ class Game(tilerpg.game.Game):
     def busty(self):
         return self.p.get("figure") == "Busty"
 
+    def matching(self, wear=None):
+        if wear is None:
+            if not self.p["dressed"]:
+                return False
+            wear = self.p["wear"]
+        return (wear.get("bra"), wear.get("panties")) in MATCHING
+
     def figure_react(self, mob):
         """A busty you: noticed the first time, and without a bra."""
         role = mob.role
@@ -6621,7 +6657,7 @@ class Game(tilerpg.game.Game):
         if role in FIRST_MEET_BUSTY and role != "mika" and \
                 self.once("busty:" + role):     # the first time you talk
             self.npc_say(mob, FIRST_MEET_BUSTY[role])
-        if self.st.get("aware") and role in NOBRA_REACT and \
+        if self.st.get("braless") and role in NOBRA_REACT and \
                 self.today("nobra:" + role):
             line, n = NOBRA_REACT[role]
             self.npc_say(mob, line)
@@ -7036,6 +7072,21 @@ class Game(tilerpg.game.Game):
             n += 1
         if where == "track" and self.wearing("s_track"):
             n += 2
+        if where == "track":
+            bra = self.p["wear"].get("bra") if self.p["dressed"] else None
+            if bra == "b_sports":
+                text += " Your sports bra does exactly what it says. " \
+                    "You keep up for a whole extra lap, and Natsuki " \
+                    "notices." if role == "natsuki" else " Your sports " \
+                    "bra does exactly what it says."
+                n += 3 if role == "natsuki" else 1
+            elif self.busty() and (not bra or bra in SOFT):
+                text += " Running without a proper bra turns out to be a " \
+                    "terrible idea. You do half a lap with your arms " \
+                    "folded and give up." + (
+                        " Natsuki, jogging backwards, says 'Told you,' "
+                        "very kindly." if role == "natsuki" else "")
+                n -= 3
         self.story("%s AND YOU\n\n%s" % (FIXED_NAMES[role].upper(), text))
         self.pass_time(mins)
         dest = {"cafe": ("bld", "cafe"), "arcade": ("bld", "arcade"),
@@ -8191,7 +8242,6 @@ def selftest():
     g.p["figure"] = "Flat"
     g.p["wear"] = {"panties": "p_white", "top": "t_crop", "bottom":
                    "s_jeans", "shoes": "x_canvas"}
-    g.p["wardrobe"] += ["t_crop"]
     dress(g, {"bra": None, "top": "t_crop"})
     nerve = g.stat("Nerve")
     assert not g.st["aware"]
@@ -8210,8 +8260,44 @@ def selftest():
     said = " ".join(g.shell.log[-4:])
     assert "support" not in said and "Going without" not in said, said
     clear(g)
+    # A bralette: you feel it, nobody comments.
+    g.p["wardrobe"] += ["b_bralette", "p_lace_lav", "b_black"]
+    dress(g, {"bra": "b_bralette", "top": "t_crop"})
+    assert g.st["aware"] and not g.st["braless"]
+    natsuki = mob_of(g, "natsuki")
+    g.start_talk(natsuki)
+    assert "running with me like that" not in " ".join(g.shell.log[-5:])
+    clear(g)
+    # A matching set: Nerve +1 (and lace +1 more).
+    dress(g, {"panties": "p_white", "bra": "b_black", "top": "t_tee"})
+    plain = g.stat("Nerve")
+    dress(g, {"panties": "p_white", "bra": "b_white", "top": "t_tee"})
+    assert g.matching() and g.stat("Nerve") == plain + 1
+    # Boyshorts: needing the loo bothers you less.
+    g.st["need"] = 125.0
+    desperate = g.stat("Smarts")
+    dress(g, {"panties": "p_boyshorts", "bra": "b_sports"})
+    g.st["need"] = 125.0
+    assert g.stat("Smarts") == desperate + 1, (g.stat("Smarts"), desperate)
+    g.st["need"] = 0.0
+    # The sports bra, on the track with Natsuki; a busty you without one.
+    g.turn = turn_at(g.day_no() + 1, 17 * 60)
+    g.midnight()
+    g.st["aff"]["natsuki"] = 30
+    before = g.st["aff"]["natsuki"]
+    g.outing(mob_of(g, "natsuki"), "track")
+    clear(g)
+    with_bra = g.st["aff"]["natsuki"] - before
+    dress(g, {"bra": None})
+    g.turn = turn_at(g.day_no() + 1, 17 * 60)
+    g.midnight()
+    before = g.st["aff"]["natsuki"]
+    g.outing(mob_of(g, "natsuki"), "track")
+    clear(g)
+    assert g.st["aff"]["natsuki"] - before <= with_bra - 6, (
+        with_bra, g.st["aff"]["natsuki"] - before)
     g.p["figure"] = "Flat"
-    g.st["aware"] = False
+    g.st["aware"] = g.st["braless"] = False
     # People talk about what they know: Kenji, once he's told...
     g.turn = turn_at(0, 12 * 60)
     talk_word(g, kenji, "news")
