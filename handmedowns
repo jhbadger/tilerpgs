@@ -9207,13 +9207,19 @@ class Game(tilerpg.game.Game):
             "No more rain forecast before the moon, I'm afraid. Pray.")),
             self.world))
         self.p["yen"] += 5000
+        self.sound.play("gold")
+        self.say("(Professor Kuroda gives you ¥5,000, a research grant 'for "
+                 "the data'. %s)" % ("Rain, and the machine, on %s." %
+                                     self.day_name(d) if d is not None
+                                     else "No more rain forecast."), "good")
         self.news("Professor Kuroda gave you ¥5,000 'for the data'.")
 
     def kuroda_blue(self, mob):
         self.end_talk()
         self.story(fill(KURODA_BLUE, self.world))
         self.p["stats"]["Nerve"] += 1
-        self.say("(Nerve +1.)", "good")
+        self.say("(Kuroda won't analyse the blue capsule: what to do with "
+                 "it is yours. Nerve +1.)", "good")
 
     def capsule_to_kuroda(self, mob):
         st = self.st
