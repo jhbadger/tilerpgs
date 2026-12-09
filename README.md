@@ -2210,8 +2210,11 @@ each thing on as you choose it:
   brown knee-highs)
 - Later, once you've bought or been given some: **hair** things
   (Mika's red ribbon comes in the first week; Twinkle has Seren's star
-  tiara and cat ears), **jewellery**,
-  **perfume** and a **bag** (Mika's old I ♥ NY tote; Twinkle and Second
+  tiara and cat ears), **jewellery** (a necklace, a choker or a
+  bracelet), **earrings** worn alongside it (all clip-ons: pearls,
+  cherry-blossom studs, gold hoops and dangly stars at Twinkle, crystal
+  drops at Petal Boutique, silly cherries and black studs at Second
+  Chance), **perfume** and a **bag** (Mika's old I ♥ NY tote; Twinkle and Second
   Chance sell more), each a new slot at the dresser
 
 Up and down choose a slot, left and right change it, Done gets you
@@ -2267,6 +2270,19 @@ Each lesson is a first time, and each is worth a point:
   each time. The first time she teaches you how: together, bright
   streets, keys ready, text when you're in. While she's with you, the
   man in the beige coat doesn't follow
+
+**Style** is your clothes plus what you've learned (minus a stain,
+yesterday's top, or juggling with no bag), and it counts:
+
+- a **first impression**: the first time you talk to Kenji, Yui, Ren,
+  Natsuki or Aya, a Style roll for three hearts and a line of their own
+- **outings**: a Style roll for two hearts more, and somebody stares
+- **Sakura Night**: a Style roll under the first lantern, three hearts
+- **nights together** go well a little more often in Style
+- at Style 12 or more, Petal Boutique, Second Chance and Twinkle take
+  10% off, because you wear their things well (Mika's 20% beats it)
+- maid café tips (¥100 an hour for each point over 5), and the audition,
+  where Style 10 gets you in even if Chouchou doesn't love the outfit
 
 You need the loo every few hours (the right one). Put it off and it
 costs you Smarts, then Nerve; put it off for hours and you have an

@@ -381,12 +381,13 @@ ITEMS_ON_MAP = set()
 # later, when you've got some.
 
 SLOTS = ("panties", "bra", "top", "bottom", "shoes", "hair", "jewel",
-         "scent", "bag")
+         "ears", "scent", "bag")
 SLOT_NAMES = {"panties": "Knickers", "bra": "Bra", "top": "Top",
               "bottom": "Bottom", "shoes": "Shoes", "hair": "Hair",
-              "jewel": "Jewellery", "scent": "Perfume", "bag": "Bag"}
-OPTIONAL = {"bra", "hair", "jewel", "scent", "bag"}
-LATER = ("hair", "jewel", "scent", "bag")   # slots once you own one
+              "jewel": "Jewellery", "ears": "Earrings", "scent": "Perfume",
+              "bag": "Bag"}
+OPTIONAL = {"bra", "hair", "jewel", "ears", "scent", "bag"}
+LATER = ("hair", "jewel", "ears", "scent", "bag")   # once you own one
 TAGS = ("cute", "cool", "elegant", "sporty", "casual", "bold", "boyish",
         "cosplay")
 
@@ -563,13 +564,27 @@ CLOTHES = {
     # jewellery
     "j_heart": ("jewel", "silver heart necklace", ("cute",), ("#e0e4f0",
                 "#ff7aa0"), "necklace", 1, 2000),
-    "j_pearls": ("jewel", "pearl earrings (clip-on: you are not ready)",
+    "j_pearls": ("ears", "pearl earrings (clip-on: you are not ready)",
                  ("elegant",), ("#fff8f0", "#e0d8d0"), "earrings", 2,
                  3000),
     "j_choker": ("jewel", "black velvet choker", ("cool", "bold"),
                  ("#1a1a1e", "#c8c8d0"), "choker", 1, 1500),
     "j_beads": ("jewel", "rainbow bead bracelet", ("casual", "cute"),
                 ("#f04a4a", "#4ab0f0"), "bracelet", 1, 600),
+    # earrings (all clip-ons and magnets: your ears aren't pierced)
+    "e_sakura": ("ears", "tiny cherry-blossom studs", ("cute",),
+                 ("#ffb8d0", "#f8e070"), "studs", 1, 1200),
+    "e_hoops": ("ears", "big gold hoops", ("bold", "cool"), ("#f0c840",
+                "#b88a20"), "hoops", 2, 2500),
+    "e_stars": ("ears", "dangly star earrings", ("cute", "bold"),
+                ("#f8e040", "#c8c8d0"), "stars", 1, 1600),
+    "e_drops": ("ears", "crystal drop earrings", ("elegant",),
+                ("#c8ecff", "#e0e4f0"), "drops", 2, 3800),
+    "e_cherries": ("ears", "cherry earrings, slightly silly",
+                   ("cute", "casual"), ("#e0303a", "#4aa040"), "cherries",
+                   1, 700),
+    "e_black": ("ears", "little black studs", ("cool",), ("#1e1c22",
+                "#6a6a78"), "studs", 1, 900),
     # perfume
     "f_citrus": ("scent", "Citrus Splash body mist", ("sporty", "casual"),
                  ("#f8d040", "#a0e060"), "mist", 1, 800),
@@ -1122,8 +1137,22 @@ def garment(it, peek=None, wrong=False):
             fill(ear)
             fill({(cx, 3), (cx, 4)}, c2)
         fill({(x, 5) for x in range(12, 28)})
-    elif kind == "earrings":
-        fill({(12, 15), (27, 15), (12, 16), (27, 16)})
+    elif kind in ("earrings", "studs", "hoops", "stars", "drops",
+                  "cherries"):
+        one = {                         # the left ear's; the right mirrors
+            "earrings": ({(12, 15), (12, 16)}, set()),
+            "studs": ({(12, 16)}, {(12, 15)}),
+            "hoops": ({(12, 16), (11, 17), (11, 18), (11, 19), (12, 20),
+                       (13, 19), (13, 18)}, set()),
+            "stars": ({(12, 18), (11, 19), (12, 19), (13, 19), (12, 20)},
+                      {(12, 16), (12, 17)}),
+            "drops": ({(12, 18), (11, 19), (12, 19), (13, 19), (12, 20)},
+                      {(12, 16), (12, 17)}),
+            "cherries": ({(11, 18), (11, 19), (13, 18), (13, 19)},
+                         {(12, 16), (11, 17), (13, 17)}),
+        }[kind]
+        for pts, c in zip(one, (c1, c2)):
+            fill(pts | {(39 - x, y) for (x, y) in pts}, c)
     elif kind == "choker":
         fill({(x, 21) for x in range(18, 22)} | {(x, 22) for x in
                                                  range(18, 22)})
@@ -1263,8 +1292,8 @@ def doll(p, wear, dressed=True, peek=None, bg=None):
         top = wear.get("top")
         hide_top = peek == "bra" and wear.get("bra")
         hide_bottom = peek in ("panties",)
-        for slot in ("panties", "bra", "bottom", "top", "jewel", "bag",
-                     "hair"):
+        for slot in ("panties", "bra", "bottom", "top", "jewel", "ears",
+                     "bag", "hair"):
             it = wear.get(slot)
             if not it:
                 continue
@@ -1288,9 +1317,9 @@ def doll(p, wear, dressed=True, peek=None, bg=None):
     order = [layers[0], layers[1], ("feet", feet)] + clothes + \
         [layers[2], layers[3]]
     # the hair in front goes over the face, but not over a hat or a bow
-    acc = [c for c in clothes if c[0] == "hair"]
-    if acc:
-        order = [o for o in order if o[0] != "hair"] + acc
+    acc = [c for c in clothes if c[0] in ("hair", "ears")]
+    if acc:                     # (and earrings show through your hair)
+        order = [o for o in order if o[0] not in ("hair", "ears")] + acc
     grid = [[None] * DW for _ in range(DH)]
     for name, px in order:
         for (x, y), c in px.items():
@@ -1298,7 +1327,8 @@ def doll(p, wear, dressed=True, peek=None, bg=None):
                 continue
             if c == "_skin":
                 c = skin
-            edge = name not in ("face", "skin", "hairfront", "hairback") \
+            edge = name not in ("face", "skin", "hairfront", "hairback",
+                                "ears") \
                 and any((x + dx, y + dy) not in px for dx, dy in DIRS)
             grid[y][x] = shade(c, 0.78) if edge else c
     out = [row[:] for row in grid]
@@ -2865,6 +2895,7 @@ FRIENDS = ("mika", "aya")                       # who you'll be close to
 CLOSE = HEARTS + FRIENDS
 ROMANCE = HEARTS + ("aya",)     # who you might kiss (never Mika)
 KISS_AT, NIGHT_AT = 71, 95      # hearts it takes
+STYLE_DISCOUNT = 12     # Style that gets you 10% off at the clothes shops
 KNOWN_AT_START = ("mika", "kenji", "yui", "natsuki", "kuroda", "ishida")
 
 # What there is to buy, and where: item, price.  Clothes are in CLOTHES.
@@ -2878,17 +2909,17 @@ SHOP = {
     "lantern": (("paper lantern", 300),),
 }
 WEAR_SHOP = {
-    "kanzaki": ("d_yukata_pink", "p_lace_lav", "p_lace_black", "b_bralette", "b_black",
+    "kanzaki": ("e_drops", "d_yukata_pink", "p_lace_lav", "p_lace_black", "b_bralette", "b_black",
                 "t_silk", "t_offshoulder", "d_black", "d_lolita", "s_mini",
                 "s_long", "s_leather", "f_vanilla", "x_pumps", "x_stiletto",
                 "x_fluffy", "x_kneeboot", "t_plaid_blazer", "s_plaid_mini",
                 "s_micro_black", "t_bandeau_black", "t_crop_stripe"),
-    "goro": ("g_backpack", "d_princess", "d_healer", "d_magical", "t_cardigan", "t_tank", "t_jacket", "d_floral", "s_black",
+    "goro": ("e_cherries", "e_black", "g_backpack", "d_princess", "d_healer", "d_magical", "t_cardigan", "t_tank", "t_jacket", "d_floral", "s_black",
              "s_track", "h_cap", "x_maryjane_red", "x_platform",
              "x_ankleboot", "s_micro_denim", "s_micro_pleat",
              "t_crop_white", "t_crop_hoodie", "t_bandeau_pink",
              "t_bandeau_floral"),
-    "kiki": ("g_cross", "g_clutch", "x_strappy", "h_tiara", "h_catears", "h_star", "h_scrunchie", "h_headband", "h_flower", "j_heart",
+    "kiki": ("e_sakura", "e_hoops", "e_stars", "g_cross", "g_clutch", "x_strappy", "h_tiara", "h_catears", "h_star", "h_scrunchie", "h_headband", "h_flower", "j_heart",
              "j_pearls", "j_choker", "j_beads", "f_sakura"),
     "sato": ("p_period", "f_citrus"),
 }
@@ -3885,6 +3916,25 @@ NIGHT_HOOKS = ("{who} fights the hooks of your bra for a full minute, "
 NIGHT_MATCH = (2, "And they match. {who} notices: of course {who} "
                   "notices. That's what matching is FOR.")
 NIGHT_NOBRA = ("No bra to fumble with: one less thing to go wrong.")
+
+OUTING_LOOKS = [     # an outing, and you look good (a Style roll)
+    "{who} keeps looking at you when they think you're not looking.",
+    "A passer-by tells {who} they're a lucky one. {who} goes pink and "
+    "doesn't argue.",
+    "{who} takes a photo of you 'for the light'. The light is not the "
+    "point.",
+]
+FIRST_LOOK = {      # a good first impression (a Style roll)
+    "kenji": "Kenji does a double take, then a triple take, and walks "
+             "into the edge of a table.",
+    "yui": "Yui looks up from her book and forgets, visibly, which page "
+           "she was on.",
+    "ren": "Ren looks you up and down, and smiles slowly. 'Well. Hello.'",
+    "natsuki": "Natsuki looks you over, the way she sizes up the "
+               "opposition. 'Huh,' she says. 'Okay. Nice.'",
+    "aya": "Aya circles you once, like a shark, and nods. 'Okay. Okay. "
+           "I see you, babe.'",
+}
 
 ITEM_LOVE = {("kenji", "d_princess"): 6, ("kenji", "d_healer"): 5,
              ("kenji", "h_tiara"): 2, ("yui", "d_magical"): 6}
@@ -5060,6 +5110,10 @@ class Game(tilerpg.game.Game):
             p["wardrobe"] = p["wardrobe"] + [     # (a game from before
                 it for it in FIRST_WARDROBE       # there were shoes)
                 if CLOTHES[it][0] == "shoes"]
+        for slot, it in list(p.get("wear", {}).items()):
+            if it and CLOTHES[it][0] != slot:   # (earrings, from before
+                del p["wear"][slot]             # they had their own slot)
+                p["wear"].setdefault(CLOTHES[it][0], it)
         self.p = p
         self.p["held"] = self.p["out"] = 0
         self.flags = set(g.get("flags", []))
@@ -5288,7 +5342,7 @@ class Game(tilerpg.game.Game):
         out = [CLOTHES[w["top"]][1]]
         if w.get("bottom"):
             out.append(CLOTHES[w["bottom"]][1])
-        for s in ("shoes", "hair", "jewel"):
+        for s in ("shoes", "hair", "jewel", "ears"):
             if w.get(s):
                 out.append(CLOTHES[w[s]][1])
         return ", ".join(out)
@@ -6805,7 +6859,10 @@ class Game(tilerpg.game.Game):
     def price(self, mob, price):
         if mob.role == "kanzaki" and any(m.role == "mika" for m in
                                          self.area.mobs):
-            return price * 4 // 5
+            return price * 4 // 5           # Mika's discount
+        if mob.role in WEAR_SHOP and mob.role != "sato" and \
+                self.stat("Style") >= STYLE_DISCOUNT:
+            return price * 9 // 10          # you wear their things well
         return price
 
     def buy_menu(self, mob):
@@ -6826,7 +6883,9 @@ class Game(tilerpg.game.Game):
             return
         items.append(("Nothing", lambda: None))
         disc = " (Mika's discount!)" if mob.role == "kanzaki" and \
-            self.price(mob, 100) < 100 else ""
+            self.price(mob, 100) == 80 else \
+            " (10% off: you wear things well)" if \
+            self.price(mob, 100) == 90 else ""
         self.open_menu("Buy (you have ¥%d)%s:" % (self.p["yen"], disc),
                        items)
 
@@ -7195,7 +7254,8 @@ class Game(tilerpg.game.Game):
             if safe:
                 self.lose("condoms")
         bonus, under = self.underneath(boy)
-        good = random.random() < 0.65 + 0.08 * bonus
+        good = random.random() < 0.65 + 0.08 * bonus + 0.02 * (
+            self.stat("Style") - 8)
         texts = [NIGHT_ASK] + under + [
             NIGHT_FIRST if n == 0 else NIGHT_GOOD if good else NIGHT_MEH]
         if safe:
@@ -7583,6 +7643,20 @@ class Game(tilerpg.game.Game):
             wear = self.p["wear"]
         return (wear.get("bra"), wear.get("panties")) in MATCHING
 
+    def first_impression(self, mob):
+        """The first time you talk to someone who matters: how you look,
+        before you've said a word."""
+        role = mob.role
+        who = FIXED_NAMES[role]
+        if self.test("Style", 0, "Style, a first impression"):
+            self.say(FIRST_LOOK.get(role, "%s looks at you a beat longer "
+                                          "than they meant to." % who),
+                     "heart")
+            self.love(role, 3, "a good first impression")
+        else:
+            self.say("%s doesn't seem to notice what you're wearing. "
+                     "You notice them not noticing." % who, "info")
+
     def figure_react(self, mob):
         """A busty you: noticed the first time, and without a bra."""
         role = mob.role
@@ -7688,6 +7762,7 @@ class Game(tilerpg.game.Game):
                      "ren": "Hey, {girl}.",
                      "natsuki": "Yo.",
                      "aya": "{girl}! Turn around."}[role]
+        first = role not in st["met"] and role in st["aff"]
         if role not in st["met"]:
             st["met"].append(role)
         if role == "mika" and not self.p["dressed"]:
@@ -7706,6 +7781,8 @@ class Game(tilerpg.game.Game):
                 self.love(role, 2)
             return
         self.figure_react(mob)
+        if first and self.p["dressed"]:
+            self.first_impression(mob)
         self.outfit_react(mob)
         self.moments(mob)
         if "talked" not in self.flags:
@@ -8049,6 +8126,10 @@ class Game(tilerpg.game.Game):
                 n += 3
         tier = self.outfit_tier(role)
         n += (2, 1, 0, -1)[tier]
+        if self.test("Style", 0, "Style", quiet=True):
+            text += " " + random.choice(OUTING_LOOKS).replace(
+                "{who}", FIXED_NAMES[role])
+            n += 2
         if self.weather() == "rain" and where in ("park", "river", "track"):
             text += " It's raining, so you share an umbrella, which is " \
                 "somehow better."
@@ -8165,6 +8246,11 @@ class Game(tilerpg.game.Game):
                 "'...Interesting.' They laugh. So do you.")[tier],
                 FIXED_NAMES[mob.role]), self.world))
         self.love(mob.role, (5, 3, 1, 0)[tier])
+        if self.test("Style", 0, "Style, under the lanterns"):
+            self.say("Under the first lantern, in the pink light, %s "
+                     "looks at you as if they're trying to remember it "
+                     "for later." % FIXED_NAMES[mob.role], "heart")
+            self.love(mob.role, 3)
         if self.p["wear"].get("top") in YUKATA:
             self.say("(%s keeps looking at the yukata. Sakura Night is a "
                      "yukata night.)" % FIXED_NAMES[mob.role], "heart")
@@ -8979,7 +9065,8 @@ class Game(tilerpg.game.Game):
         if p["dressed"]:
             w = p["wear"]
             lines.append("Wearing:")
-            for s in ("top", "bottom", "shoes", "hair", "jewel", "scent"):
+            for s in ("top", "bottom", "shoes", "hair", "jewel", "ears",
+                      "scent"):
                 if w.get(s):
                     lines.append("  " + CLOTHES[w[s]][1].split(" (")[0])
         else:
@@ -9240,7 +9327,7 @@ def selftest():
     g.enter(city, g.near_free(city, *CITY_SPOTS["quad"]))
     aya = mob_of(g, "aya")
     g.start_talk(aya)
-    said = " ".join(g.shell.log[-6:])
+    said = " ".join(g.shell.log[-12:])
     assert "support" in said and "Going without" in said, said
     clear(g)
     g.start_talk(aya)
@@ -9272,6 +9359,9 @@ def selftest():
     g.midnight()
     g.st["aff"]["natsuki"] = 30
     before = g.st["aff"]["natsuki"]
+    style_test = g.test                     # (no Style luck either way)
+    g.test = lambda s, *a, **k: False if s == "Style" else style_test(
+        s, *a, **k)
     g.outing(mob_of(g, "natsuki"), "track")
     clear(g)
     with_bra = g.st["aff"]["natsuki"] - before
@@ -9283,6 +9373,7 @@ def selftest():
     clear(g)
     assert g.st["aff"]["natsuki"] - before <= with_bra - 6, (
         with_bra, g.st["aff"]["natsuki"] - before)
+    g.test = style_test
     g.p["figure"] = "Flat"
     g.st["aware"] = g.st["braless"] = False
     # People talk about what they know: Kenji, once he's told...
@@ -9580,6 +9671,46 @@ def play_tests():
     clear(g)
     assert "j_choker" in g.p["wardrobe"]
     assert "jewel" in g.dresser_slots()
+    g.buy_menu(kiki)
+    i = next(i for i, (lab, fn) in enumerate(g.menu["items"])
+             if "hoops" in lab.lower())
+    g.menu_pick(i)
+    clear(g)
+    assert "e_hoops" in g.p["wardrobe"] and "ears" in g.dresser_slots()
+    dress(g, {"jewel": "j_choker", "ears": "e_hoops"})
+    assert g.p["wear"]["jewel"] == "j_choker" and \
+        g.p["wear"]["ears"] == "e_hoops"
+    old = json.loads(json.dumps(g.saved_game()))
+    old["p"]["wear"].pop("ears")            # earrings, before they had
+    old["p"]["wear"]["jewel"] = "j_pearls"  # a slot of their own
+    old["p"]["wardrobe"].append("j_pearls")
+    goro = make_person(g.world, "goro", 1, 1)
+    keep = g.p["stats"]["Style"]
+    g.p["stats"]["Style"] = 30
+    assert g.price(goro, 1000) == 900
+    g.p["stats"]["Style"] = -30
+    assert g.price(goro, 1000) == 1000
+    g.p["stats"]["Style"] = keep
+    g2 = headless_game(8)
+    clear(g2)
+    dress(g2)
+    city = g2.get_area(("city",))
+    g2.enter(city, g2.near_free(city, *CITY_SPOTS["quad"]))
+    clear(g2)
+    aya = mob_of(g2, "aya")
+    g2.test = lambda s, *a, **k: s == "Style" or True
+    def firsts():
+        return sum("first impression" in line for line in g2.shell.log)
+    g2.start_talk(aya)
+    assert firsts() == 1
+    clear(g2)
+    g2.start_talk(aya)                  # (only the first time)
+    assert firsts() == 1
+    clear(g2)
+    g2 = headless_game(9)
+    g2.restore(old)
+    assert g2.p["wear"].get("ears") == "j_pearls" and \
+        "jewel" not in g2.p["wear"], g2.p["wear"]
     # The cure: Kuroda, the analysis, the legend, the gacha.
     g.st["aff"]["mika"] = 60
     g.st["told"].append("kuroda")
