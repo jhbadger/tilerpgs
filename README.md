@@ -2239,6 +2239,8 @@ The sports bra helps on a run with Natsuki; busty without one, a run's
 a disaster. The lavender bralette is pretty but no support: busty,
 you'll feel it, but nobody else will notice. Wear the same top two days running and somebody says so. A
 fitting room at Petal Boutique or Second Chance works like the dresser.
+The You page shows you as the mirror does, in whatever you've got on,
+beside your stats, hearts and what you're carrying.
 
 ### Being a girl
 

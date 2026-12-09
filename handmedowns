@@ -9707,7 +9707,11 @@ class Game(tilerpg.game.Game):
         lines.append("  ".join("%s %d" % (s, self.stat(s)) for s in STATS))
         lines.append("¥%d%s" % (p["yen"], "   Jobs: " + ", ".join(
             JOB_NAMES[j] for j in st["jobs"]) if st["jobs"] else ""))
-        lines += ["", "Wearing: " + self.wear_names()]
+        lines += ["", "Wearing:"] + ["  - " + n for n in (
+            self.wear_names().split(", ") if not p["dressed"] else [
+                CLOTHES[p["wear"][s]][1] for s in (
+                    "top", "bottom", "shoes", "hair", "jewel", "ears",
+                    "bag") if p["wear"].get(s)])]
         if p["dressed"]:
             lines.append("  (outfit Style %+d)" % outfit_style(p["wear"]))
         lines += ["", "Hearts:"]
@@ -9732,8 +9736,12 @@ class Game(tilerpg.game.Game):
                 lines.append("  - %s%s" % (
                     it if it in PACKS else ITEM_TEXT.get(it, it),
                     " (x%d)" % n if n > 1 else ""))
+        out = []                    # narrow, to leave room for you
+        for ln in lines:
+            ind = " " * (len(ln) - len(ln.lstrip(" -")))
+            out += wrap(ln, 44, subsequent_indent=ind) or [""]
         self.overlay = "you"
-        self.overlay_text = "\n".join(lines)
+        self.overlay_text = "\n".join(out)
         self.render()
 
     def todo(self):
@@ -9848,6 +9856,31 @@ class Game(tilerpg.game.Game):
             self.draw_dresser()
             if self.menu:
                 self.draw_menu()
+
+    def draw_text_box(self, text, color=None):
+        """Your page has you on it, as the dresser draws you."""
+        if self.overlay != "you" or not getattr(self, "p", None):
+            return super().draw_text_box(text, color)
+        scr = self.screen
+        W, H = scr.size()
+        font = F(*MONO)
+        w, h = scr.text_size(text, font)
+        gap = 24
+        z = max(1, min(6, (H - 60) // DH, (W - 80 - w - gap) // DW))
+        if z < 2:                       # no room: just the words
+            return super().draw_text_box(text, color)
+        bh = max(h, DH * z)
+        x0 = (W - (DW * z + gap + w)) / 2
+        y0 = (H - bh) / 2
+        scr.rect(x0 - 20, y0 - 16, x0 + DW * z + gap + w + 20, y0 + bh + 16,
+                 fill=PANEL, outline=ACCENT, width=2)
+        dy = y0 + (bh - DH * z) / 2
+        scr.map_image(doll(self.p, self.p["wear"], self.p["dressed"],
+                           bg="#3a2440"), z, x0, dy)
+        scr.rect(x0 - 3, dy - 3, x0 + DW * z + 3, dy + DH * z + 3,
+                 outline=ACCENT, width=1)
+        scr.text(x0 + DW * z + gap, y0 + (bh - h) / 2, text, font,
+                 color or INK, anchor="nw")
 
     def render_chrome(self):
         p, st = self.p, self.st
@@ -10324,6 +10357,9 @@ def play_tests():
                 g.use_menu()
             elif r < 0.045:
                 g.show_sheet()
+                assert g.overlay != "you" or max(map(len, g.overlay_text.split(
+                    "\n"))) <= 52, "the You page is too wide for you"
+                g.render()          # (draws you, beside it)
                 g.overlay = None
                 g.journal()
                 g.overlay = None
