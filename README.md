@@ -2360,6 +2360,44 @@ your bra hooks for a minute; no bra is one less thing to go wrong. The
 total, from -3 to +4, is added to the night's hearts, and it makes a
 good night more likely than one that doesn't quite work.
 
+Kiss two people and, sooner or later, each finds out about the other.
+The next time you talk to one of them, they ask you straight out. You
+can choose them (the other is over, and hears about it), choose the
+other (this one is over, and you have to watch them take it), say you
+like them both and don't know yet (honest, and it costs a little), or
+say the other didn't mean anything (it works, until the other hears
+what you said).
+
+### The last week
+
+The last week before Sakura Night has something on most days:
+
+- **Mum** (Wednesday, seven till nine, at the flat). Mika warns you on
+  Monday: Mum's coming to dinner, and she doesn't know. You're Mika's
+  friend from work. Three questions over dinner: how you know Mika,
+  your old favourite on your plate, and how you hold your chopsticks.
+  Each careless answer (and your old hoodie) makes her look at you
+  harder, and some take a Nerve roll. At the end you can tell her the
+  truth, or keep the secret; if she's half guessed, Mika covers for
+  you, and Mum leaves knowing something. What she knows changes the
+  ending. Miss the dinner and Mika is cross, and Mum leaves you a
+  plate.
+- **Mika's fashion show** (Thursday at six, Petal Boutique). Mika asks
+  on Tuesday. Say yes and you walk the runway: Style for the walk (much
+  easier if you've learned heels), Nerve for the turn, and a finale
+  (a twirl, a wink, or a kiss blown to Mika). The better it goes, the
+  more Mika and your friends in the audience love it, and the more
+  you're paid; you keep the dress, and two good passes teach you **the
+  runway**. Say yes and don't turn up, and Mika walks it herself.
+- **The Starfall cosplay contest** (Saturday, two till four, Galaxy
+  Arcade). Kenji asks you, from Monday, to be his Princess Seren.
+  Your costume counts (Seren's gown best, with the tiara better still;
+  the healer's robes, or Pastel Comet at a pinch), then Style for the
+  pose and Nerve for Seren's line (easier for anime and games fans:
+  though if you know it too well, Kenji wonders). First prize is
+  ¥10,000. Or turn up without him and enter on your own. Agree and
+  miss it, and Kenji comes fourth out of four.
+
 ### The cure, and the end
 
 Professor Kuroda can analyse the capsule, if he believes you. What he

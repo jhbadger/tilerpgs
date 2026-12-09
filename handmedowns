@@ -462,6 +462,9 @@ CLOTHES = {
                    "#ffffff"), "sundress", 2, 0),
     "d_shirt": ("top", "navy shirt dress", ("elegant", "casual"),
                 ("#2a3a6a", "#f4f4f4"), "shirtdress", 2, 0),
+    "d_runway": ("top", "Petal Boutique's spring runway dress, white with "
+                 "cherry blossoms", ("elegant", "cute"), ("#faf6f2",
+                 "#ffa8c4"), "floral", 4, -1),
     "d_floral": ("top", "floral wrap dress", ("cute", "elegant"),
                  ("#f4a0b0", "#fff4a0"), "floral", 2, 2500),
     "d_black": ("top", "little black dress", ("elegant", "bold"),
@@ -3936,6 +3939,287 @@ FIRST_LOOK = {      # a good first impression (a Style roll)
            "I see you, babe.'",
 }
 
+# ── The last week: Mum, the fashion show, the cosplay contest ──
+# key: (day, from, till, where)
+EVENTS = {"mum": (16, 19 * 60, 21 * 60, "home"),
+          "show": (17, 18 * 60, 19 * 60, "boutique"),
+          "contest": (19, 14 * 60, 16 * 60, "arcade")}
+EVENT_NAMES = {"mum": "dinner with Mum, at the flat",
+               "show": "Petal Boutique's fashion show",
+               "contest": "the cosplay contest at Galaxy Arcade"}
+MUM_WARNING = (
+    "Mika, at breakfast, hasn't touched her toast. 'Mum's coming,' she "
+    "says. 'Wednesday. Dinner. Seven o'clock. She's cooking.' She looks "
+    "at you. 'She doesn't know. About you. She thinks {me} is just "
+    "terrible at answering the phone, which, to be fair, he was.'\n\n"
+    "'So you're {girl}, my friend from work. You're staying with me for "
+    "a bit. That's ALL. Don't be weird. Don't do anything {me} would do. "
+    "Please.'\n\n"
+    "(Wednesday, seven till nine, at the flat.)")
+MUM_ARRIVES = (
+    "Mum arrives at seven exactly with four bags of shopping and a "
+    "casserole dish wrapped in a towel. She hugs Mika. Then she turns to "
+    "you, and you're looking at your mother, and your mother is looking "
+    "at a stranger.\n\n"
+    "'And you must be {girl}! Mika's told me NOTHING about you. Sit, "
+    "sit.' Over the first cup of tea she says: 'So! How do you know my "
+    "Mika?'")
+MUM_DINNER = (
+    "Dinner is hamburg steak with a fried egg on top, and rice. You "
+    "haven't had it in a year. It smells like being nine.\n\n"
+    "'It's my {me}'s favourite,' Mum says. 'My son. He's at the "
+    "university here, you know. He never calls.' She looks at the phone "
+    "on the counter as if it might.")
+MUM_CHOPSTICKS = (
+    "Mum watches you eat for a while. 'You know,' she says, 'you hold "
+    "your chopsticks just like my {me}. Too far up. I could never get him "
+    "to stop.'")
+MUM_HOODIE = (
+    "Mum's eyes go to your top. 'That's funny. {me} has one just like "
+    "that.' Mika chokes on her tea.")
+MUM_SUSPECTS = (
+    "Mum puts her chopsticks down. She looks at you for a long time: at "
+    "your hands, your face, the way you're sitting.\n\n"
+    "'Mika,' she says, very quietly. 'Who is this girl?'")
+MUM_DOOR = (
+    "At nine Mum packs up the casserole dish and does her coat up wrong "
+    "and has to start again. At the door she hugs Mika, and then, to "
+    "your surprise, you.\n\n"
+    "'Look after my Mika,' she says. 'And if you ever meet my {me}, tell "
+    "him to call his mother.'")
+MUM_TRUTH = (
+    "'Mum,' you say. 'It's me.'\n\n"
+    "She laughs, and then she doesn't. You tell her: the café, the "
+    "capsule, waking up. She doesn't believe a word. So you tell her "
+    "about the summer you were seven and broke her favourite vase and "
+    "hid the pieces in the rice cooker, which nobody knows but her and "
+    "you.\n\n"
+    "Mum sits down very suddenly. Then she reaches across the table and "
+    "takes your face in both hands and looks at it, all of it, for a long "
+    "time.\n\n"
+    "'You're still my baby,' she says at last. 'Whatever shape you come "
+    "in.' And then, because she's Mum: 'You're eating properly? You look "
+    "thin. Are you warm enough in that?'\n\n"
+    "Mika, across the table, is crying into her rice.")
+MUM_KEPT = (
+    "You smile, and say you will, and close the door, and lean on it. "
+    "Mika hugs you from behind.\n\n"
+    "'You were amazing,' she says. 'She had NO idea.' She's quiet for a "
+    "moment. 'Call her, though. Some day. As whoever you are by then.'")
+MUM_HALF = (
+    "Mika launches into a story so outrageous (a flatmate from Osaka, a "
+    "chopsticks teacher, a hoodie sale) that Mum laughs until she has to "
+    "wipe her eyes, and lets it go.\n\n"
+    "But at the door she holds onto you a second too long, and says into "
+    "your hair, so only you can hear: 'Call your mother, {girl}.'\n\n"
+    "She knows. Or she knows something. She goes down the stairs without "
+    "looking back.")
+MUM_MISSED = (
+    "Mika, at breakfast, doesn't look up. 'You missed it. Mum asked where "
+    "my friend was. I said you had a shift.' She pushes a box across the "
+    "table: hamburg steak, an egg on top, gone cold. 'She left you "
+    "this. She made too much. She always makes too much for {me}.'")
+END_MUM = {
+    "told": "Mum rings every Sunday now. She calls you by your new name, "
+            "most of the time, and by your old one when she's cross, and "
+            "you find you don't mind either.",
+    "knows": "Mum never asks. But a parcel comes in May, addressed to "
+             "{girl}, care of Mika: a cardigan she knitted, exactly your "
+             "size, and a note that says only: CALL.",
+    "kept": "Mum still thinks {me} is terrible at answering the phone. "
+            "Some day you'll ring her. You've got the number. You've had "
+            "it all along.",
+}
+SHOW_ASK = (
+    "Mika bursts into your room before your alarm goes off. 'Emergency. "
+    "Our spring show is on Thursday, and one of the models has the flu, "
+    "and you're the same size, and Ms. Kanzaki says you have \"a "
+    "presence\", and please, PLEASE, {girl}. Thursday. Six o'clock. You "
+    "just have to walk up and down. In heels. In front of people.'")
+SHOW_BACKSTAGE = (
+    "Backstage at Petal Boutique is a stockroom with a mirror and six "
+    "women in their underwear shouting about hairspray. Ms. Kanzaki zips "
+    "you into a white spring dress scattered with cherry blossoms, sits "
+    "you down, does something brutal to your eyebrows and puts you in "
+    "heels.\n\n"
+    "Through the curtain, the shop is full: folding chairs, a strip of "
+    "white carpet down the middle, phones up. Mika squeezes your hand. "
+    "'Shoulders back. Eyes on the far wall. Never look down.' The music "
+    "starts. Somebody pushes you.")
+SHOW_WALK = ("You walk. Heel first, small steps, all the way down the "
+             "white carpet, with the whole room watching your feet.")
+SHOW_WALK_OK = ("And you glide. Actually glide. Someone at the front says "
+                "'ooh'.")
+SHOW_WALK_BAD = ("Halfway down, your ankle goes sideways. You don't fall. "
+                 "You do a thing that is not quite walking for three "
+                 "steps, and recover, and keep going, scarlet.")
+SHOW_TURN = ("At the end of the carpet: the turn. Stop, hip, look, turn. "
+             "Every phone in the room is pointing at you.")
+SHOW_TURN_OK = ("You stop, and hold it, and look right down the lens of "
+                "the nearest phone, and turn like you've done it all your "
+                "life.")
+SHOW_TURN_BAD = ("You stop. You freeze. For one endless second you forget "
+                 "what you are for. At the back, Mika mouths BREATHE, and "
+                 "you do, and turn, late.")
+SHOW_FINALE = ("The finale: everyone out together, one last time. You've "
+               "got a moment at the front, alone. What do you do with it?")
+SHOW_RESULT = [
+    "Afterwards Ms. Kanzaki says, 'Well. You were very brave,' which is "
+    "the worst thing anyone has ever said to you. Mika hugs you anyway.",
+    "Afterwards Ms. Kanzaki says, 'Not bad, for a first time.' Mika "
+    "says, 'NOT BAD? She was GREAT,' loud enough for the whole shop.",
+    "Afterwards there's applause that goes on a bit longer than it "
+    "needs to. Ms. Kanzaki says, 'You have a presence. I said so.' Mika "
+    "is telling strangers you're her sister.",
+    "Afterwards the shop goes properly wild. Ms. Kanzaki presses an "
+    "envelope into your hand and says, 'Again. Autumn. I insist.' Mika "
+    "cries all down her face, and doesn't care, and neither do you.",
+]
+SHOW_MISSED = (
+    "Mika comes home late, in a dress two sizes too small for her, with "
+    "her feet in her hands. 'I had to walk it MYSELF,' she says, and "
+    "goes to bed without saying goodnight.")
+CONTEST_ASK = (
+    "Kenji is vibrating. 'Starfall cosplay contest. Galaxy Arcade. "
+    "Saturday, two o'clock. I'm going as Sir Aldric, Seren's knight. I've "
+    "made the armour. Out of yoga mats.' He takes a breath. 'Every "
+    "Aldric needs a Seren. Would you... I mean, you'd be... would you be "
+    "my Seren?'")
+CONTEST_START = (
+    "Galaxy Arcade has cleared the floor in front of the crane machines "
+    "and put up a stage made of drinks crates. There are eleven Serens, "
+    "six Aldrics, a Pastel Comet, and a man dressed as the final boss "
+    "who won't stop doing the laugh. The judge is Goro from Second "
+    "Chance, in a wizard hat, with a clipboard.")
+CONTEST_KENJI = (
+    "Kenji is in yoga-mat armour painted silver, holding a sword made "
+    "from a curtain pole. When he sees you he forgets to breathe, and "
+    "then remembers, very loudly.")
+CONTEST_NO_COSTUME = (
+    "Kenji looks at what you're wearing. 'Oh,' he says. 'You... came as "
+    "a civilian. That's. Okay! Civilians are canon.' It is not okay. He "
+    "rallies, though, and holds out his arm.")
+CONTEST_POSE = ("Your turn on the crates. The music is the Starfall "
+                "title theme. Strike Seren's pose: the staff raised, the "
+                "chin up, the cape doing something heroic.")
+CONTEST_POSE_OK = ("You nail it. Somebody at the back actually gasps. "
+                   "Goro writes something and underlines it twice.")
+CONTEST_POSE_BAD = ("You raise the staff and the tiara slides over one "
+                    "eye. You hold the pose anyway, half blind, with "
+                    "dignity. Mostly.")
+CONTEST_LINE = ("Now the line. Seren's line, the one from the end of the "
+                "Moonveil raid. Everybody in the room knows it.")
+CONTEST_LINE_OK = ("'By moonlight I mend, by starlight I stand: none "
+                   "fall while I am here!' You say it to the back of the "
+                   "room, and the back of the room says it with you.")
+CONTEST_LINE_BAD = ("'By moonlight I... mend, by... star... none fall?' "
+                    "Eleven other Serens mouth the rest at you, kindly.")
+CONTEST_RESULT = {
+    "first": "Goro takes his hat off, which is apparently a big deal. "
+             "'FIRST PRIZE,' he says. 'Seren. Obviously.' You win ¥10,000 "
+             "in arcade vouchers that turn out to be spendable as money, "
+             "and the room cheers, and the final boss does the laugh, "
+             "respectfully.",
+    "second": "Second prize: ¥3,000, a certificate and a handshake from "
+              "the wizard. The Seren who wins first prize is nine years "
+              "old, and you can't even be cross.",
+    "none": "No prize. Goro gives you a sticker that says ENTHUSIASM and "
+            "means it.",
+}
+CONTEST_KENJI_AFTER = {
+    "first": "Kenji picks you up off the floor and spins you round, armour "
+             "and all, and puts you down, and goes bright red, and says, "
+             "'Sorry. Sorry. That was in character. Aldric would do that.' "
+             "Aldric would not do that.",
+    "second": "Kenji is beside himself anyway. 'SECOND! Out of ELEVEN "
+              "Serens!' He's already planning next year's armour.",
+    "none": "Kenji doesn't care at all. 'That,' he says, 'was the best "
+            "afternoon of my life, and I've done the Moonveil raid "
+            "forty times.'",
+}
+CONTEST_KNOWS_LINE = (
+    "Kenji looks at you oddly afterwards. 'You knew the line. EXACTLY. "
+    "Nobody knows it exactly. Except me, and...' He doesn't finish.")
+CONTEST_SOLO = (
+    "Kenji is here, as Sir Aldric, with a Seren who isn't you: a girl from "
+    "his guild who keeps checking her phone. When he sees you in the "
+    "line-up he waves both arms.")
+CONTEST_MISSED = (
+    "Kenji messages at four: a photo of himself in yoga-mat armour, alone "
+    "on a stage made of drinks crates. 'Came fourth,' it says. 'Out of "
+    "four. It's fine.' It isn't fine.")
+
+# ── Jealousy: two people you've kissed find out about each other ──
+JEALOUS = {
+    "kenji": "Kenji's been waiting for you, and he's trying very hard to "
+             "look like he hasn't. 'I saw you,' he says. 'With {other}.' "
+             "He studies his shoes. 'Which is fine! Free country. I just. "
+             "I thought... Are you two...?'",
+    "yui": "Yui won't quite look at you. 'Someone said you kissed "
+           "{other},' she says, very small. 'Is it true?' She's holding "
+           "her book against her chest like a shield. 'I thought... never "
+           "mind what I thought.'",
+    "ren": "'So. You and {other}.' Ren's smile is there, but it doesn't "
+           "get as far as his eyes. 'I'm not the jealous type. I'm just "
+           "asking. Where do I stand?'",
+    "natsuki": "Natsuki is waiting with her arms folded. 'You and "
+               "{other}. Everyone's talking.' Her jaw's tight. 'Just tell "
+               "me straight. I hate guessing.'",
+    "aya": "'Babe.' Aya's voice is dangerously sweet. 'A little bird says "
+           "you've been kissing {other}. Which is FINE. Totally fine. I'd "
+           "just like to know if I'm a hobby.'",
+}
+JEALOUS_CHOSEN = {
+    "kenji": "Kenji's whole face changes. 'Really? Me? Over...' He laughs, "
+             "a bit wildly. 'Okay. Okay! Yes. Good. Me.'",
+    "yui": "Yui lowers the book. Her eyes are wet and she's smiling. 'You "
+           "mean it?' You do. She takes your hand and doesn't let go.",
+    "ren": "Ren lets out a breath. 'Good,' he says, and then, quieter, "
+           "'Good. Because I'd hate to be wrong about you.'",
+    "natsuki": "Natsuki nods once, hard. 'Good. Okay. Good.' Then she "
+               "kisses you, fast, like she's claiming something.",
+    "aya": "Aya's sweet voice drops away. 'Oh,' she says, real for once. "
+           "'Okay. I'm keeping you, then.'",
+}
+JEALOUS_LEFT = {
+    "kenji": "Kenji nods too many times. 'Right. Yeah. No, that makes "
+             "sense. {other}'s great.' He smiles, and it's the bravest "
+             "thing you've ever seen him do. 'Still friends? Raid "
+             "Thursday?'",
+    "yui": "Yui nods, and nods, and says, 'Thank you for telling me,' "
+           "very politely, and walks away very fast, and you hear her "
+           "start crying round the corner.",
+    "ren": "Ren nods slowly. 'Fair enough. Thanks for being straight with "
+           "me.' He means it. It still stings, you can tell.",
+    "natsuki": "Natsuki's mouth goes thin. 'Fine.' She turns and runs. "
+               "Literally runs: three laps of the park, flat out.",
+    "aya": "'Well,' says Aya, brightly, 'their loss is... no, wait, it's "
+           "my loss.' She laughs. It doesn't quite work.",
+}
+JEALOUS_BOTH = ("'I like you both,' you say. 'I don't know yet. I'm "
+                "sorry. This is all... new.' {who} looks at you for a "
+                "long moment. 'At least you're honest,' {who} says, "
+                "eventually. 'Don't take too long.'")
+JEALOUS_LIE = ("'It didn't mean anything,' you say. {who} looks relieved. "
+               "You feel sick. And news, you know, travels.")
+JEALOUS_HEARD = {
+    "kenji": "Kenji doesn't say hello. 'You told {rival} I didn't mean "
+             "anything. I heard.' He takes his headphones off, which he "
+             "never does. 'That sucked, {girl}.'",
+    "yui": "Yui looks at you with red eyes. 'I heard what you told "
+           "{rival}. About me.' She doesn't say anything else. She "
+           "doesn't have to.",
+    "ren": "'Heard you told {rival} I was nothing,' Ren says, lightly. "
+           "Too lightly. 'Noted.'",
+    "natsuki": "Natsuki won't look at you. 'Didn't mean anything, huh. "
+               "{rival} told me. Cool. Cool cool cool.'",
+    "aya": "'A hobby, then,' says Aya, not sweetly at all. '{rival} told "
+           "me. Good to know where I stand, babe.'",
+    "chosen": "{who} doesn't say hello. 'You told {rival} it was them,' "
+              "{who} says. 'I heard. It's fine. It's FINE.' It is not "
+              "fine.",
+}
+
 ITEM_LOVE = {("kenji", "d_princess"): 6, ("kenji", "d_healer"): 5,
              ("kenji", "h_tiara"): 2, ("yui", "d_magical"): 6}
 REACT = {
@@ -4876,6 +5160,8 @@ LESSONS = {
               "dead)",
     "home": "getting home (walk together, keys ready, and text when "
             "you're in)",
+    "runway": "the runway (shoulders back, eyes on the far wall, and "
+              "never, ever look down)",
 }
 
 
@@ -5661,6 +5947,8 @@ class Game(tilerpg.game.Game):
         a = self.area
         sid = a.site
         self.found_things(sid)
+        for key in EVENTS:
+            self.event_here(key)
         if sid == "campus" and self.in_class() and \
                 self.once("first_class_hint"):
             self.say("A lecture's on. Your desk is in the middle row of the "
@@ -5787,6 +6075,7 @@ class Game(tilerpg.game.Game):
                      "hot-water bottle.)", "body")
         if m == ROLL_CALL and self.school_day():
             self.roll_call()
+        self.event_tick(day, m)
         if self.weekday() < 5 and m == 960 and self.at_campus():
             self.interrupt = True
         if day == LAST and m == FEST[0]:
@@ -5909,6 +6198,17 @@ class Game(tilerpg.game.Game):
             self.pending.append(("fn", self.mika_ribbon))
         if day == LAST - 1 and self.once("mika_yukata"):
             self.pending.append(("fn", self.mika_yukata))
+        if day == EVENTS["mum"][0] - 2 and self.once("mum_warning"):
+            self.set_ev("mum", "yes")
+            self.pending.append(("fn", lambda: self.story(
+                fill(MUM_WARNING, self.world))))
+        if day == EVENTS["show"][0] - 2 and self.once("show_ask"):
+            self.pending.append(("fn", self.show_ask))
+        if self.ev("mum") == "missed" and self.once("mum_missed"):
+            self.pending.append(("fn", lambda: self.story(
+                fill(MUM_MISSED, self.world))))
+        if self.ev("show") == "missed" and self.once("show_missed"):
+            self.pending.append(("fn", lambda: self.story(SHOW_MISSED)))
         if day == LAST:
             self.say("Sunday the 26th. Sakura Night. The full moon. Today "
                      "is the day.", "quest")
@@ -7210,16 +7510,427 @@ class Game(tilerpg.game.Game):
                 "now.)", "info")))
         self.pass_time(mins)
 
+    # ── The last week: Mum, the show, the contest ───────────────────────
+
+    def ev(self, key):
+        return self.st.get("ev", {}).get(key)
+
+    def set_ev(self, key, v):
+        self.st.setdefault("ev", {})[key] = v
+
+    def event_tick(self, day, m):
+        for key, (d, a, b, site) in EVENTS.items():
+            if day != d:
+                continue
+            if m == a and self.ev(key) == "yes" and \
+                    getattr(self, "area", None) and self.area.site != site:
+                self.say("(It's time: %s.)" % EVENT_NAMES[key], "quest")
+                self.interrupt = True
+            if a <= m < b:
+                self.event_here(key)
+            if m == b and self.ev(key) == "yes":
+                self.event_missed(key)
+
+    def event_here(self, key):
+        d, a, b, site = EVENTS[key]
+        if self.day_no() != d or not a <= self.clock() < b or \
+                getattr(self, "sleeping", False) or \
+                getattr(self, "area", None) is None or \
+                self.area.site != site or (key == "contest" and
+                                           not self.p["dressed"]):
+            return
+        state = self.ev(key)
+        if state == "yes" or (key == "contest" and state in (None, "no")):
+            self.set_ev(key, "on")
+            self.pending.append(("fn", lambda: self.run_event(key)))
+            self.interrupt = True
+
+    def run_event(self, key):
+        {"mum": self.mum_dinner, "show": self.show_start,
+         "contest": self.contest_start}[key]()
+
+    def event_missed(self, key):
+        self.set_ev(key, "missed")
+        if key == "mum":
+            self.love("mika", -3, "you missed Mum")
+        elif key == "show":
+            self.love("mika", -5, "you missed the show")
+        elif key == "contest":
+            self.say(CONTEST_MISSED, "talk")
+            self.love("kenji", -6, "no Seren")
+
+    def event_done(self, key, mins):
+        self.set_ev(key, "done")
+        self.pass_time(mins)
+
+    # Mum
+
+    def mum_dinner(self):
+        self.st["mum_sus"] = 0
+        self.open_menu(fill(MUM_ARRIVES, self.world), [
+            ("'We work together. At the boutique.'",
+             lambda: self.mum_dinner2(0, "Mika nods along, a little too "
+                                         "hard. Mum seems satisfied.")),
+            ("'From university.'", self.mum_uni),
+            ("'Oh, it's a long story.'",
+             lambda: self.mum_dinner2(1, "'Oh, I LOVE a long story,' says "
+                                         "Mum. Under the table, Mika "
+                                         "kicks you."))])
+
+    def mum_uni(self):
+        if self.test("Nerve", 0, "Nerve, to lie to your mother"):
+            self.mum_dinner2(0, "'Which course?' 'Literature,' you say, "
+                                "smoothly. Mum approves of literature.")
+        else:
+            self.mum_dinner2(1, "'Which course?' 'Chemistry,' you say, "
+                                "which was yours. Mum's eyebrows go up, "
+                                "slowly.")
+
+    def mum_dinner2(self, sus, said):
+        st = self.st
+        st["mum_sus"] += sus
+        text = [said]
+        if self.p["wear"].get("top") in OLD_YOU:
+            text.append(MUM_HOODIE)
+            st["mum_sus"] += 1
+        text.append(MUM_DINNER)
+        self.open_menu(fill("\n\n".join(text), self.world), [
+            ("Fold the egg into your rice, the way you always have",
+             lambda: self.mum_dinner3(1, "You've done it before you "
+                                         "think. Mum stops chewing. "
+                                         "'That's how {me} eats it,' she "
+                                         "says slowly.")),
+            ("Eat it politely, egg on top",
+             lambda: self.mum_dinner3(0, "You eat it the way a stranger "
+                                         "would, and it's the hardest "
+                                         "thing you've done all month.")),
+            ("'Your son's lucky to have you.'", self.mum_lucky)])
+
+    def mum_lucky(self):
+        if self.test("Nerve", 0, "Nerve, to keep your voice steady"):
+            self.mum_dinner3(0, "Mum goes pink and pleased, and says he "
+                                "doesn't know it. Under the table Mika "
+                                "squeezes your knee.")
+        else:
+            self.mum_dinner3(1, "Your voice cracks on 'son'. Mum looks at "
+                                "you strangely.")
+
+    def mum_dinner3(self, sus, said):
+        self.st["mum_sus"] += sus
+        self.open_menu(fill(said + "\n\n" + MUM_CHOPSTICKS, self.world), [
+            ("Laugh it off", self.mum_laugh),
+            ("'Has Mika told you about her new boyfriend?'",
+             lambda: self.mum_last(0, "Mika's face goes through five "
+                                      "colours. Mum forgets everything "
+                                      "else entirely, for twenty "
+                                      "minutes.", mika=-2)),
+            ("Say nothing",
+             lambda: self.mum_last(1, "You say nothing. Mum keeps "
+                                      "looking."))])
+
+    def mum_laugh(self):
+        if self.test("Nerve", 0, "Nerve, to laugh it off"):
+            self.mum_last(0, "'Everybody's mum says that!' you say. Mum "
+                             "laughs.")
+        else:
+            self.mum_last(1, "Your laugh comes out as {me}'s laugh. You "
+                             "hear it. So does she.")
+
+    def mum_last(self, sus, said, mika=0):
+        st = self.st
+        st["mum_sus"] += sus
+        if mika:
+            self.love("mika", mika)
+        if st["mum_sus"] >= 2:
+            self.open_menu(fill(said + "\n\n" + MUM_SUSPECTS, self.world), [
+                ("Tell her the truth", self.mum_told),
+                ("Let Mika cover for you", lambda: self.mum_end(
+                    "knows", MUM_HALF))])
+        else:
+            self.open_menu(fill(said + "\n\n" + MUM_DOOR, self.world), [
+                ("Tell her the truth", self.mum_told),
+                ("Smile, and say you will", lambda: self.mum_end(
+                    "kept", MUM_KEPT))])
+
+    def mum_told(self):
+        self.p["stats"]["Nerve"] += 1
+        self.mum_end("told", MUM_TRUTH)
+        self.say("(You told Mum. Nerve +1, for ever.)", "good")
+        self.news("You told Mum the truth.")
+
+    def mum_end(self, how, text):
+        self.st["mum"] = how
+        self.story(fill(text, self.world))
+        self.love("mika", 3 if how == "told" else 2)
+        self.event_done("mum", 90)
+
+    # The fashion show
+
+    def show_ask(self):
+        if self.ev("show") is not None:
+            return
+        self.open_menu(fill(SHOW_ASK, self.world), [
+            ("'Yes. Fine. YES.'", self.show_yes),
+            ("'Absolutely not.'", self.show_no)])
+
+    def show_yes(self):
+        self.set_ev("show", "yes")
+        self.say("Mika screams, and hugs you, and screams again. (Thursday, "
+                 "six o'clock, Petal Boutique. Heels: practise.)", "sister")
+        self.love("mika", 3)
+
+    def show_no(self):
+        self.set_ev("show", "no")
+        self.say("Mika's face falls a very long way. 'Fine. FINE. I'll ask "
+                 "Ms. Kanzaki's niece. She's eleven.'", "sister")
+        self.love("mika", -2)
+
+    def show_start(self):
+        self.st["show_score"] = 0
+        self.open_menu(fill(SHOW_BACKSTAGE, self.world),
+                       [("Walk out", self.show_walk)])
+
+    def show_walk(self):
+        heels = "heels" in self.st["lessons"]
+        ok = self.test("Style", -2 if heels else 3, "Style, on the runway")
+        self.st["show_score"] += ok
+        self.open_menu(SHOW_WALK + " " + (SHOW_WALK_OK if ok else
+                                          SHOW_WALK_BAD) + "\n\n" + SHOW_TURN,
+                       [("Turn", self.show_turn)])
+
+    def show_turn(self):
+        ok = self.test("Nerve", 0, "Nerve, at the turn")
+        self.st["show_score"] += ok
+        self.open_menu((SHOW_TURN_OK if ok else SHOW_TURN_BAD) + "\n\n" +
+                       SHOW_FINALE, [
+                           ("Twirl", lambda: self.show_end("twirl")),
+                           ("Wink at the audience",
+                            lambda: self.show_end("wink")),
+                           ("Blow Mika a kiss",
+                            lambda: self.show_end("mika"))])
+
+    def show_end(self, how):
+        st = self.st
+        if how == "twirl":
+            ok = self.test("Style", 0, "Style, to twirl")
+            line = ("You twirl, and the skirt flares, and the whole room "
+                    "goes 'ahh'." if ok else "You twirl one turn too many "
+                    "and finish facing the wrong way. You bow to the "
+                    "wall. It gets a laugh, at least.")
+        elif how == "wink":
+            ok = self.test("Nerve", 0, "Nerve, to wink")
+            line = ("You wink. Somebody in the front row actually fans "
+                    "herself." if ok else "You wink with both eyes. It's a "
+                    "blink. It's just a blink.")
+        else:
+            ok = True
+            line = ("You blow Mika a kiss. She catches it, and holds it "
+                    "to her heart, and the room melts.")
+            self.love("mika", 3)
+        score = st["show_score"] + ok
+        texts = [line, SHOW_RESULT[score]]
+        came = [r for r in ("kenji", "yui", "ren", "natsuki", "aya")
+                if st["aff"][r] >= 30]
+        if came:
+            names = [FIXED_NAMES[r] for r in came]
+            texts.append("In the audience: %s, who came to see you." % (
+                " and ".join(names) if len(names) < 3 else
+                ", ".join(names[:-1]) + " and " + names[-1]))
+        pay = 2000 + 1000 * score
+        texts.append("(You keep the dress. Ms. Kanzaki pays you ¥%d.)" % pay)
+        self.story("THE SPRING SHOW\n\n" + "\n\n".join(texts))
+        if "d_runway" not in self.p["wardrobe"]:
+            self.p["wardrobe"].append("d_runway")
+        self.p["yen"] += pay
+        st["earned"] += pay
+        self.love("mika", 2 + score)
+        for r in came:
+            self.love(r, max(-1, score - 1))
+        if score >= 2:
+            self.learn_lesson("runway", "Style")
+        self.news("You walked in Petal Boutique's spring show.")
+        self.event_done("show", 60)
+
+    # The cosplay contest
+
+    def contest_ask(self):
+        self.end_talk()
+        self.open_menu(CONTEST_ASK, [
+            ("'Yes! I'll be your Seren.'", self.contest_yes),
+            ("'I can't. Sorry.'", self.contest_no)])
+
+    def contest_yes(self):
+        self.set_ev("contest", "yes")
+        self.st["contest_kenji"] = True
+        self.say("Kenji punches the air, and then apologises to the air. "
+                 "(Saturday, two till four, at Galaxy Arcade. Seren's gown "
+                 "and tiara are at Second Chance and Twinkle.)", "heart")
+        self.love("kenji", 3)
+
+    def contest_no(self):
+        self.set_ev("contest", "no")
+        self.say("'No, that's... totally fine,' says Kenji, who is "
+                 "devastated.", "talk")
+        self.love("kenji", -2)
+
+    def contest_costume(self):
+        w = self.p["wear"]
+        n = {"d_princess": 3, "d_healer": 2, "d_magical": 1}.get(
+            w.get("top"), 0)
+        if w.get("top") == "d_princess" and w.get("hair") == "h_tiara":
+            n += 1
+        return n
+
+    def contest_start(self):
+        st = self.st
+        if not st.get("contest_kenji"):
+            self.open_menu(CONTEST_START + "\n\n" + CONTEST_SOLO +
+                           "\n\nThere's still room in the line-up.", [
+                               ("Enter", lambda: self.contest_go(False)),
+                               ("Just watch", lambda: (
+                                   self.say("You watch. A nine-year-old "
+                                            "Seren wins. Kenji's knight "
+                                            "comes third.", "info"),
+                                   self.event_done("contest", 60)))])
+            return
+        self.contest_go(True)
+
+    def contest_go(self, kenji):
+        st = self.st
+        st["contest_score"] = self.contest_costume()
+        text = [CONTEST_START, CONTEST_KENJI if kenji else ""]
+        if kenji and not st["contest_score"]:
+            text.append(CONTEST_NO_COSTUME)
+            self.love("kenji", -2)
+        text.append(CONTEST_POSE)
+        self.open_menu("\n\n".join(t for t in text if t),
+                       [("Strike the pose", lambda: self.contest_pose(
+                           kenji))])
+
+    def contest_pose(self, kenji):
+        cos = self.st["contest_score"] > 0
+        ok = self.test("Style", -1 if cos else 3, "Style, Seren's pose")
+        self.st["contest_score"] += 2 * ok
+        self.open_menu((CONTEST_POSE_OK if ok else CONTEST_POSE_BAD) +
+                       "\n\n" + CONTEST_LINE,
+                       [("Say the line", lambda: self.contest_line(kenji))])
+
+    def contest_line(self, kenji):
+        st = self.st
+        mod = {"Anime": -4, "Games": -2}.get(self.p["hobby"], 0)
+        ok = self.test("Nerve", mod, "Nerve, Seren's line")
+        st["contest_score"] += 2 * ok
+        n = st["contest_score"]
+        place = "first" if n >= 6 else "second" if n >= 3 else "none"
+        texts = [CONTEST_LINE_OK if ok else CONTEST_LINE_BAD,
+                 CONTEST_RESULT[place]]
+        if kenji:
+            texts.append(CONTEST_KENJI_AFTER[place])
+            if ok and self.p["hobby"] == "Games" and \
+                    "kenji" not in st["told"]:
+                texts.append(CONTEST_KNOWS_LINE)
+                st["sus"] += 1
+        elif place == "first":
+            texts.append("Afterwards Kenji finds you, still in his armour. "
+                         "'That,' he says, 'was the best Seren I've ever "
+                         "seen.'")
+        self.story("THE STARFALL COSPLAY CONTEST\n\n" + "\n\n".join(texts))
+        prize = {"first": 10000, "second": 3000, "none": 0}[place]
+        self.p["yen"] += prize
+        if kenji:
+            self.love("kenji", {"first": 6, "second": 4, "none": 3}[place])
+        elif place == "first":
+            self.love("kenji", 3)
+        if place != "none":
+            self.news("You won %s prize at the Starfall cosplay contest." %
+                      place)
+        self.event_done("contest", 60)
+
+    # ── Jealousy ────────────────────────────────────────────────────────
+
+    def rival_of(self, role):
+        """Someone else you've kissed, that role would mind about."""
+        st = self.st
+        parted = st.get("parted", [])
+        if role not in ROMANCE or role in parted:
+            return None
+        if role not in st.get("kissed", []) and st["aff"][role] < 60:
+            return None
+        for other in st.get("kissed", []):
+            if other != role and other not in parted and \
+                    "jealous:" + "+".join(sorted((role, other))) not in \
+                    st["once"]:
+                return other
+        return None
+
+    def jealousy(self, mob):
+        """True if role has heard something, and says so (the talk's
+        over)."""
+        role, st = mob.role, self.st
+        heard = st.get("heard_about", {}).pop(role, None)
+        if heard:
+            who, rival = heard
+            key = role if who == "lie" else "chosen"
+            self.end_talk()
+            self.say(fill(JEALOUS_HEARD[key].replace(
+                "{rival}", FIXED_NAMES[rival]).replace(
+                    "{who}", FIXED_NAMES[role]), self.world), "talk")
+            self.love(role, -8 if who == "lie" else -5)
+            return True
+        other = self.rival_of(role)
+        if not other:
+            return False
+        self.once("jealous:" + "+".join(sorted((role, other))))
+        self.end_talk()
+        who, them = FIXED_NAMES[role], FIXED_NAMES[other]
+        self.open_menu(JEALOUS[role].replace("{other}", them), [
+            ("'It's you. It was always you.'",
+             lambda: self.jealous_pick(role, other, role)),
+            ("'It's %s. I'm sorry.'" % them,
+             lambda: self.jealous_pick(other, role, role)),
+            ("'I like you both. I don't know yet.'",
+             lambda: self.jealous_both(role)),
+            ("'It didn't mean anything.'",
+             lambda: self.jealous_lie(role, other))])
+        return True
+
+    def jealous_pick(self, keep, leave, asked):
+        """You chose keep, and leave is over (and finds out)."""
+        st = self.st
+        st.setdefault("parted", []).append(leave)
+        if asked == keep:       # you told the one who asked: them
+            self.say(JEALOUS_CHOSEN[keep], "heart")
+            self.love(keep, 5)
+            st.setdefault("heard_about", {})[leave] = ("chosen", keep)
+        else:                   # you told the one who asked: not them
+            self.say(JEALOUS_LEFT[leave].replace(
+                "{other}", FIXED_NAMES[keep]), "talk")
+            self.love(leave, -8)
+            self.love(keep, 3)
+        self.news("You chose %s." % FIXED_NAMES[keep])
+
+    def jealous_both(self, role):
+        who = FIXED_NAMES[role]
+        self.say(JEALOUS_BOTH.replace("{who}", who), "talk")
+        self.love(role, -2)
+
+    def jealous_lie(self, role, other):
+        self.say(JEALOUS_LIE.replace("{who}", FIXED_NAMES[role]), "talk")
+        self.love(role, 1)
+        self.st.setdefault("heard_about", {})[other] = ("lie", role)
+
     # ── Kisses, and nights ──────────────────────────────────────────────
 
     def can_kiss(self, role):
         st = self.st
         return role in ROMANCE and st["aff"].get(role, 0) >= KISS_AT and \
-            not self.done_today("kiss:" + role)
+            not self.done_today("kiss:" + role) and \
+            role not in st.get("parted", [])
 
     def can_stay(self, role):
         st = self.st
         return role in ROMANCE and role in st.get("kissed", []) and \
+            role not in st.get("parted", []) and \
             st["aff"].get(role, 0) >= NIGHT_AT and \
             self.clock() >= 18 * 60 and self.day_no() < LAST and \
             not self.done_today("night")
@@ -7784,6 +8495,8 @@ class Game(tilerpg.game.Game):
         if first and self.p["dressed"]:
             self.first_impression(mob)
         self.outfit_react(mob)
+        if self.jealousy(mob):
+            return
         self.moments(mob)
         if "talked" not in self.flags:
             self.flags.add("talked")
@@ -7813,6 +8526,12 @@ class Game(tilerpg.game.Game):
             self.pending.append(("fn", lambda: self.kuroda_result(mob)))
         if role == "aya" and st.get("stain") and self.today("aya_stain"):
             pass
+        if role == "kenji" and self.ev("contest") is None and \
+                EVENTS["contest"][0] - 5 <= self.day_no() and \
+                self.day_no() * DAY + self.clock() < \
+                EVENTS["contest"][0] * DAY + EVENTS["contest"][1] and \
+                self.once("contest_ask"):
+            self.pending.append(("fn", self.contest_ask))
         if role == "mika" and st.get("mika_ask"):
             self.pending.append(("fn", lambda: (self.end_talk(),
                                                 self.mika_asks())))
@@ -8705,6 +9424,8 @@ class Game(tilerpg.game.Game):
             d.append(END_PARTNER[key])
             d.append("")
         d.append(END_MIKA[choice])
+        if st.get("mum") in END_MUM:
+            d += ["", END_MUM[st["mum"]]]
         for role in ("kenji", "yui", "ren", "natsuki", "aya"):
             if role == who and ans == "yes":
                 continue
@@ -9416,6 +10137,7 @@ def selftest():
         stalker_tests()
         lesson_tests()
         romance_tests()
+        last_week_tests()
         play_tests()
     finally:
         SAVE_FILE = keep
@@ -9988,6 +10710,7 @@ def romance_tests():
     assert not g.can_kiss("ren")            # once a day each
     yui = mob_of(g, "yui")
     g.st["aff"]["yui"] = 80
+    g.st["once"].append("jealous:ren+yui")  # (jealousy: tested later)
     talk_word(g, yui, "KISS")
     assert "yui" in g.st["kissed"]          # more than one a day
     mika = mob_of(g, "mika")
@@ -10060,6 +10783,153 @@ def romance_tests():
     assert "read up" in g.overlay_text, g.overlay_text
     clear(g)
     print("romance ok")
+
+
+def last_week_tests():
+    """Mum's dinner, the fashion show, the cosplay contest, and
+    jealousy."""
+    def at(g, day, minute, area_key, pos=None):
+        g.turn = turn_at(day, minute)
+        a = g.get_area(area_key)
+        walk_to(g, area_key, pos or (a.start if a.kind != "city" else
+                                     g.near_free(a, *CITY_SPOTS["quad"])))
+
+    yes = (lambda *a, **k: True)
+
+    # Mum: warned on Monday, dinner on Wednesday, and you tell her.
+    g = headless_game(0)
+    clear(g)
+    dress(g)
+    g.test = yes
+    at(g, 14, 7 * 60 - 1, ("bld", "home"))
+    g.pass_time(2)
+    assert g.overlay == "story" and "Wednesday" in g.overlay_text
+    assert g.ev("mum") == "yes"
+    clear(g)
+    at(g, 16, 19 * 60 - 1, ("bld", "home"))
+    g.pass_time(2)
+    assert g.menu and "my Mika" in g.menu["title"], g.menu
+    g.menu_pick(0)
+    assert "hamburg" in g.menu["title"]
+    g.menu_pick(1)
+    assert "chopsticks" in g.menu["title"]
+    g.menu_pick(0)
+    assert "Tell her the truth" in g.menu["items"][0][0]
+    g.menu_pick(0)
+    assert g.st["mum"] == "told" and g.ev("mum") == "done"
+    assert "Whatever shape" in g.overlay_text
+    clear(g)
+    g.st["choice"] = "girl"
+    assert "Sunday" in g.ending_pages()[0][1]
+
+    # Missing it: Mika's cross, and Mum leaves you a plate.
+    g = headless_game(1)
+    clear(g)
+    dress(g)
+    g.set_ev("mum", "yes")
+    at(g, 16, 21 * 60 - 1, ("city",))
+    love = g.st["aff"]["mika"]
+    g.pass_time(2)
+    assert g.ev("mum") == "missed" and g.st["aff"]["mika"] == love - 3
+    clear(g)
+    at(g, 17, 7 * 60 - 1, ("bld", "home"))
+    g.pass_time(2)
+    assert "She left you" in g.overlay_text, g.overlay_text
+    clear(g)
+
+    # The show: asked on Tuesday, walked on Thursday.
+    g = headless_game(2)
+    clear(g)
+    dress(g)
+    g.test = yes
+    at(g, 15, 7 * 60 - 1, ("bld", "home"))
+    g.pass_time(2)
+    for _ in range(5):
+        if g.overlay:
+            g.close_overlay()
+    assert g.menu and "Thursday" in g.menu["title"], g.menu
+    g.menu_pick(0)
+    assert g.ev("show") == "yes"
+    clear(g)
+    at(g, 17, 18 * 60 - 1, ("bld", "boutique"))
+    g.pass_time(2)
+    assert g.menu and "Backstage" in g.menu["title"], g.menu
+    yen = g.p["yen"]
+    g.menu_pick(0)
+    g.menu_pick(0)
+    g.menu_pick(2)
+    assert g.ev("show") == "done" and "d_runway" in g.p["wardrobe"]
+    assert g.p["yen"] == yen + 5000 and "runway" in g.st["lessons"]
+    assert "Autumn" in g.overlay_text
+    clear(g)
+
+    # The contest: Kenji asks, you're his Seren, you win.
+    g = headless_game(3)
+    clear(g)
+    g.p["wardrobe"] += ["d_princess", "h_tiara"]
+    dress(g, {"top": "d_princess", "hair": "h_tiara"})
+    g.test = yes
+    at(g, 15, 13 * 60, ("bld", "arcade"))
+    kenji = mob_of(g, "kenji")
+    g.start_talk(kenji)
+    g.end_talk()
+    g.run_pending()
+    assert g.menu and "Seren" in g.menu["title"], g.menu
+    g.menu_pick(0)
+    assert g.ev("contest") == "yes"
+    clear(g)
+    at(g, 19, 14 * 60 - 1, ("bld", "arcade"))
+    g.pass_time(2)
+    assert g.menu and "drinks crates" in g.menu["title"], g.menu
+    yen = g.p["yen"]
+    g.menu_pick(0)
+    g.menu_pick(0)
+    assert "FIRST PRIZE" in g.overlay_text and g.p["yen"] == yen + 10000
+    assert g.ev("contest") == "done"
+    clear(g)
+
+    # Jealousy: you choose Ren, and Yui hears.
+    g = headless_game(4)
+    clear(g)
+    dress(g)
+    city = g.get_area(("city",))
+    g.enter(city, g.near_free(city, *CITY_SPOTS["quad"]))
+    clear(g)
+    g.st["kissed"] = ["ren", "yui"]
+    g.st["aff"].update(ren=80, yui=80)
+    ren = mob_of(g, "ren")
+    g.start_talk(ren)
+    assert g.menu and "Yui" in g.menu["title"] and not g.talk
+    g.menu_pick(0)
+    assert "yui" in g.st["parted"] and not g.can_kiss("yui")
+    clear(g)
+    yui = mob_of(g, "yui")
+    love = g.st["aff"]["yui"]
+    g.start_talk(yui)
+    assert "I heard" in " ".join(g.shell.log[-4:])
+    assert g.st["aff"]["yui"] < love
+    clear(g)
+    g.start_talk(ren)                       # (only the once)
+    assert g.talk
+    clear(g)
+
+    # ...or lie to Kenji about Natsuki, and Natsuki hears.
+    g = headless_game(5)
+    clear(g)
+    dress(g)
+    g.enter(g.get_area(("city",)), g.near_free(g.get_area(("city",)),
+                                               *CITY_SPOTS["quad"]))
+    clear(g)
+    g.st["kissed"] = ["kenji", "natsuki"]
+    g.st["aff"].update(kenji=80, natsuki=80)
+    g.start_talk(mob_of(g, "kenji"))
+    g.menu_pick(3)
+    clear(g)
+    g.start_talk(mob_of(g, "natsuki"))
+    assert "anything" in " ".join(g.shell.log[-4:])
+    assert not g.st.get("parted")
+    clear(g)
+    print("last week ok")
 
 
 # ── Icon ─────────────────────────────────────────────────────────────────────
