@@ -532,6 +532,9 @@ CLOTHES = {
     "s_micro_pleat": ("bottom", "white pleated tennis microskirt",
                       ("sporty", "cute"), ("#f8f8f8", "#c8c8d8"),
                       "micropleat", 2, 2200),
+    "s_skater_heart": ("bottom", "red skater skirt with a white heart",
+                       ("cute", "casual"), ("#e0304a", "#f8f8f8"), "skater",
+                       2, 2600),
     "s_plaid_mini": ("bottom", "yellow plaid pleated mini (matches the "
                      "blazer)", ("cute", "bold"), ("#f0c830", "#2a2a2a"),
                      "plaidmini", 2, 4200),
@@ -606,6 +609,8 @@ CLOTHES = {
                    1, 700),
     "e_black": ("ears", "little black studs", ("cool",), ("#1e1c22",
                 "#6a6a78"), "studs", 1, 900),
+    "e_hearts": ("ears", "little red heart earrings", ("cute",),
+                 ("#e0304a", "#e0e4f0"), "hearts", 1, 1000),
     # perfume
     "f_citrus": ("scent", "Citrus Splash body mist", ("sporty", "casual"),
                  ("#f8d040", "#a0e060"), "mist", 1, 800),
@@ -646,10 +651,14 @@ FIRST_WARDROBE = ["p_white", "p_bow", "p_stripes", "p_boyshorts",
                   "x_sneakers", "x_canvas", "x_maryjane"]
 OLD_YOU = {"t_tee", "t_hoodie", "s_jeans", "x_sneakers"}
 SKIRTS = {k for k, v in CLOTHES.items() if v[4] in (
-    "pleated", "mini", "long", "micro", "micropleat", "plaidmini")}
+    "pleated", "mini", "long", "micro", "micropleat", "plaidmini",
+    "skater")}
 CROPPED = {"crop", "croptank", "crophoodie", "cropstripe", "bandeau",
            "croptee"}
-SETS = ({"t_plaid_blazer", "s_plaid_mini"},)    # better together
+# Better together: the pieces, and the Style they're worth as a set
+SETS = (({"t_plaid_blazer", "s_plaid_mini"}, 1),
+        ({"t_croptee", "s_skater_heart", "e_hearts"}, 2))
+HEART_SET = SETS[1][0]
 # A bra and knickers that match: nobody knows but you (Nerve +1).
 MATCHING = {("b_white", "p_white"), ("b_pink", "p_bow"),
             ("b_black", "p_lace_black"), ("b_bralette", "p_lace_lav"),
@@ -681,7 +690,7 @@ def outfit_style(wear):
     if "cute" in tags and "boyish" in tags:
         n -= 1
     worn = set(wear.values())
-    n += sum(1 for st in SETS if st <= worn)
+    n += sum(bonus for st, bonus in SETS if st <= worn)
     return n
 
 
@@ -1152,6 +1161,14 @@ def garment(it, peek=None, wrong=False):
             fill({(x, 38) for x in range(13, 27)}, c2)
             fill({(x, 44) for x in range(10, 30) if (x, 44) in sk and
                   x % 2}, c2)               # the hem, frayed or shining
+    elif kind == "skater":                  # short, and it twirls
+        sk = _flare(38, 46, 7, 11)
+        fill(sk)
+        fill({(x, 46) for x in range(6, 34) if (x, 46) in sk and x % 3},
+             shade(c1, 0.8))
+        fill({(18, 41), (19, 41), (21, 41), (22, 41)} |
+             {(x, 42) for x in range(18, 23)} |
+             {(x, 43) for x in range(19, 22)} | {(20, 44)}, c2)
     elif kind == "plaidmini":
         sk = _flare(38, 47, 7, 10)
         fill(sk)
@@ -1206,7 +1223,7 @@ def garment(it, peek=None, wrong=False):
             fill({(cx, 3), (cx, 4)}, c2)
         fill({(x, 5) for x in range(12, 28)})
     elif kind in ("earrings", "studs", "hoops", "stars", "drops",
-                  "cherries"):
+                  "cherries", "hearts"):
         one = {                         # the left ear's; the right mirrors
             "earrings": ({(12, 15), (12, 16)}, set()),
             "studs": ({(12, 16)}, {(12, 15)}),
@@ -1218,6 +1235,8 @@ def garment(it, peek=None, wrong=False):
                       {(12, 16), (12, 17)}),
             "cherries": ({(11, 18), (11, 19), (13, 18), (13, 19)},
                          {(12, 16), (11, 17), (13, 17)}),
+            "hearts": ({(11, 18), (13, 18), (11, 19), (12, 19), (13, 19),
+                        (12, 20)}, {(12, 16), (12, 17)}),
         }[kind]
         for pts, c in zip(one, (c1, c2)):
             fill(pts | {(39 - x, y) for (x, y) in pts}, c)
@@ -1464,10 +1483,11 @@ def player_rows(p, wear, dressed):
                                               "croptee", "keyhole") else
                 "...kcccccccck...",
                 "....kkkkkkkk...." if crop else "....cccccccc...."]
-        if bk in ("pleated", "mini", "micro", "micropleat", "plaidmini"):
+        if bk in ("pleated", "mini", "micro", "micropleat", "plaidmini",
+                  "skater"):
             body += ["...pppppppppp...", "..pppppppppppp..",
                      ".....kk..kk.....", ".....ss..ss....."]
-            if bk in ("mini", "plaidmini"):
+            if bk in ("mini", "plaidmini", "skater"):
                 body[5] = "...pppppppppp..."
             if bk in ("micro", "micropleat"):
                 body[5] = "....kkkkkkkk...."
@@ -2984,13 +3004,13 @@ WEAR_SHOP = {
                 "x_fluffy", "x_kneeboot", "t_plaid_blazer", "s_plaid_mini",
                 "s_micro_black", "t_bandeau_black", "t_crop_stripe",
                 "t_keyhole", "f_haze"),
-    "goro": ("e_cherries", "e_black", "g_backpack", "d_princess", "d_healer", "d_magical", "t_cardigan", "t_tank", "t_jacket", "d_floral", "s_black",
+    "goro": ("s_skater_heart", "e_cherries", "e_black", "g_backpack", "d_princess", "d_healer", "d_magical", "t_cardigan", "t_tank", "t_jacket", "d_floral", "s_black",
              "s_track", "h_cap", "x_maryjane_red", "x_platform",
              "x_ankleboot", "s_micro_denim", "s_micro_pleat",
              "t_crop_white", "t_crop_hoodie", "t_bandeau_pink",
              "t_bandeau_floral", "t_tee_bunny", "t_tee_berry", "t_tee_cat",
              "t_tee_sakura", "t_croptee"),
-    "kiki": ("e_sakura", "e_hoops", "e_stars", "g_cross", "g_clutch", "x_strappy", "h_tiara", "h_catears", "h_star", "h_scrunchie", "h_headband", "h_flower", "j_heart",
+    "kiki": ("e_hearts", "e_sakura", "e_hoops", "e_stars", "g_cross", "g_clutch", "x_strappy", "h_tiara", "h_catears", "h_star", "h_scrunchie", "h_headband", "h_flower", "j_heart",
              "j_pearls", "j_choker", "j_beads", "f_sakura"),
     "sato": ("p_period", "f_citrus"),
 }
@@ -4312,6 +4332,20 @@ KURODA_BLUE = (
     "lectures last year never once looked me in the eye. You do. "
     "Whichever way you go on the twenty-sixth, take that with you.'")
 
+HEART_REACT = {
+    "mika": "Hearts! Hearts on your shirt, hearts on your skirt, hearts in "
+            "your EARS. You're a valentine. I'm taking a photo. Hold still.",
+    "yui": "You're all hearts today! It's so cute I can't look straight at "
+           "it. ...Can I borrow the earrings sometime?",
+    "kenji": "That's... a lot of hearts. It's a theme. It's a good theme. "
+             "I'm going to stop talking now.",
+    "ren": "Heart, heart, heart. Did you plan that? You planned that. "
+           "It's working.",
+    "natsuki": "Matching hearts, top to bottom to earrings? That's "
+               "commitment. Respect.",
+    "aya": "Babe. A theme. Head to toe. THIS is what I've been trying to "
+           "teach you. I could cry.",
+}
 ITEM_LOVE = {("kenji", "d_princess"): 6, ("kenji", "d_healer"): 5,
              ("kenji", "h_tiara"): 2, ("yui", "d_magical"): 6}
 REACT = {
@@ -8545,6 +8579,13 @@ class Game(tilerpg.game.Game):
 
     def outfit_react(self, mob):
         role = mob.role
+        if role in REACT and self.p["dressed"] and \
+                HEART_SET <= set(self.p["wear"].values()) and \
+                self.once("hearts:" + role):    # (even if seen today)
+            self.npc_say(mob, HEART_REACT.get(role, "All those hearts! "
+                                              "Somebody's in a good mood."))
+            if role in self.st["aff"]:
+                self.love(role, 2)
         if role not in REACT or not self.p["dressed"] or \
                 not self.today("react:" + role):
             return
@@ -10340,6 +10381,22 @@ def selftest():
     assert outfit_style({"scent": "f_haze"}) > outfit_style(
         {"scent": "f_vanilla"}) > outfit_style({"scent": "f_sakura"})
     assert "t_keyhole" in NEEDS_BRA and "croptee" in CROPPED
+    hearts = {"top": "t_croptee", "bottom": "s_skater_heart",
+              "ears": "e_hearts"}               # all hearts: +2 more
+    assert outfit_style(hearts) == outfit_style(
+        dict(hearts, ears="e_sakura")) + 2
+    g.p["wardrobe"] += list(hearts.values())
+    dress(g, hearts)
+    yui = mob_of(g, "yui")
+    aff = g.st["aff"]["yui"]
+    g.start_talk(yui)
+    assert "all hearts" in " ".join(g.shell.log[-6:]), g.shell.log[-6:]
+    assert g.st["aff"]["yui"] >= aff + 2
+    g.end_talk()
+    n = len(g.shell.log)
+    g.start_talk(yui)                           # (once)
+    assert "all hearts" not in " ".join(g.shell.log[n:])
+    g.end_talk()
     for it, (slot, *_r) in CLOTHES.items():         # everything's for sale,
         price = CLOTHES[it][6]                      # or yours already
         assert price <= 0 or any(it in v for v in WEAR_SHOP.values()), it

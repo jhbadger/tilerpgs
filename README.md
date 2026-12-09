@@ -2207,8 +2207,12 @@ each thing on as you choose it:
   doesn't watch
 - **Bottom**: jeans, a pleated skirt, shorts, white trousers, track
   pants, a mini, a long skirt, leather, microskirts (black, denim, a
-  white tennis one), and the yellow plaid mini that goes with the
-  blazer: together they're a matching set, worth a point of Style more
+  white tennis one), a red skater skirt with a white heart (Second
+  Chance), and the yellow plaid mini that goes with the blazer: together
+  they're a matching set, worth a point of Style more. The **heart set**
+  (the cropped heart tee, the heart skater skirt and Twinkle's red heart
+  earrings) is worth two more, and everyone has something to say the
+  first time they see you in it
 - **Shoes**: your old sneakers (too big), canvas sneakers, Mary Janes
   with socks; heels (court shoes, red stilettos, gold strappy sandals,
   pink platforms); and boots (fluffy white, pink ankle boots with bows,
@@ -2217,7 +2221,8 @@ each thing on as you choose it:
   (Mika's red ribbon comes in the first week; Twinkle has Seren's star
   tiara and cat ears), **jewellery** (a necklace, a choker or a
   bracelet), **earrings** worn alongside it (all clip-ons: pearls,
-  cherry-blossom studs, gold hoops and dangly stars at Twinkle, crystal
+  cherry-blossom studs, gold hoops, dangly stars and little red hearts
+  at Twinkle, crystal
   drops at Petal Boutique, silly cherries and black studs at Second
   Chance), **perfume** (Citrus Splash at the pharmacy, Sakura Petal at
   Twinkle, Vanilla Noir and, at ¥9,800, Hanagasumi at Petal Boutique: the
