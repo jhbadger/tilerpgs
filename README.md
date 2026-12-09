@@ -2188,8 +2188,13 @@ Walk into the dresser in your room and you stand in front of the mirror
 in your pyjamas. Pick, slot by slot, and the doll beside the list puts
 each thing on as you choose it:
 
-- **Knickers**: plain, bows, stripes, boyshorts, period knickers, lace
-- **Bra** (optional): sports, plain, pink, black, a bralette
+- **Knickers**: plain, bows, stripes, boyshorts, period knickers, lace,
+  red velvet, pink with a Mochi-Neko kitten
+- **Bra** (optional): sports, plain, pink, black, a bralette; a red
+  satin **corset** (Petal Boutique, with the velvet knickers to match),
+  which only goes under something that covers it, so no crop tops,
+  bandeaus, tank or off-shoulder tops; and the pink Mochi-Neko kitten
+  bra (Twinkle, with the knickers)
 - **Top**: your old FRAG MASTER tee and hoodie; cuter tees at Second
   Chance (a pink bunny, a strawberry, a sleepy cat on the pocket, a mint
   baby tee with blossoms on the sleeves); a blouse, and at Petal Boutique
@@ -2245,7 +2250,9 @@ about bras.
 
 What's underneath matters too, though nobody sees it. Lace knickers are
 worth a point of Nerve, and so is a matching set (white and white, pink
-and pink, black lace, lavender, or the grey sports set). Boyshorts are
+and pink, black lace, lavender, the grey sports set, the red corset
+and velvet, or the Mochi-Neko kittens). The corset holds you up
+and in all day; lunch is a negotiation. Boyshorts are
 comfy: needing the loo bothers you less. Period knickers stop a leak.
 The sports bra helps on a run with Natsuki; busty without one, a run's
 a disaster. The lavender bralette is pretty but no support: busty,
@@ -2372,7 +2379,14 @@ Boyshorts get a raised eyebrow, a sports bra gets you stuck halfway
 over your head (-1 each), and period knickers are -2. A boy may fight
 your bra hooks for a minute; no bra is one less thing to go wrong. The
 total, from -3 to +4, is added to the night's hearts, and it makes a
-good night more likely than one that doesn't quite work.
+good night more likely than one that doesn't quite work. The corset and
+velvet (two each) and the kittens (one each) count too, and a whole set
+means more to some people than others, on top of that: Ren and Aya
+adore the red corset (+2), Kenji and Natsuki like it (+1), but it's a
+bit much for Yui (-1); Yui adores the kittens (+3: she has the pencil
+case), Kenji knows exactly which limited edition they are (+2),
+Natsuki laughs till she has to lie down (+1), Ren had expected something
+else (0), and Aya wants a word about your lingerie drawer (-1).
 
 Kiss two people and, sooner or later, each finds out about the other.
 The next time you talk to one of them, they ask you straight out. You
