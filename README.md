@@ -2406,6 +2406,13 @@ then, on a rainy night after nine, to the alley where the machine is
 back. RETURN costs ¥10,000, and only works at midnight on the 26th,
 under the full moon.
 
+Kuroda wants to know what you found. Go back and tell him about the
+TANUKI and he gives you ¥5,000 towards the machine "for the data", and
+tells you when it'll next rain. Show him the blue capsule and he won't
+analyse it: chemistry can tell you what's in a thing, he says, not what
+to do with it (Nerve +1). He keeps everything you told him, in the
+ending, in a folder marked TANUKI.
+
 The 26th is Sakura Night: ask someone, or be asked, and meet at the park
 gate. At nine the lanterns go on the river, and you can say how you feel,
 or say nothing. At midnight, with the blue capsule in your hand, you

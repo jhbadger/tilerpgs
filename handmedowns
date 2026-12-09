@@ -4220,6 +4220,30 @@ JEALOUS_HEARD = {
               "fine.",
 }
 
+KURODA_GRANT = (
+    "THE PROFESSOR\n\n"
+    "Kuroda listens to the whole legend with his eyes shut. When you get "
+    "to the machine in the alley, he opens them.\n\n"
+    "'A vending machine,' he says. 'Of course. Even folklore has gone "
+    "cashless.' He takes out his wallet and counts five thousand yen onto "
+    "the lab bench, note by note. 'A research grant. For the data. You "
+    "will tell me EVERYTHING: the colour of the light, the noise of the "
+    "handle, whether it takes coins.'\n\n"
+    "He taps his phone. 'And I have checked the forecast, since nobody "
+    "else in this story seems to have thought of it. {when}'")
+KURODA_BLUE = (
+    "THE BLUE CAPSULE\n\n"
+    "Kuroda holds the blue capsule up to the window with tweezers for a "
+    "full minute. Then, very carefully, he gives it back.\n\n"
+    "'I could analyse it,' he says. 'And it would be gone, and I'd have "
+    "a printout with a leaf on it, and you'd have nothing. No.' He sits "
+    "down on a lab stool, which creaks.\n\n"
+    "'Chemistry can tell you what's in a thing. It cannot tell you what "
+    "to do with it. That part is yours.' He polishes his glasses, which "
+    "don't need it. 'For what it's worth: the student who sat in my "
+    "lectures last year never once looked me in the eye. You do. "
+    "Whichever way you go on the twenty-sixth, take that with you.'")
+
 ITEM_LOVE = {("kenji", "d_princess"): 6, ("kenji", "d_healer"): 5,
              ("kenji", "h_tiara"): 2, ("yui", "d_magical"): 6}
 REACT = {
@@ -5599,6 +5623,21 @@ class Game(tilerpg.game.Game):
         if m < 120:
             return day >= 2 and self.weather(day - 1) == "rain"
         return False
+
+    def next_rain(self):
+        """The next night the machine's in the alley (a day number), from
+        today; or None."""
+        for d in range(self.day_no(), LAST):
+            if d >= 1 and self.weather(d) == "rain":
+                return d
+        return None
+
+    @staticmethod
+    def day_name(d):
+        t = START + datetime.timedelta(days=d)
+        return "%s the %d%s" % (WEEKDAYS[t.weekday()], t.day, {
+            1: "st", 2: "nd", 3: "rd", 21: "st", 22: "nd", 23: "rd"}.get(
+                t.day, "th"))
 
     def date_text(self):
         t = self.now()
@@ -8577,8 +8616,11 @@ class Game(tilerpg.game.Game):
             extra.append("WORK" if BOSS_JOB[role] in st["jobs"] else "JOB")
         if role == "chouchou" and "maid" not in st["jobs"]:
             extra.append("AUDITION")
-        if role == "kuroda" and st["cure"] in (0, 1):
-            extra.append("CAPSULE")
+        if role == "kuroda" and (st["cure"] in (0, 1) or (
+                st["cure"] == 3 and "kuroda_grant" not in st["once"]) or (
+                st["cure"] == 4 and self.has("blue capsule") and
+                "kuroda_blue" not in st["once"])):
+            extra.append("CAPSULE" if st["cure"] < 3 else "TANUKI")
         if role in ("sato", "granny", "pon") and st["cure"] >= 2 or \
                 role == "sato" and "rumour" in self.flags:
             extra.append("TANUKI")
@@ -8717,7 +8759,7 @@ class Game(tilerpg.game.Game):
         if w4 in ("saku", "lant", "fest") and role in HEARTS:
             self.ask_sakura(mob)
             return True
-        if role == "kuroda" and w4 in ("caps", "cure", "swee"):
+        if role == "kuroda" and w4 in ("caps", "cure", "swee", "tanu"):
             self.kuroda_capsule(mob)
             return True
         if w4 in ("tanu", "gach", "mach") and role in ("sato", "granny",
@@ -9114,10 +9156,30 @@ class Game(tilerpg.game.Game):
     def kuroda_capsule(self, mob):
         st = self.st
         self.end_talk()
+        if st["cure"] == 3 and self.once("kuroda_grant"):
+            self.kuroda_grant(mob)
+            return
+        if st["cure"] == 4 and self.has("blue capsule") and \
+                self.once("kuroda_blue"):
+            self.kuroda_blue(mob)
+            return
+        if st["cure"] >= 4:
+            self.npc_say(mob, "Midnight on the twenty-sixth. Whatever you "
+                              "choose, come and tell me. For the paper "
+                              "I'll never publish.")
+            return
+        if st["cure"] == 3:
+            d = self.next_rain()
+            self.npc_say(mob, "The alley. After nine. %s Bring back "
+                              "data." % ("The next one's %s." %
+                                         self.day_name(d) if d is not None
+                                         else ""))
+            return
         if st["cure"] >= 2:
             self.npc_say(mob, "Folklore, I told you. Ask someone old about "
-                              "the tanuki. And then tell me everything, "
-                              "for the paper I'll never publish.")
+                              "the TANUKI. And then come back and tell me "
+                              "everything, for the paper I'll never "
+                              "publish.")
             return
         if st["cure"] == 1:
             if self.turn >= st["cure_at"]:
@@ -9135,6 +9197,23 @@ class Game(tilerpg.game.Game):
             self.npc_say(mob, "Nothing left of it? Pity.")
             return
         self.capsule_to_kuroda(mob)
+
+    def kuroda_grant(self, mob):
+        d = self.next_rain()
+        self.end_talk()
+        self.story(fill(KURODA_GRANT.replace("{when}", (
+            "Rain on %s. After nine, then." % self.day_name(d)
+            if d is not None else
+            "No more rain forecast before the moon, I'm afraid. Pray.")),
+            self.world))
+        self.p["yen"] += 5000
+        self.news("Professor Kuroda gave you ¥5,000 'for the data'.")
+
+    def kuroda_blue(self, mob):
+        self.end_talk()
+        self.story(fill(KURODA_BLUE, self.world))
+        self.p["stats"]["Nerve"] += 1
+        self.say("(Nerve +1.)", "good")
 
     def capsule_to_kuroda(self, mob):
         st = self.st
@@ -9441,7 +9520,13 @@ class Game(tilerpg.game.Game):
                     "maid": "Chouchou says you're his best maid ever. He "
                             "says it to everyone. He means it, with you."
                 }[st["jobs"][-1]])]
-        if st["cure"] >= 2:
+        if "kuroda_grant" in st["once"]:
+            d += ["", "Professor Kuroda never publishes the paper. But "
+                  "there's a thick folder in his bottom drawer labelled "
+                  "TANUKI, full of everything you told him, and the "
+                  "printout with the leaf on it is framed over his desk. "
+                  "He still checks the forecast every time it rains."]
+        elif st["cure"] >= 2:
             d += ["", "Professor Kuroda never publishes the paper. He does "
                   "keep the printout with the leaf on it, framed, over his "
                   "desk."]
@@ -9680,6 +9765,9 @@ class Game(tilerpg.game.Game):
         elif cure == 3:
             out.append("- On a rainy night, after nine: Tanuki Alley. "
                        "RETURN costs ¥10,000.")
+            if "kuroda_grant" not in st["once"]:
+                out.append("- Tell Professor Kuroda what the old stories "
+                           "say.")
         elif self.has("blue capsule"):
             out.append("- The blue capsule: midnight on the 26th.")
         if st.get("invited"):
@@ -10450,11 +10538,22 @@ def play_tests():
     g.legend(granny)
     clear(g)
     assert g.st["cure"] == 3
+    yen = g.p["yen"]
+    g.kuroda_capsule(kuroda)                # you tell him; he pays
+    assert "research grant" in g.overlay_text and g.p["yen"] == yen + 5000
+    clear(g)
+    g.kuroda_capsule(kuroda)                # (once)
+    assert g.p["yen"] == yen + 5000
     g.p["yen"] = 12000
     g.gacha_new()
     g.gacha_return()
     clear(g)
     assert g.has("blue capsule") and g.st["cure"] == 4
+    nerve = g.p["stats"]["Nerve"]
+    g.kuroda_capsule(kuroda)                # you show him the blue one
+    assert "That part is yours" in g.overlay_text
+    assert g.p["stats"]["Nerve"] == nerve + 1
+    clear(g)
     # Sakura Night with Yui, the lanterns, a yes.
     g.st["aff"]["yui"] = 70
     g.st["told"].append("yui")
