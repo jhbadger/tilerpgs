@@ -2190,9 +2190,14 @@ each thing on as you choose it:
 
 - **Knickers**: plain, bows, stripes, boyshorts, period knickers, lace
 - **Bra** (optional): sports, plain, pink, black, a bralette
-- **Top**: a tee, a hoodie, a blouse, crop tops (pink, white ribbed,
-  sailor stripes, a cropped hoodie), bandeaus (black, pink with a bow,
-  floral), a cardigan, an off-shoulder top, a yellow plaid blazer... or
+- **Top**: your old FRAG MASTER tee and hoodie; cuter tees at Second
+  Chance (a pink bunny, a strawberry, a sleepy cat on the pocket, a mint
+  baby tee with blossoms on the sleeves); a blouse, and at Petal Boutique
+  a dusty-rose one with a keyhole neckline (a little cleavage, tastefully;
+  it wants a bra); crop tops (pink, white ribbed, sailor stripes, a
+  cropped hoodie, a cropped tee with a heart), bandeaus (black, pink
+  with a bow, floral), a cardigan, an off-shoulder top, a yellow plaid
+  blazer... or
   a **dress** (sundress, shirt dress, floral, little black dress,
   Lolita, and, if you earn it, a maid's uniform; a **yukata**: Mika's
   old navy one comes the day before Sakura Night, and Petal Boutique has
@@ -2214,7 +2219,9 @@ each thing on as you choose it:
   bracelet), **earrings** worn alongside it (all clip-ons: pearls,
   cherry-blossom studs, gold hoops and dangly stars at Twinkle, crystal
   drops at Petal Boutique, silly cherries and black studs at Second
-  Chance), **perfume** and a **bag** (Mika's old I ♥ NY tote; Twinkle and Second
+  Chance), **perfume** (Citrus Splash at the pharmacy, Sakura Petal at
+  Twinkle, Vanilla Noir and, at ¥9,800, Hanagasumi at Petal Boutique: the
+  dearer, the more Style) and a **bag** (Mika's old I ♥ NY tote; Twinkle and Second
   Chance sell more), each a new slot at the dresser
 
 Up and down choose a slot, left and right change it, Done gets you

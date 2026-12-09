@@ -455,6 +455,24 @@ CLOTHES = {
                        2, 1800),
     "t_bandeau_floral": ("top", "floral bandeau", ("cute", "casual"),
                          ("#a0d8f0", "#f8e060"), "bandeau", 1, 1200),
+    "t_tee_bunny": ("top", "white T-shirt with a little pink bunny",
+                    ("cute", "casual"), ("#f8f8f8", "#f890b8"), "printtee",
+                    1, 1400),
+    "t_tee_berry": ("top", "pink T-shirt with a big strawberry on it",
+                    ("cute", "casual"), ("#f8c0d4", "#e0303a"), "printtee",
+                    1, 1400),
+    "t_tee_cat": ("top", "lilac T-shirt, a sleepy cat on the pocket",
+                  ("cute", "casual"), ("#c8b0f0", "#3a3048"), "printtee", 1,
+                  1600),
+    "t_tee_sakura": ("top", "mint baby tee, cherry blossoms on the sleeves",
+                     ("cute",), ("#bcecd8", "#ff9cc0"), "printtee", 2,
+                     2200),
+    "t_croptee": ("top", "cropped white T-shirt with a red heart",
+                  ("cute", "casual"), ("#f8f8f8", "#e0304a"), "croptee", 2,
+                  1800),
+    "t_keyhole": ("top", "dusty-rose blouse with a keyhole neckline",
+                  ("elegant", "bold"), ("#d8909c", "#f4d0d4"), "keyhole", 3,
+                  5200),
     "t_jacket": ("top", "denim jacket over a white tee", ("cool",
                  "casual"), ("#4a6aa0", "#f4f4f4"), "jacket", 2, 3500),
     # dresses: tops that are bottoms too
@@ -595,6 +613,9 @@ CLOTHES = {
                  "#ffffff"), "mist", 1, 2200),
     "f_vanilla": ("scent", "Vanilla Noir perfume", ("elegant", "bold"),
                   ("#d8b890", "#6a4a3a"), "mist", 2, 4800),
+    "f_haze": ("scent", "Hanagasumi eau de parfum (cherry haze in a cut-"
+               "glass bottle, and priced like it)", ("elegant", "cute"),
+               ("#f4c8e0", "#c8a0e0"), "mist", 3, 9800),
     # bags
     "g_tote": ("bag", "Mika's old canvas tote (it says I ♥ NY; she has "
                "never been)", ("casual",), ("#e8dcc0", "#d03a5a"), "tote",
@@ -616,7 +637,7 @@ POCKETED = {"jeans", "track", "hoodie", "crophoodie", "jacket", "blazer"}
 HOOKED = {"b_white", "b_pink", "b_black", "b_bralette"}     # hooks!
 LIGHT = {"s_white", "d_sundress", "p_white", "s_micro_pleat", "d_healer"}    # where a stain would show
 NEEDS_BRA = {"t_crop", "t_silk", "t_offshoulder", "d_black", "t_tank",
-             "d_sundress", "t_blouse"}
+             "d_sundress", "t_blouse", "t_keyhole", "t_croptee"}
 # Mika's old things, and yours, in the dresser on the first morning
 FIRST_WARDROBE = ["p_white", "p_bow", "p_stripes", "p_boyshorts",
                   "b_sports", "b_white", "b_pink", "t_tee", "t_hoodie",
@@ -626,7 +647,8 @@ FIRST_WARDROBE = ["p_white", "p_bow", "p_stripes", "p_boyshorts",
 OLD_YOU = {"t_tee", "t_hoodie", "s_jeans", "x_sneakers"}
 SKIRTS = {k for k, v in CLOTHES.items() if v[4] in (
     "pleated", "mini", "long", "micro", "micropleat", "plaidmini")}
-CROPPED = {"crop", "croptank", "crophoodie", "cropstripe", "bandeau"}
+CROPPED = {"crop", "croptank", "crophoodie", "cropstripe", "bandeau",
+           "croptee"}
 SETS = ({"t_plaid_blazer", "s_plaid_mini"},)    # better together
 # A bra and knickers that match: nobody knows but you (Nerve +1).
 MATCHING = {("b_white", "p_white"), ("b_pink", "p_bow"),
@@ -888,6 +910,49 @@ def garment(it, peek=None, wrong=False):
             fill({(x, y) for y in range(26, 36) for x in (15, 16)}, c2)
             fill({(x, y) for y in range(24, 27) for x in range(18, 22)
                   if y - 24 >= abs(x - 19.5) - 0.5}, "_skin")
+    elif kind == "printtee":
+        baby = "baby" in name               # fitted, and the print's on
+        g = 0 if baby else 1                # the sleeves
+        sleeves = _arm(-1, 24, 30, g) | _arm(1, 24, 30, g)
+        fill(_torso(24, 40, g) | sleeves)
+        if baby:
+            fill({(x, y) for (x, y) in sleeves if (x + y) % 3 == 0}, c2)
+            fill({(x, 24) for x in range(16, 24)}, shade(c1, 0.85))
+        elif "bunny" in name:
+            fill({(18, 27), (18, 28), (21, 27), (21, 28)} |
+                 {(x, y) for y in (29, 30, 31) for x in range(17, 23)
+                  if not (y == 31 and x in (17, 22))}, c2)
+            fill({(18, 30), (21, 30)}, "#3a2a3a")
+        elif "strawberry" in name:
+            fill({(x, y) for y in (29, 30) for x in range(17, 23)} |
+                 {(x, 31) for x in range(18, 22)} | {(19, 32), (20, 32)},
+                 c2)
+            fill({(18, 30), (21, 30), (20, 31)}, "#f8e070")    # seeds
+            fill({(18, 28), (19, 28), (20, 28), (21, 28), (19, 27)},
+                 "#4aa040")                                     # leaves
+        elif "cat" in name:
+            fill({(x, y) for y in range(29, 33) for x in range(14, 18)},
+                 shade(c1, 0.85))           # the pocket
+            fill({(14, 28), (17, 28), (15, 30), (16, 30)}, c2)
+    elif kind == "croptee":
+        fill(_torso(24, 33, 1) | _arm(-1, 24, 30, 1) | _arm(1, 24, 30, 1))
+        fill({(x, 33) for x in range(12, 28) if (x, 33) in px},
+             shade(c1, 0.85))
+        fill({(17, 28), (18, 28), (21, 28), (22, 28)} |
+             {(x, 29) for x in range(17, 23)} |
+             {(x, 30) for x in range(18, 22)} | {(19, 31), (20, 31)}, c2)
+    elif kind == "keyhole":
+        fill(_torso(23, 38) | _arm(-1, 24, 29, 1) | _arm(1, 24, 29, 1))
+        fill({(x, 23) for x in range(16, 24)}, shade(c1, 0.8))  # the band
+        fill({(19, 23), (20, 23)}, c2)                         # a button
+        fill({(19, 25), (20, 25), (19, 26), (20, 26), (18, 27), (19, 27),
+              (20, 27), (21, 27), (18, 28), (19, 28), (20, 28), (21, 28),
+              (19, 29), (20, 29)}, "_skin")                     # the keyhole
+        fill({(18, 25), (21, 25), (18, 26), (21, 26), (17, 27), (22, 27),
+              (17, 28), (22, 28), (18, 29), (21, 29), (19, 30), (20, 30)},
+             shade(c1, 0.75))                                   # its edge
+        fill({(x, 35) for x in range(12, 28) if (x, 35) in px},
+             shade(c1, 0.85))                                  # gathered
     elif kind == "crop":
         fill(_torso(25, 32) | _arm(-1, 24, 27) | _arm(1, 24, 27))
         fill({(x, 25) for x in range(14, 26)}, c2)
@@ -1395,7 +1460,8 @@ def player_rows(p, wear, dressed):
                 else "...kkcccccckk...",
                 "...kcccddccck..." if tk_ in ("tee", "hoodie", "jacket",
                                               "cardigan", "blazer",
-                                              "crophoodie") else
+                                              "crophoodie", "printtee",
+                                              "croptee", "keyhole") else
                 "...kcccccccck...",
                 "....kkkkkkkk...." if crop else "....cccccccc...."]
         if bk in ("pleated", "mini", "micro", "micropleat", "plaidmini"):
@@ -2916,12 +2982,14 @@ WEAR_SHOP = {
                 "t_silk", "t_offshoulder", "d_black", "d_lolita", "s_mini",
                 "s_long", "s_leather", "f_vanilla", "x_pumps", "x_stiletto",
                 "x_fluffy", "x_kneeboot", "t_plaid_blazer", "s_plaid_mini",
-                "s_micro_black", "t_bandeau_black", "t_crop_stripe"),
+                "s_micro_black", "t_bandeau_black", "t_crop_stripe",
+                "t_keyhole", "f_haze"),
     "goro": ("e_cherries", "e_black", "g_backpack", "d_princess", "d_healer", "d_magical", "t_cardigan", "t_tank", "t_jacket", "d_floral", "s_black",
              "s_track", "h_cap", "x_maryjane_red", "x_platform",
              "x_ankleboot", "s_micro_denim", "s_micro_pleat",
              "t_crop_white", "t_crop_hoodie", "t_bandeau_pink",
-             "t_bandeau_floral"),
+             "t_bandeau_floral", "t_tee_bunny", "t_tee_berry", "t_tee_cat",
+             "t_tee_sakura", "t_croptee"),
     "kiki": ("e_sakura", "e_hoops", "e_stars", "g_cross", "g_clutch", "x_strappy", "h_tiara", "h_catears", "h_star", "h_scrunchie", "h_headband", "h_flower", "j_heart",
              "j_pearls", "j_choker", "j_beads", "f_sakura"),
     "sato": ("p_period", "f_citrus"),
@@ -4333,6 +4401,22 @@ ITEM_REACT = {
                                "it work?",
     ("yui", "t_crop_hoodie"): "Your hoodie's so cute! Isn't your tummy "
                               "cold, though?",
+    ("yui", "t_tee_bunny"): "A bunny! We match! ...Well. Mine's on my "
+                            "socks. Nobody knows. Now YOU know.",
+    ("natsuki", "t_tee_berry"): "Strawberry shirt. Cute. You know you'll "
+                                "get actual strawberry on it by lunch, "
+                                "right?",
+    ("kenji", "t_tee_cat"): "There's a cat asleep on your pocket. Same, "
+                            "cat. Same.",
+    ("aya", "t_keyhole"): "A keyhole. Enough that they look, not so much "
+                          "that they stare. Who taught you that? ...I did. "
+                          "Obviously.",
+    ("mika", "t_keyhole"): "Ooh, the keyhole! Very grown-up. Mum would "
+                           "have Opinions. Wear it anyway.",
+    ("aya", "f_haze"): "Wait. Is that Hanagasumi? Babe. You're walking "
+                       "round in a ten-thousand-yen cloud.",
+    ("ren", "f_haze"): "You smell like... the park, at night, in April. "
+                       "Sorry. That was weird. It's nice.",
     ("kenji", "x_sneakers"): "Those sneakers. The left one's got a "
                              "melted bit from when {me} stood too near the "
                              "barbecue. Exactly there. ...Huh.",
@@ -10253,6 +10337,9 @@ def selftest():
     half = outfit_style({"top": "t_plaid_blazer", "bottom": "s_micro_black"})
     both = outfit_style({"top": "t_plaid_blazer", "bottom": "s_plaid_mini"})
     assert both > half, (half, both)
+    assert outfit_style({"scent": "f_haze"}) > outfit_style(
+        {"scent": "f_vanilla"}) > outfit_style({"scent": "f_sakura"})
+    assert "t_keyhole" in NEEDS_BRA and "croptee" in CROPPED
     for it, (slot, *_r) in CLOTHES.items():         # everything's for sale,
         price = CLOTHES[it][6]                      # or yours already
         assert price <= 0 or any(it in v for v in WEAR_SHOP.values()), it
