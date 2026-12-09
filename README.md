@@ -2314,6 +2314,35 @@ to talking (words in CAPITALS are worth asking about), gifts, notes in
 lectures, **HANG OUT** (the café, the arcade, the cherry trees, the
 river at dusk), and **THE TRUTH**, once they're close enough to hear it.
 
+Over 70 hearts, Kenji, Yui, Ren, Natsuki or Aya (never Mika) can be
+asked for a **KISS**: once a day each, as many people a day as you like,
+three hearts every time. The first kiss with each is their own.
+
+Once you've kissed someone and their hearts are 95 or more, after six in the
+evening (and not on Sakura Night) you can **SPEND THE NIGHT**. The first
+time you have no idea what you're doing, and fumble, and laugh, and
+figure it out together; later it goes well (you're getting good at this
+bed stuff) or doesn't quite work (they hold you a long time after, which
+is sweet). It fades out before anything happens on screen. Either way you
+sneak home before dawn and wake in your own bed. The first time with a
+boy, and the first time with a girl, Mika is waiting at breakfast.
+After a boy, she asks if he used protection. If not, she shouts: you can
+get pregnant now, and SunnyMart and Kusuri-ya sell condoms. After a girl,
+she's supportive and completely out of her depth. Condoms come three to a
+pack. Mr. Tanaka sells them without a word, and Natsuki, if she's on
+shift, won't meet your eye. Mrs. Sato says girls didn't buy these in her
+day, but better safe than sorry. If you have any, a night with a
+boy uses it.
+
+At night, what's underneath finally matters. Black lace (bra or
+knickers) is worth two hearts; the pink bra, the bralette, the bow and
+the stripes one each; a matching set two more. Plain white is fine.
+Boyshorts get a raised eyebrow, a sports bra gets you stuck halfway
+over your head (-1 each), and period knickers are -2. A boy may fight
+your bra hooks for a minute; no bra is one less thing to go wrong. The
+total, from -3 to +4, is added to the night's hearts, and it makes a
+good night more likely than one that doesn't quite work.
+
 ### The cure, and the end
 
 Professor Kuroda can analyse the capsule, if he believes you. What he

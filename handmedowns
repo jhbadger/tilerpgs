@@ -2863,16 +2863,18 @@ ROAMERS = {"salaryman": {"sidewalk", "street", "crossing"},
 HEARTS = ("kenji", "yui", "ren", "natsuki")     # who you might fall for
 FRIENDS = ("mika", "aya")                       # who you'll be close to
 CLOSE = HEARTS + FRIENDS
+ROMANCE = HEARTS + ("aya",)     # who you might kiss (never Mika)
+KISS_AT, NIGHT_AT = 71, 95      # hearts it takes
 KNOWN_AT_START = ("mika", "kenji", "yui", "natsuki", "kuroda", "ishida")
 
 # What there is to buy, and where: item, price.  Clothes are in CLOTHES.
 SHOP = {
     "tanaka": (("melon bread", 150), ("tuna onigiri", 150),
                ("pudding", 200), ("energy drink", 220),
-               ("chocolate", 180), ("pads", 450)),
+               ("chocolate", 180), ("pads", 450), ("condoms", 600)),
     "momo": (("strawberry cake", 600), ("cookies", 400)),
     "sato": (("pads", 400), ("tampons", 500), ("painkillers", 600),
-             ("hot-water bottle", 900)),
+             ("hot-water bottle", 900), ("condoms", 700)),
     "lantern": (("paper lantern", 300),),
 }
 WEAR_SHOP = {
@@ -2891,6 +2893,7 @@ WEAR_SHOP = {
     "sato": ("p_period", "f_citrus"),
 }
 ITEM_TEXT = {
+    "condoms": "a box of condoms",
     "melon bread": "a melon bread, still warm",
     "tuna onigiri": "a tuna-mayo onigiri",
     "pudding": "a custard pudding in a little cup",
@@ -2909,7 +2912,7 @@ ITEM_TEXT = {
                     "sweet, and the word RETURN",
     "lunch": "the cafeteria's curry",
 }
-PACKS = {"pads": 8, "tampons": 10, "painkillers": 6}   # how many you get
+PACKS = {"pads": 8, "tampons": 10, "painkillers": 6, "condoms": 3}   # how many you get
 SUPPLIES = ("pads", "tampons")
 # How much each likes each thing (the first time; less after).
 GIFT_LIKES = {
@@ -3731,6 +3734,157 @@ WALK_BLOCKS = (
     "Across the street, in his doorway, the man in the beige coat. He "
     "sees the two of you, arm in arm, and Chouchou standing in the café "
     "door with his arms folded. He doesn't follow. Not tonight.")
+
+# ── Kisses, and nights ──
+KISS_FIRST = {
+    "kenji": "You kiss Kenji. He makes a small noise like a dial-up modem, "
+             "and then he kisses you back, carefully, as if you might "
+             "break, or he might. Afterwards he says, 'Whoa,' and then, "
+             "'Sorry. Whoa,' and can't stop grinning.",
+    "yui": "You kiss Yui. She's very still for a second, and then she "
+           "puts her hand on your cheek and kisses you back, soft as "
+           "turning a page. 'I've wanted to do that,' she whispers, 'for "
+           "SO long,' and hides her face in your shoulder.",
+    "ren": "You kiss Ren. He's surprised for exactly half a second; then "
+           "he smiles against your mouth and kisses you back like he's "
+           "been waiting for you to get round to it. 'Took you long "
+           "enough,' he says.",
+    "natsuki": "You kiss Natsuki. She kisses you back hard and fast, like "
+               "a sprint finish, and then steps back, red to the ears, "
+               "and says, 'Yeah. Okay. Yeah,' and punches your arm, "
+               "gently.",
+    "aya": "You kiss Aya. She kisses you back like she's been "
+           "planning it, which she has. 'Babe,' she says afterwards, "
+           "dabbing your lip gloss straight with her thumb. 'Finally.'",
+}
+KISS_AGAIN = [
+    "You kiss {who}. It's getting less terrifying and more wonderful.",
+    "You kiss {who}, quickly, when nobody's looking. Somebody probably "
+    "was. You don't care.",
+    "{who} kisses you first, this time. Your knees do something "
+    "unscientific.",
+    "You kiss {who} hello. It goes on a bit longer than hello.",
+]
+NIGHT_ASK = (
+    "It's late. Neither of you wants to say goodnight. '{who}...' you "
+    "start, and {who} says, 'Yes,' before you've finished. Afterwards, "
+    "neither of you can remember who asked.")
+NIGHT_FIRST = (
+    "You go back to {who}'s place. And then, it turns out, you have "
+    "absolutely no idea what you're doing. None. You knew, once, in "
+    "theory, from the other side. The theory is no help at all.\n\n"
+    "You fumble. You bump noses. You get your hair caught in something. "
+    "{who} says sorry four times, and so do you, and at one point you're "
+    "both laughing so hard you have to stop.\n\n"
+    "But you go slowly, and you talk, and eventually, together, you and "
+    "{who} figure it out.")
+NIGHT_GOOD = (
+    "You go back to {who}'s place again. It's easier this time: less "
+    "fumbling, more laughing, and a lot less hair caught in things.\n\n"
+    "Lying there afterwards, staring at the ceiling, you think: you might "
+    "actually be getting quite good at this bed stuff.")
+NIGHT_MEH = (
+    "You go back to {who}'s place again. This time it doesn't quite work: "
+    "you're tired, and your head's full of tomorrow, and neither of you "
+    "can find the rhythm.\n\n"
+    "{who} holds you for a long time afterwards, which is sweet, at "
+    "least. You fall asleep like that.")
+NIGHT_SAFE = (
+    "(You'd been carrying the condoms around for days, feeling "
+    "ridiculous. You don't feel ridiculous now. You feel organised.)")
+SNEAK_HOME = [
+    "Before dawn you get dressed in the dark, kiss {who} goodbye, and "
+    "sneak home with your shoes in your hand. Mika's front door has never "
+    "creaked so loudly in its life. You get into your own bed as the sky "
+    "goes grey, and lie there grinning at the ceiling.",
+    "At five you slip out of {who}'s place, past a milk float and a "
+    "very judgemental crow, and let yourself into the flat on tiptoe. "
+    "You're in your own bed, in your pyjamas, eyes shut, by the time "
+    "Mika's alarm goes off. Nobody will ever know. (Somebody will know.)",
+    "You sneak home in the blue before sunrise, holding last night's "
+    "shoes. The cherry petals on the pavement are wet. You make it into "
+    "bed with about four minutes to spare.",
+]
+MIKA_CURIOUS = (
+    "Mika is waiting at the kitchen table with two coffees, and the face "
+    "of a woman who heard the front door at five in the morning.\n\n"
+    "'So,' she says. 'Good night?' You go the colour of a postbox. "
+    "'{who}?' she says. 'It's {who}, isn't it? I KNEW it. Tell me "
+    "everything. No. Don't tell me everything. Tell me some things.'")
+MIKA_BOY_SAFE = (
+    "Then she goes serious, and puts her coffee down. 'Did he use "
+    "protection?'\n\n"
+    "You nod, scarlet. Mika lets out a breath she's been holding since "
+    "five o'clock. 'Good. GOOD. That's my girl.' She pushes the coffee "
+    "across. 'I'm proud of you. That's a weird thing to be proud of. I'm "
+    "proud of you anyway.'")
+MIKA_BOY_UNSAFE = (
+    "Then she goes serious, and puts her coffee down. 'Did he use "
+    "protection?'\n\n"
+    "You open your mouth. Nothing comes out. Mika's face changes.\n\n"
+    "'{girl}.' She is very, very quiet, which is so much worse than "
+    "shouting. Then she's shouting anyway. 'You have been a GIRL for a "
+    "matter of WEEKS. Do you understand what that means now? You can get "
+    "PREGNANT. Pregnant! In your second year! With {who}'s baby! Do you "
+    "want to explain THAT to Mum?'\n\n"
+    "She takes a deep breath. 'Condoms. SunnyMart sells them. Kusuri-ya "
+    "sells them. You buy them, you carry them, you USE them. And if he "
+    "won't, he can go home.' She jabs a finger at you. 'If you're going "
+    "to do this sort of thing, you do it properly. Promise me.'\n\n"
+    "You promise. She hugs you, hard, and then flicks your forehead, "
+    "harder.")
+MIKA_GIRL = (
+    "'{who},' she says, and then, 'oh,' and then, 'OH.' You can see her "
+    "working it out, and then working out that she doesn't know anything "
+    "about it at all.\n\n"
+    "'Okay. Okay! That's... that's wonderful. I don't really know "
+    "anything about, um. Girls and girls. Is there anything you need? "
+    "Is there anything I should... I'll read up. I'll read up on it. "
+    "There'll be a book.' She grabs both your hands. 'I just want you to "
+    "be happy. You are, aren't you? You look happy.'\n\n"
+    "You are. She can tell. She hugs you for so long the coffee goes "
+    "cold.")
+
+# What's underneath, when somebody finally sees it: (hearts, line).
+NIGHT_KNICKERS = {
+    "p_lace_black": (2, "{who} sees the black lace and forgets, briefly, "
+                        "how words work."),
+    "p_lace_lav": (2, "The lavender lace makes {who} go very quiet, and "
+                      "then say, 'Oh,' very softly."),
+    "p_bow": (1, "{who} finds the tiny bow on your knickers, and laughs, "
+                 "delighted, and calls you cute, and means it."),
+    "p_stripes": (1, "Blue-and-white stripes. {who} grins. 'Very "
+                     "nautical.'"),
+    "p_white": (0, None),
+    "p_boyshorts": (-1, "Grey boyshorts. {who} raises an eyebrow. "
+                        "'Comfy?' 'Extremely,' you say, with what dignity "
+                        "you can."),
+    "p_period": (-2, "Period knickers. The big black sensible ones. You'd "
+                     "forgotten you had them on. You wish {who} had "
+                     "too."),
+}
+NIGHT_BRA = {
+    "b_black": (2, "The black lace bra was, you realise as {who} stares, "
+                   "money very well spent."),
+    "b_pink": (1, "{who} likes the pink bra with the lace trim. A lot. "
+                  "Visibly."),
+    "b_bralette": (1, "The bralette is pretty, and comes off with no "
+                      "hooks at all, which {who} seems to think is a "
+                      "miracle of engineering."),
+    "b_white": (0, None),
+    "b_sports": (-1, "Getting a sports bra off over your head in front of "
+                     "somebody is not, it turns out, elegant. You get "
+                     "stuck halfway, arms in the air. {who} has to help. "
+                     "You both laugh till you cry."),
+    None: (0, None),
+}
+NIGHT_HOOKS = ("{who} fights the hooks of your bra for a full minute, "
+               "with growing desperation. In the end you reach back and "
+               "do it yourself, one-handed. You've had a lot of "
+               "practice.")
+NIGHT_MATCH = (2, "And they match. {who} notices: of course {who} "
+                  "notices. That's what matching is FOR.")
+NIGHT_NOBRA = ("No bra to fumble with: one less thing to go wrong.")
 
 ITEM_LOVE = {("kenji", "d_princess"): 6, ("kenji", "d_healer"): 5,
              ("kenji", "h_tiara"): 2, ("yui", "d_magical"): 6}
@@ -6566,6 +6720,11 @@ class Game(tilerpg.game.Game):
         self.say("You change into your pyjamas and get into bed. %s" % (
             "Down the hall, Mika is singing in the shower, badly."
             if self.where("mika") else "The flat is quiet."), "info")
+        self.till_morning()
+
+    def till_morning(self):
+        st = self.st
+        m = self.clock()
         if st.get("period") == "on":
             if self.count("pads"):
                 self.lose("pads")
@@ -6704,6 +6863,10 @@ class Game(tilerpg.game.Game):
             return
         n = PACKS.get(what, 1)
         self.gain(what, n)
+        if what == "condoms":
+            self.bought_condoms(mob)
+            self.end_turn()
+            return
         self.say("You buy %s%s." % (
             ITEM_TEXT.get(what, what) if n == 1 else
             "a pack of %s (%d)" % (what, n),
@@ -6987,6 +7150,129 @@ class Game(tilerpg.game.Game):
                 "Everybody does. Nobody says why.' (It's in your dresser "
                 "now.)", "info")))
         self.pass_time(mins)
+
+    # ── Kisses, and nights ──────────────────────────────────────────────
+
+    def can_kiss(self, role):
+        st = self.st
+        return role in ROMANCE and st["aff"].get(role, 0) >= KISS_AT and \
+            not self.done_today("kiss:" + role)
+
+    def can_stay(self, role):
+        st = self.st
+        return role in ROMANCE and role in st.get("kissed", []) and \
+            st["aff"].get(role, 0) >= NIGHT_AT and \
+            self.clock() >= 18 * 60 and self.day_no() < LAST and \
+            not self.done_today("night")
+
+    def kiss(self, mob):
+        role, st = mob.role, self.st
+        st["today"].append("kiss:" + role)
+        kissed = st.setdefault("kissed", [])
+        who = FIXED_NAMES[role]
+        if role not in kissed:
+            kissed.append(role)
+            self.say(KISS_FIRST[role], "heart")
+            self.news("You kissed %s." % who)
+        else:
+            self.say(random.choice(KISS_AGAIN).replace("{who}", who),
+                     "heart")
+        self.love(role, 3)
+        self.sound.play("gold")
+
+    def night_together(self, mob):
+        role, st = mob.role, self.st
+        self.end_talk()
+        st["today"].append("night")
+        who = FIXED_NAMES[role]
+        nights = st.setdefault("nights", {})
+        n = nights.get(role, 0)
+        nights[role] = n + 1
+        boy = ROLES[role][2] == "M"
+        safe = None
+        if boy:
+            safe = self.has("condoms")
+            if safe:
+                self.lose("condoms")
+        bonus, under = self.underneath(boy)
+        good = random.random() < 0.65 + 0.08 * bonus
+        texts = [NIGHT_ASK] + under + [
+            NIGHT_FIRST if n == 0 else NIGHT_GOOD if good else NIGHT_MEH]
+        if safe:
+            texts.append(NIGHT_SAFE)
+        texts.append(random.choice(SNEAK_HOME))
+        if n == 0:
+            self.news("You spent the night with %s." % who)
+        self.love(role, 3)
+        if bonus:
+            self.love(role, bonus, "what you had on underneath")
+        if (boy and self.once("night_boy")) or \
+                (not boy and self.once("night_girl")):
+            st["mika_ask"] = [role, safe]
+        if st.get("stalker") == 2:
+            self.stalker_gone(1)
+        home = self.get_area(("bld", "home"))
+        self.enter(home, self.bed_spot(home))
+        self.story(fill("\n\n".join(texts).replace("{who}", who),
+                        self.world))
+        self.till_morning()
+        if self.where("mika") and self.where("mika")[0] == "home":
+            self.pending.append(("fn", self.mika_asks))
+
+    def underneath(self, boy):
+        """What you've got on under it all, now that it matters: (hearts,
+        lines)."""
+        wear = self.p["wear"] if self.p["dressed"] else {}
+        knick, bra = wear.get("panties"), wear.get("bra")
+        n, lines = 0, []
+        for table, it in ((NIGHT_BRA, bra), (NIGHT_KNICKERS, knick)):
+            v, line = table.get(it, (0, None))
+            n += v
+            if line:
+                lines.append(line)
+        if bra in HOOKED and boy and random.random() < 0.5:
+            lines.insert(0, NIGHT_HOOKS)
+        if not bra:
+            lines.insert(0, NIGHT_NOBRA)
+        if self.matching(wear):
+            n += NIGHT_MATCH[0]
+            lines.append(NIGHT_MATCH[1])
+        n = max(-3, min(4, n))
+        return n, ([" ".join(lines)] if lines else [])
+
+    def mika_asks(self):
+        st = self.st
+        ask = st.get("mika_ask")
+        if not ask:
+            return
+        st["mika_ask"] = None
+        role, safe = ask
+        who = FIXED_NAMES[role]
+        texts = [MIKA_CURIOUS]
+        if ROLES[role][2] == "M":
+            texts.append(MIKA_BOY_SAFE if safe else MIKA_BOY_UNSAFE)
+        else:
+            texts.append(MIKA_GIRL)
+        self.story(fill("\n\n".join(texts).replace("{who}", who),
+                        self.world))
+        self.love("mika", 2 if safe or ROLES[role][2] == "F" else -2)
+
+    def bought_condoms(self, mob):
+        if mob.role == "sato":
+            self.npc_say(mob, "When I was young, girls your age didn't buy "
+                              "these. But I suppose better safe than "
+                              "sorry.")
+            self.say("She puts the box in a paper bag, and folds the top "
+                     "over twice. (A pack of three.)", "info")
+            return
+        self.say("Mr. Tanaka rings up the box without a word, without a "
+                 "flicker, without looking up, and puts it in a paper bag. "
+                 "(A pack of three.)", "info")
+        if any(m.role == "natsuki" for m in self.area.mobs):
+            self.say("Natsuki, restocking the drinks fridge, suddenly finds "
+                     "the drinks fridge extremely interesting, and does not "
+                     "look at you once, the whole time, and goes pink to "
+                     "the back of her neck.", "info")
 
     # ── Pockets, and the bag ────────────────────────────────────────────
 
@@ -7438,6 +7724,9 @@ class Game(tilerpg.game.Game):
             self.pending.append(("fn", lambda: self.kuroda_result(mob)))
         if role == "aya" and st.get("stain") and self.today("aya_stain"):
             pass
+        if role == "mika" and st.get("mika_ask"):
+            self.pending.append(("fn", lambda: (self.end_talk(),
+                                                self.mika_asks())))
 
     def kenji_guess(self, mob):
         self.end_talk()
@@ -7468,6 +7757,10 @@ class Game(tilerpg.game.Game):
             extra.append("HANG OUT")
         if role in HEARTS and self.day_no() < LAST:
             extra.append("SAKURA NIGHT")
+        if self.can_kiss(role):
+            extra.append("KISS")
+        if self.can_stay(role):
+            extra.append("SPEND THE NIGHT")
         if role in TRUTH and role not in st["told"]:
             extra.append("THE TRUTH")
         if role in SHOP or role in WEAR_SHOP:
@@ -7566,6 +7859,18 @@ class Game(tilerpg.game.Game):
                 st["walk_yui"] = True
             if done and role == "yui" and self.once("yui_stalker"):
                 self.love("yui", 4, "walking home together")
+            return True
+        if w4 == "kiss" and role in ROMANCE:
+            if self.can_kiss(role):
+                self.kiss(mob)
+            else:
+                self.npc_say(mob, "...What? No! I mean. What?")
+            return True
+        if w4 in ("spen", "stay", "nigh") and role in ROMANCE:
+            if self.can_stay(role):
+                self.night_together(mob)
+            else:
+                self.npc_say(mob, "...Maybe one day.")
             return True
         if w4 in ("pock", "bag") and role == "mika" and \
                 "g_tote" not in self.p["wardrobe"]:
@@ -9007,6 +9312,7 @@ def selftest():
     try:
         stalker_tests()
         lesson_tests()
+        romance_tests()
         play_tests()
     finally:
         SAVE_FILE = keep
@@ -9500,6 +9806,111 @@ def lesson_tests():
     assert g.regular_mob() is None and g.st["stalker"] == 1
     assert not g.st["stalk_tonight"]
     print("lessons ok")
+
+
+def romance_tests():
+    """Kisses at 71 hearts, nights at 100, condoms, and Mika's questions
+    in the morning."""
+    g = headless_game(0)
+    clear(g)
+    dress(g)
+    city = g.get_area(("city",))
+    g.enter(city, g.near_free(city, *CITY_SPOTS["quad"]))
+    clear(g)
+    ren = mob_of(g, "ren")
+    g.st["aff"]["ren"] = 70
+    assert not g.can_kiss("ren") and not g.can_kiss("mika")
+    for under, want in (
+            ({"bra": "b_black", "panties": "p_lace_black"}, 4),
+            ({"bra": "b_sports", "panties": "p_boyshorts"}, 0),
+            ({"bra": "b_sports", "panties": "p_period"}, -3),
+            ({"bra": None, "panties": "p_bow"}, 1),
+            ({"bra": "b_white", "panties": "p_white"}, 2)):
+        keep = dict(g.p["wear"])
+        g.p["wear"].update(under)
+        n, lines = g.underneath(True)
+        assert n == want, (under, n, lines)
+        g.p["wear"] = keep
+    g.st["aff"]["ren"] = 71
+    assert g.can_kiss("ren")
+    g.st["aff"]["ren"] = 75                 # (what you're wearing counts)
+    talk_word(g, ren, "KISS")
+    assert "ren" in g.st["kissed"] and g.st["aff"]["ren"] >= 77
+    assert not g.can_kiss("ren")            # once a day each
+    yui = mob_of(g, "yui")
+    g.st["aff"]["yui"] = 80
+    talk_word(g, yui, "KISS")
+    assert "yui" in g.st["kissed"]          # more than one a day
+    mika = mob_of(g, "mika")
+    g.st["aff"]["mika"] = 100
+    assert not g.can_kiss("mika") and not g.can_stay("mika")
+
+    # A night with Ren, unprotected: the lecture.
+    g.st["aff"]["ren"] = 100
+    g.turn += (17 * 60 - g.clock()) % DAY
+    assert g.clock() < 18 * 60 and not g.can_stay("ren")
+    g.turn += 90
+    assert g.can_stay("ren"), g.clock()
+    day = g.day_no()
+    g.start_talk(ren)
+    g.st["aff"]["ren"] = 100
+    g.choose_words("SPEND THE NIGHT")
+    assert g.st["nights"]["ren"] == 1
+    assert g.area.site == "home" and not g.p["dressed"]
+    assert g.day_no() == day + 1 and g.clock() < 8 * 60, g.clock()
+    assert "figure it out" in g.overlay_text and "bed" in \
+        g.overlay_text.split("figure it out")[1], g.overlay_text
+    g.close_overlay()
+    assert g.overlay == "story" and "PREGNANT" in g.overlay_text, (
+        g.overlay, g.overlay_text)
+    assert "SunnyMart" in g.overlay_text and g.st["mika_ask"] is None
+    clear(g)
+
+    # Condoms: a pack of three, at Kusuri-ya and SunnyMart.
+    walk_to(g, ("bld", "drug"), g.get_area(("bld", "drug")).start)
+    g.p["yen"] += 5000
+    sato = mob_of(g, "sato")
+    g.buy(sato, "condoms", 700)
+    assert g.count("condoms") == 3
+    assert "better safe" in " ".join(g.shell.log[-3:])
+    walk_to(g, ("bld", "konbini"), g.get_area(("bld", "konbini")).start)
+    tanaka = mob_of(g, "tanaka")
+    mob_of(g, "natsuki")
+    g.buy(tanaka, "condoms", 600)
+    assert g.count("condoms") == 6
+    assert "Natsuki" in " ".join(g.shell.log[-2:])
+
+    # Again with Ren, protected: no lecture this time; and Yui.
+    dress(g)
+    city = g.get_area(("city",))
+    g.enter(city, g.near_free(city, *CITY_SPOTS["quad"]))
+    clear(g)
+    g.turn += (19 * 60 - g.clock()) % DAY
+    ren = mob_of(g, "ren")
+    g.start_talk(ren)
+    g.st["aff"]["ren"] = 100
+    g.choose_words("SPEND THE NIGHT")
+    assert g.st["nights"]["ren"] == 2 and g.count("condoms") == 5, (
+        g.st["nights"], g.count("condoms"), g.clock(), g.shell.log[-5:])
+    assert "condoms" in g.overlay_text and "figure it out" not in \
+        g.overlay_text
+    g.close_overlay()
+    assert g.overlay != "story" or "PREGNANT" not in g.overlay_text
+    clear(g)
+    dress(g)
+    g.enter(city, g.near_free(city, *CITY_SPOTS["quad"]))
+    clear(g)
+    g.turn += (19 * 60 - g.clock()) % DAY
+    yui = mob_of(g, "yui")
+    g.st["aff"]["yui"] = 100
+    g.start_talk(yui)
+    g.st["aff"]["yui"] = 100
+    g.choose_words("SPEND THE NIGHT")
+    assert g.st["nights"]["yui"] == 1 and g.count("condoms") == 5
+    g.close_overlay()
+    assert "read up" in g.overlay_text, g.overlay_text
+    clear(g)
+    print("romance ok")
 
 
 # ── Icon ─────────────────────────────────────────────────────────────────────
