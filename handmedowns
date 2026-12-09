@@ -7366,12 +7366,24 @@ class Game(tilerpg.game.Game):
     def regular_shift(self):
         """What the regular at table four does on your maid shifts."""
         st = self.st
-        st["maid_shifts"] = st.get("maid_shifts", 0) + 1
+        n = st["maid_shifts"] = st.get("maid_shifts", 0) + 1
         yui = self.where("yui") and self.where("yui")[0] == "maid"
+        if "regular_at" not in st:      # he turns up on your first shift
+            first = random.choice((1, 2))   # or second, and follows you
+            st["regular_at"] = [first, random.choice((2, 3)) if  # a
+                                first == 1 else 3]     # shift or two later
         if st.get("stalker") is None:
+            if n < st["regular_at"][0]:
+                return []
             st["stalker"] = 1
             return [REGULAR_FIRST] + ([REGULAR_YUI] if yui else [])
         if st["stalker"] == 1:
+            if n < st["regular_at"][1]:
+                return ["The man in the beige coat is at table four again. "
+                        "He orders the omurice and watches you over it, "
+                        "all evening, and smiles whenever you look. "
+                        "Chouchou keeps walking past him, slowly, like a "
+                        "shark."]
             st["stalk_tonight"] = True
             if self.once("regular_note"):
                 return [REGULAR_AGAIN]
@@ -9642,11 +9654,16 @@ def stalker_tests():
         clear(g)
         dress(g)
         g.st["jobs"].append("maid")
-        for n in range(2):
+        for n in range(1, 4):
             g.shift(None, "maid", 60)
-            assert g.overlay == "story" and (
-                "beige coat" in g.overlay_text), g.overlay_text
+            first, follows = g.st["regular_at"]
+            assert (first, follows) in ((1, 2), (1, 3), (2, 3))
+            assert ("beige coat" in g.overlay_text) == (n >= first), (
+                n, g.overlay_text)
+            assert g.st.get("stalk_tonight", False) == (n == follows)
             clear(g)
+            if n == follows:
+                break
         assert g.st["stalker"] == 1 and g.st["stalk_tonight"]
         walk_to(g, ("city",), g.front_of("maid"))   # (clears his story)
         assert g.st["stalker"] == 2 and g.regular_mob(), g.st["stalker"]
@@ -9795,6 +9812,7 @@ def lesson_tests():
     g.st["jobs"].append("maid")
     g.st["walk_yui"] = True
     g.st["stalker"] = 1
+    g.st["regular_at"] = [1, 1]             # (he follows tonight)
     g.weekday = lambda: 5
     g.where = lambda r: ("maid", "x") if r == "yui" else where(r)
     g.shift(None, "maid", 60)

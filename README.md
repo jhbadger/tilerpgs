@@ -2291,9 +2291,10 @@ in), Second Chance, Twinkle (hair things, jewellery, perfume, gold
 sandals), the
 pharmacy, the café and the arcade.
 
-Work at the maid café and a regular starts sitting at table four: a man
-in a beige coat who asks your real name and when you finish. On your
-next shift he leaves a note, and when you walk out he is waiting on the
+Work at the maid café and, on your first shift or your second, a regular
+starts sitting at table four: a man in a beige coat who asks your real
+name and when you finish. A shift or two after that (your second or
+third) he leaves a note, and when you walk out he is waiting on the
 street and follows you, three steps behind. You can lose him in the
 streets or go home: Mika, if she's in, deals with him, and if she isn't
 he'll be back. Or you can walk into him and face him. Tell him to stop,
