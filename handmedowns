@@ -5603,6 +5603,7 @@ class Game(tilerpg.game.Game):
         self.prev_pos = None
         self.dress = None
         self.dress_rows = []
+        self.tryon = None
         self.sleeping = False
 
     def saved_options(self):
@@ -7793,7 +7794,7 @@ class Game(tilerpg.game.Game):
                 continue
             pr = self.price(mob, CLOTHES[it][6])
             items.append(("%s (¥%d)" % (CLOTHES[it][1], pr),
-                          lambda i=it, pr=pr: self.buy_wear(mob, i, pr)))
+                          lambda i=it: self.try_on(mob, i)))
         for what, price in SHOP.get(mob.role, ()):
             items.append(("%s (¥%d)" % (what, price),
                           lambda w=what, pr=price: self.buy(mob, w, pr)))
@@ -7807,8 +7808,172 @@ class Game(tilerpg.game.Game):
             self.price(mob, 100) == 80 else \
             " (10% off: you wear things well)" if \
             self.price(mob, 100) == 90 else ""
-        self.open_menu("Buy (you have ¥%d)%s:" % (self.p["yen"], disc),
-                       items)
+        self.open_menu("Buy (you have ¥%d)%s:%s" % (
+            self.p["yen"], disc, "\n(Clothes: you try them on first.)"
+            if mob.role in WEAR_SHOP and mob.role != "sato" else ""), items)
+
+    # ── Try before you buy ──
+
+    def shop_stock(self, mob):
+        return [it for it in WEAR_SHOP.get(mob.role, ())
+                if it not in self.p["wardrobe"]]
+
+    def tried(self, it):
+        """What you've got on, with it instead: (wear, peek)."""
+        p = self.p
+        wear = dict(p["wear"]) if p["dressed"] else {}
+        slot = CLOTHES[it][0]
+        wear[slot] = it
+        if slot == "top" and it in DRESSES:
+            wear["bottom"] = None
+        elif slot == "bottom" and wear.get("top") in DRESSES:
+            tops = [t for t in p["wardrobe"] if CLOTHES[t][0] == "top" and
+                    t not in DRESSES]
+            wear["top"] = tops[0] if tops else None
+        if not wear.get("panties"):
+            wear["panties"] = "p_white"
+        return ({k: v for k, v in wear.items() if v},
+                slot if slot in ("panties", "bra") else None)
+
+    def try_on(self, mob, it):
+        """The shop's things on the doll, one at a time, before you pay:
+        left and right for the next, Return to buy, Escape to go back."""
+        self.tryon = {"mob": mob, "it": it, "msg": ""}
+        self.overlay = "tryon"
+        self.overlay_text = ""
+        if self.once("tryon_help"):
+            self.say("You hold it up in front of the mirror. (Left and "
+                     "right: the next thing. Return: buy it. Escape: back "
+                     "to the shop.)", "info")
+        self.render()
+
+    def tryon_key(self, k):
+        t = self.tryon
+        k = k[3:] if k.startswith("KP_") else k
+        stock = self.shop_stock(t["mob"])
+        if k in ("Left", "a", "A", "Up", "w", "W", "Right", "d", "D",
+                 "Down", "s", "S", "Tab"):
+            if stock:
+                i = stock.index(t["it"]) if t["it"] in stock else 0
+                d = -1 if k in ("Left", "a", "A", "Up", "w", "W") else 1
+                t["it"] = stock[(i + d) % len(stock)]
+                t["msg"] = ""
+                self.sound.play("throw")
+            self.render()
+        elif k in ("Return", "space", "Enter"):
+            self.tryon_buy()
+        elif k == "Escape":
+            self.tryon_close(True)
+
+    def tryon_tap(self, x, y):
+        W, H = self.screen.size()
+        x0, y0, x1, y1 = getattr(self, "tryon_button", (0, 0, 0, 0))
+        if x0 <= x <= x1 and y0 <= y <= y1:
+            self.tryon_buy()
+        elif x < W / 3:
+            self.tryon_key("Left")
+        elif x > W * 2 / 3:
+            self.tryon_key("Right")
+        else:
+            self.tryon_close(True)
+
+    def tryon_buy(self):
+        t = self.tryon
+        it, mob = t["it"], t["mob"]
+        price = self.price(mob, CLOTHES[it][6])
+        if self.p["yen"] < price:
+            t["msg"] = "You haven't got ¥%d. You put it back, sadly." % price
+            self.sound.play("bump")
+            self.render()
+            return
+        self.tryon_close(False)
+        self.buy_wear(mob, it, price)
+
+    def tryon_close(self, back):
+        mob = self.tryon["mob"] if self.tryon else None
+        self.overlay = None
+        self.tryon = None
+        self.render()
+        if back and mob:
+            self.buy_menu(mob)
+
+    def draw_tryon(self):
+        scr, t, p = self.screen, self.tryon, self.p
+        W, H = scr.size()
+        scr.rect(0, 0, W, H, fill=PANEL)
+        it, mob = t["it"], t["mob"]
+        wear, peek = self.tried(it)
+        z = max(1, min((H - 40) // DH, int(W * 0.42) // DW))
+        dx, dy = 20, max(10, (H - DH * z) // 2)
+        scr.rect(dx - 4, dy - 4, dx + DW * z + 4, dy + DH * z + 4,
+                 outline=GOLD, width=2)
+        scr.map_image(doll(p, wear, True, peek, bg="#3a2440"), z, dx, dy)
+        x0, x1 = dx + DW * z + 24, W - 16
+        size = 13 if ANDROID else 12
+        f, bold = F("Helvetica", size), F("Helvetica", size, "bold")
+        small = F("Helvetica", size - 1, "italic")
+        width = max(20, int((x1 - x0) * 26 / max(1, scr.measure(
+            f, "abcdefghijklmnopqrstuvwxyz"))))
+        y = dy
+        stock = self.shop_stock(mob)
+        n = stock.index(it) + 1 if it in stock else 1
+        scr.text(x0, y, "TRYING IT ON", F("Helvetica", size + 3, "bold"),
+                 GOLD, anchor="nw")
+        y += scr.linespace(bold) + 12
+        slot, name, tags, cols, kind, q, price = CLOTHES[it]
+        price = self.price(mob, price)
+        lines = [(name[0].upper() + name[1:], bold, INK)]
+        lines.append(("%s · %s%s" % (SLOT_NAMES[slot], ", ".join(tags) or
+                                     "plain", " · " + "★" * q if q
+                                     else ""), small, INK_DIM))
+        lines.append(("¥%d (you have ¥%d)" % (price, p["yen"]), f,
+                      GOOD if p["yen"] >= price else BAD))
+        lines.append(("", f, INK))
+        if slot in ("panties", "bra"):
+            lines.append(("Underneath: nobody sees it but you. Mostly.",
+                          small, INK_DIM))
+            if any(it in pair for pair in MATCHING):
+                mate = next(a if b == it else b for a, b in MATCHING
+                            if it in (a, b))
+                lines.append(("Goes with the %s%s." % (
+                    CLOTHES[mate][1].split(" (")[0],
+                    " (yours already)" if mate in p["wardrobe"] else ""),
+                    small, INK_DIM))
+        else:
+            now = outfit_style(p["wear"]) if p["dressed"] else 0
+            then = outfit_style(wear)
+            lines.append(("Your outfit's Style: %+d now, %+d with this" % (
+                now, then), f, GOLD if then > now else INK))
+            done = [pieces for pieces, bonus in SETS if it in pieces]
+            for pieces in done:
+                have = [x for x in pieces if x in p["wardrobe"] or x == it]
+                lines.append(("Part of a set: %d of %d%s." % (
+                    len(have), len(pieces), " (all of it, now!)" if
+                    len(have) == len(pieces) else ""), small, INK_DIM))
+        if wear.get("bra") == "b_corset" and \
+                CLOTHES[wear["top"]][4] in CORSET_SHOWS:
+            lines.append(("The corset would show under this.", small,
+                          INK_DIM))
+        if self.busty() and it in NEEDS_BRA and not wear.get("bra"):
+            lines.append(("It wants a bra under it.", small, INK_DIM))
+        for text, font, col in lines:
+            for ln in (wrap(text, width) or [""]):
+                scr.text(x0, y, ln, font, col, anchor="nw")
+                y += scr.linespace(font) + 4
+        y += 10
+        label = "Buy it: ¥%d" % price
+        bw, bh = scr.measure(bold, label) + 32, scr.linespace(bold) + 16
+        self.tryon_button = (x0, y, x0 + bw, y + bh)
+        scr.rect(x0, y, x0 + bw, y + bh, fill=MENU_SELECT, outline=GOLD,
+                 width=2)
+        scr.text(x0 + bw / 2, y + bh / 2, label, bold, GOLD)
+        y += bh + 12
+        for text, col in ((t["msg"], BAD), (
+                "◀ ▶ %d of %d in the shop · Return: buy · Escape: back" % (
+                    n, len(stock)), INK_DIM)):
+            for ln in wrap(text, width):
+                scr.text(x0, y, ln, small, col, anchor="nw")
+                y += scr.linespace(small) + 3
 
     def buy_wear(self, mob, it, price):
         if not self.spend(price):
@@ -10246,6 +10411,9 @@ class Game(tilerpg.game.Game):
         if self.overlay == "dresser":
             self.dresser_cancel()
             return
+        if self.overlay == "tryon":
+            self.tryon_close(False)
+            return
         was = self.overlay
         super().close_overlay()
         if was == "story" and not self.overlay:
@@ -10264,6 +10432,9 @@ class Game(tilerpg.game.Game):
         if self.overlay == "dresser":
             self.dresser_key(k)
             return
+        if self.overlay == "tryon":
+            self.tryon_key(k)
+            return
         if self.page_fresh():
             return
         super().overlay_key(k)
@@ -10277,12 +10448,20 @@ class Game(tilerpg.game.Game):
             self.walking = None
             self.dresser_tap(ev.x, ev.y)
             return
+        if self.overlay == "tryon" and not self.menu:
+            self.walking = None
+            self.tryon_tap(ev.x, ev.y)
+            return
         if self.overlay and not self.menu and self.page_fresh():
             self.walking = None
             return
         super().on_tap(ev)
 
     def pad_direction(self, d):
+        if self.overlay == "tryon" and not self.menu:
+            self.tryon_key({(0, -1): "Up", (0, 1): "Down",
+                            (-1, 0): "Left", (1, 0): "Right"}[d])
+            return
         if self.overlay == "dresser" and not self.menu:
             self.dresser_key({(0, -1): "Up", (0, 1): "Down",
                               (-1, 0): "Left", (1, 0): "Right"}[d])
@@ -10290,6 +10469,10 @@ class Game(tilerpg.game.Game):
         super().pad_direction(d)
 
     def pad_button(self, name):
+        if self.overlay == "tryon" and not self.menu:
+            if name in ("a", "b"):
+                self.tryon_key("Return" if name == "a" else "Escape")
+            return
         if self.overlay == "dresser" and not self.menu:
             if name == "a":
                 self.dresser_key("Return")
@@ -10308,7 +10491,7 @@ class Game(tilerpg.game.Game):
                 ("Wait until morning", self.wait_morning)]
 
     def can_open_menu(self):
-        return self.overlay != "dresser" and not (
+        return self.overlay not in ("dresser", "tryon") and not (
             self.menu and self.menu.get("locked"))
 
     def ask_new_game(self):
@@ -10487,6 +10670,11 @@ class Game(tilerpg.game.Game):
             self.page_at = time.monotonic()     # a new page: see page_fresh
         self.page_seen = page
         super().render()
+        if self.overlay == "tryon" and getattr(self, "tryon", None) and \
+                self.shown:
+            self.draw_tryon()
+            if self.menu:
+                self.draw_menu()
         if self.overlay == "dresser" and self.dress and self.shown:
             self.draw_dresser()
             if self.menu:
@@ -10936,6 +11124,7 @@ def selftest():
         feat_tests()
         wind_tests()
         look_tests()
+        tryon_tests()
         play_tests()
     finally:
         SAVE_FILE = keep
@@ -11191,6 +11380,8 @@ def play_tests():
     i = next(i for i, (lab, fn) in enumerate(g.menu["items"])
              if "choker" in lab.lower())
     g.menu_pick(i)
+    assert g.overlay == "tryon"             # you try it on first
+    g.tryon_key("Return")
     clear(g)
     assert "j_choker" in g.p["wardrobe"]
     assert "jewel" in g.dresser_slots()
@@ -11198,6 +11389,7 @@ def play_tests():
     i = next(i for i, (lab, fn) in enumerate(g.menu["items"])
              if "hoops" in lab.lower())
     g.menu_pick(i)
+    g.tryon_key("Return")
     clear(g)
     assert "e_hoops" in g.p["wardrobe"] and "ears" in g.dresser_slots()
     dress(g, {"jewel": "j_choker", "ears": "e_hoops"})
@@ -11744,6 +11936,50 @@ def look_tests():
     g.overlay_key("Return")
     assert g.overlay != "story"
     print("looks ok")
+
+
+def tryon_tests():
+    """Try before you buy: the shop's things on the doll."""
+    g = headless_game(10)
+    clear(g)
+    dress(g)
+    shop = g.get_area(("bld", "boutique"))
+    walk_to(g, ("bld", "boutique"), shop.start)
+    clear(g)
+    kanzaki = type("Keeper", (), {"role": "kanzaki"})()
+    g.p["yen"] = 20000
+    g.buy_menu(kanzaki)
+    labels = [lab for lab, fn in g.menu["items"]]
+    i = next(n for n, lab in enumerate(labels) if "keyhole" in lab)
+    g.menu_pick(i)
+    assert g.overlay == "tryon" and g.tryon["it"] == "t_keyhole"
+    wear, peek = g.tried("t_keyhole")
+    assert wear["top"] == "t_keyhole" and peek is None
+    g.render()
+    g.draw_tryon()
+    g.tryon_key("Right")
+    assert g.tryon["it"] != "t_keyhole" and g.p["yen"] == 20000
+    g.tryon_key("Left")
+    assert g.tryon["it"] == "t_keyhole"
+    g.tryon_key("Escape")                   # back to the shop's list
+    assert g.overlay is None and g.menu and "keyhole" in labels[i]
+    g.menu_pick(i)
+    g.tryon_key("Return")                   # buy it
+    assert "t_keyhole" in g.p["wardrobe"] and g.overlay is None
+    assert g.p["yen"] < 20000
+    wear, peek = g.tried("b_corset")        # underwear: a peek
+    assert peek == "bra" and wear["bra"] == "b_corset"
+    g.p["wear"]["top"] = "d_sundress"       # a skirt, over a dress: a top
+    wear, peek = g.tried("s_bow")
+    assert wear["bottom"] == "s_bow" and wear["top"] not in DRESSES
+    g.p["yen"] = 10
+    g.try_on(kanzaki, "f_haze")
+    g.tryon_key("Return")
+    assert g.overlay == "tryon" and "haven't got" in g.tryon["msg"]
+    assert "f_haze" not in g.p["wardrobe"]
+    g.close_overlay()
+    assert g.overlay is None and not g.tryon
+    print("try-on ok")
 
 
 def past_night(g):
