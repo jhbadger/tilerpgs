@@ -55,6 +55,7 @@ import os
 import random
 import re
 import sys
+import time
 from collections import deque
 from textwrap import wrap
 try:
@@ -6998,22 +6999,100 @@ class Game(tilerpg.game.Game):
         if where == "home" and not p["dressed"] and not wear.get("bra"):
             wear["bra"] = None
         self.dress = {"where": where, "wear": wear, "sel": 0, "msg": "",
+                      "note": "", "look": None,
                       "was": dict(p["wear"]) if p["dressed"] else None}
+        if any(self.looks()):               # straight to your looks
+            self.dress["sel"] = self.dresser_rows().index("look")
         self.overlay = "dresser"
         self.overlay_text = ""
         if self.once("dress_help"):
             self.say(DRESS_HELP, "info")
         self.render()
 
+    LOOKS = 4               # saved looks at the dresser
+
+    def looks(self):
+        """Your saved looks: LOOKS places, each a wear dict or None."""
+        out = self.p.setdefault("looks", [])
+        out += [None] * (self.LOOKS - len(out))
+        return out
+
+    def look_name(self, look):
+        top = look.get("top")
+        bits = [CLOTHES[top][1].split(" (")[0]] if top else []
+        if look.get("bottom"):
+            bits.append(CLOTHES[look["bottom"]][1].split(" (")[0])
+        return ", ".join(bits) or "something"
+
     def dresser_rows(self):
-        return self.dresser_slots() + ["done"]
+        return self.dresser_slots() + (
+            ["look"] if any(self.looks()) else []) + ["save", "done"]
+
+    def wear_look(self, d):
+        """The next (or last) saved look, on the doll: whatever of it you
+        still have."""
+        dr = self.dress
+        have = [i for i, lk in enumerate(self.looks()) if lk]
+        if not have:
+            return
+        cur = dr.get("look")
+        i = have.index(cur) if cur in have else (-1 if d > 0 else 0)
+        dr["look"] = n = have[(i + d) % len(have)]
+        look = self.looks()[n]
+        wear = dict(dr["wear"])
+        gone = []
+        for slot in SLOTS:
+            it = look.get(slot)
+            if it is None:
+                if slot in OPTIONAL:
+                    wear[slot] = None
+            elif it in self.p["wardrobe"]:
+                wear[slot] = it
+            else:
+                gone.append(CLOTHES[it][1].split(" (")[0])
+        if wear.get("top") in DRESSES:
+            wear["bottom"] = None
+        dr["wear"] = wear
+        dr["msg"] = ("You can't find the %s." % " or the ".join(gone)
+                     if gone else "")
+        dr["note"] = "" if gone else "Look %d: %s." % (
+            n + 1, self.look_name(look))
+        self.sound.play("throw")
+        self.render()
+
+    def save_look_menu(self):
+        def keep(n):
+            if not self.dress:              # (the drawer's shut already)
+                return
+            wear = {k: v for k, v in self.dress["wear"].items() if v}
+            self.looks()[n] = wear
+            self.dress["look"] = n
+            self.dress["msg"] = ""
+            self.dress["note"] = "Saved as look %d. Choose it from Saved " \
+                "looks, any morning." % (n + 1)
+            self.dress["sel"] = self.dresser_rows().index("look")
+            self.sound.play("gold")
+            self.render()
+        items = []
+        for n, look in enumerate(self.looks()):
+            items.append(("Look %d: %s" % (n + 1, "(empty)" if not look
+                                           else "replace " +
+                                           self.look_name(look)),
+                          lambda n=n: keep(n)))
+        items.append(("Never mind", lambda: None))
+        self.open_menu("Save this look as...", items)
 
     def dresser_cycle(self, d):
         dr = self.dress
         rows = self.dresser_rows()
         slot = rows[dr["sel"]]
-        if slot == "done":
+        if slot in ("done", "save"):
             return
+        if slot == "look":
+            self.wear_look(d)
+            return
+        dr["look"] = None
+        dr["note"] = ""
         wear = dr["wear"]
         ch = self.slot_choices(slot, wear)
         cur = wear.get(slot)
@@ -7047,6 +7126,8 @@ class Game(tilerpg.game.Game):
         elif k in ("Return", "space", "Enter"):
             if rows[dr["sel"]] == "done":
                 self.dresser_done()
+            elif rows[dr["sel"]] == "save":
+                self.save_look_menu()
             else:
                 self.dresser_cycle(1)
             return
@@ -7061,6 +7142,8 @@ class Game(tilerpg.game.Game):
                 self.dress["sel"] = i
                 if self.dresser_rows()[i] == "done":
                     self.dresser_done()
+                elif self.dresser_rows()[i] == "save":
+                    self.save_look_menu()
                 else:
                     self.dresser_cycle(-1 if x < (x0 + x1) / 2 - (
                         x1 - x0) / 6 else 1)
@@ -7069,6 +7152,7 @@ class Game(tilerpg.game.Game):
     def dresser_cancel(self):
         self.overlay = None
         self.dress = None
+        self.menu = None                    # (saving a look, say)
         self.say("You close the drawer." if self.p["dressed"] else
                  "You close the drawer, and stand there in your "
                  "pyjamas.", "info")
@@ -7227,13 +7311,28 @@ class Game(tilerpg.game.Game):
                  ACCENT, anchor="w")
         y += rh + 4
         self.dress_rows = []
-        lw = max(scr.measure(bold, SLOT_NAMES[s]) for s in SLOTS) + 14
+        lw = max(scr.measure(bold, n) for n in list(SLOT_NAMES.values()) +
+                 ["Saved looks", "Save this look"]) + 14
         for i, slot in enumerate(rows):
             if i == dr["sel"]:
                 scr.rect(x0 - 6, y, x1, y + rh, fill=MENU_SELECT)
             if slot == "done":
                 scr.text(x0, y + rh // 2, "Done: get dressed", bold, GOOD,
                          anchor="w")
+            elif slot in ("look", "save"):
+                if slot == "look":
+                    n = dr.get("look")
+                    name = "choose one" if n is None else "%d: %s" % (
+                        n + 1, self.look_name(self.looks()[n]))
+                    label, name = "Saved looks", "◀ " + name
+                else:
+                    label, name = "Save this look", "(Return)"
+                room = x1 - x0 - lw - 40
+                while name and scr.measure(f, name + " ▶") > room:
+                    name = name[:-2] + "…" if len(name) > 2 else ""
+                scr.text(x0, y + rh // 2, label, bold, GOLD, anchor="w")
+                scr.text(x0 + lw, y + rh // 2, name + (
+                    " ▶" if slot == "look" else ""), f, INK, anchor="w")
             else:
                 it = dr["wear"].get(slot)
                 if slot == "bottom" and dr["wear"].get("top") in DRESSES:
@@ -7252,7 +7351,7 @@ class Game(tilerpg.game.Game):
             y += rh
         y += 6
         info = []
-        if sel != "done":
+        if sel not in ("done", "save", "look"):
             it = dr["wear"].get(sel)
             if it:
                 slot, name, tags, cols, kind, q, price = CLOTHES[it]
@@ -7297,6 +7396,8 @@ class Game(tilerpg.game.Game):
             info.append(("Mika, from the door: '%s'" % fill(
                 REACT["mika"][self.outfit_tier("mika", wear)],
                 self.world), SISTER))
+        if dr.get("note"):
+            info.append((dr["note"], GOOD))
         if dr["msg"]:
             info.append((dr["msg"], BAD))
         width = max(20, int((x1 - x0) / max(1, scr.measure(small, "m"))))
@@ -10100,9 +10201,20 @@ class Game(tilerpg.game.Game):
         if was == "story" and not self.overlay:
             self.run_pending()
 
+    PAGE_GUARD = 0.5        # seconds a new page ignores keys and taps
+
+    def page_fresh(self):
+        """A page of story (or the like) that's only just come up: a key
+        or a tap now was meant for what came before, so it can't close
+        the page before you've read it."""
+        return self.overlay in PAGED and \
+            time.monotonic() - getattr(self, "page_at", 0) < self.PAGE_GUARD
+
     def overlay_key(self, k):
         if self.overlay == "dresser":
             self.dresser_key(k)
+            return
+        if self.page_fresh():
             return
         super().overlay_key(k)
 
@@ -10114,6 +10226,9 @@ class Game(tilerpg.game.Game):
         if self.overlay == "dresser" and not self.menu:
             self.walking = None
             self.dresser_tap(ev.x, ev.y)
+            return
+        if self.overlay and not self.menu and self.page_fresh():
+            self.walking = None
             return
         super().on_tap(ev)
 
@@ -10130,6 +10245,8 @@ class Game(tilerpg.game.Game):
                 self.dresser_key("Return")
             elif name == "b":
                 self.dresser_key("Escape")
+            return
+        if self.overlay and not self.menu and self.page_fresh():
             return
         super().pad_button(name)
 
@@ -10313,6 +10430,12 @@ class Game(tilerpg.game.Game):
         return "you"
 
     def render(self):
+        page = (self.overlay, self.overlay_text, getattr(self, "text_page",
+                                                         0)) \
+            if self.overlay in PAGED else None
+        if page and page != getattr(self, "page_seen", None):
+            self.page_at = time.monotonic()     # a new page: see page_fresh
+        self.page_seen = page
         super().render()
         if self.overlay == "dresser" and self.dress and self.shown:
             self.draw_dresser()
@@ -10748,6 +10871,7 @@ def selftest():
         last_week_tests()
         feat_tests()
         wind_tests()
+        look_tests()
         play_tests()
     finally:
         SAVE_FILE = keep
@@ -11506,6 +11630,56 @@ def wind_tests():
     assert len(g.shell.log) == n
     g.test = real
     print("wind ok")
+
+
+def look_tests():
+    """Saved looks at the dresser; a new page that a stray key can't
+    close."""
+    g = headless_game(9)
+    clear(g)
+    g.p["wardrobe"] += ["t_silk", "s_long", "x_stiletto", "g_clutch"]
+    dress(g, {"top": "t_silk", "bottom": "s_long", "shoes": "x_stiletto",
+              "bag": "g_clutch"})
+    walk_to(g, ("bld", "home"), g.bed_spot(g.get_area(("bld", "home"))))
+    assert touch_tile(g, "dresser") and g.overlay == "dresser"
+    rows = g.dresser_rows()
+    assert "look" not in rows and g.dress["sel"] == 0
+    g.dress["sel"] = rows.index("save")
+    g.dresser_key("Return")                 # save: which place?
+    assert g.menu and len(g.menu["items"]) == Game.LOOKS + 1
+    g.menu_pick(0)
+    assert g.looks()[0]["top"] == "t_silk"
+    assert "Saved as look 1" in g.dress["note"]
+    g.dresser_cancel()
+    dress(g, {"top": "t_tee", "bottom": "s_jeans", "shoes": "x_sneakers",
+              "bag": None})
+    assert touch_tile(g, "dresser")
+    assert g.dresser_rows()[g.dress["sel"]] == "look"   # straight there
+    g.dresser_key("Right")
+    w = g.dress["wear"]
+    assert (w["top"], w["bottom"], w["shoes"], w["bag"]) == (
+        "t_silk", "s_long", "x_stiletto", "g_clutch"), w
+    g.dress["sel"] = len(g.dresser_rows()) - 1
+    g.dresser_key("Return")
+    clear(g)
+    assert g.p["wear"]["top"] == "t_silk" and g.p["dressed"]
+    g.p["wardrobe"].remove("g_clutch")      # lost it: the rest still comes
+    g.p["wear"]["bag"] = None
+    assert touch_tile(g, "dresser")
+    g.dresser_key("Right")
+    assert g.dress["wear"]["top"] == "t_silk" and not g.dress["wear"].get(
+        "bag") and "clutch" in g.dress["msg"], g.dress
+    g.dresser_cancel()
+    clear(g)
+    # A page that's only just come up ignores a key; a moment later, not.
+    g.story("A page.")
+    g.render()
+    g.overlay_key("Return")
+    assert g.overlay == "story"
+    g.page_at -= Game.PAGE_GUARD
+    g.overlay_key("Return")
+    assert g.overlay != "story"
+    print("looks ok")
 
 
 def past_night(g):

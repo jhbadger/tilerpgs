@@ -2235,7 +2235,11 @@ each thing on as you choose it:
   Chance sell more), each a new slot at the dresser
 
 Up and down choose a slot, left and right change it, Done gets you
-dressed (or tap: left half back, right half on). Each piece has a style:
+dressed (or tap: left half back, right half on). **Save this look**
+keeps what you've put together in one of four places; after that the
+dresser opens on **Saved looks**, where left and right put a whole look
+on at once (whatever of it you still have), so a morning can be Right,
+Down, Return. Each piece has a style:
 cute, cool, elegant, sporty, casual, bold, boyish or cosplay. Pieces that
 match make your Style higher. Your old hoodie and jeans are boyish, and
 Kenji notices them. He loves cosplay above everything, and the princess
@@ -2491,7 +2495,12 @@ ending counts them up.
 | ? | Help |
 
 At the dresser: up and down pick a slot, left and right change it,
-Return on Done dresses you, and Escape closes the drawer.
+Return on Done dresses you, and Escape closes the drawer. On Saved
+looks, left and right put on a whole look; Return on Save this look
+keeps the one you've got.
+
+A page of story ignores keys and taps for its first half-second, so a
+key pressed for what came before can't close it before you've read it.
 
 Gamepad: the d-pad or stick moves (and works the dresser), A waits or
 chooses, B backs out, X talks, Y shows you, LB uses something, RB opens
