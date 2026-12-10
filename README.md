@@ -2450,6 +2450,21 @@ of everyone.
 
 Everyone in the game is an adult: university students and grown-ups.
 
+### Accomplishments
+
+Thirty of them, each a title and what you did to earn it: **Wrong Door**
+(walk into the men's room out of habit), **Unhooked**, **Shark Week**,
+**Moe Moe Kyun**, **Not Today** (get the creepy regular banned),
+**Peer Reviewed**, **Hello, Mum**, **Seren Supreme**, **Heart Eyes**,
+**Spin the Bottle**, **Heartbreaker**, **Laced**, **Purrfect**,
+**Omnisexual** (spend the night with every one of your classmates), and
+the two endings, **Back to Normal** and **Hand-Me-Downs**, among others.
+Each one gets a fanfare and a line in the log the moment you earn it.
+They're kept from one month (one game) to the next, so a new game is a
+chance at the ones you missed. Menu → Accomplishments shows the lot,
+earned or not, with this month's marked, and the last page of the
+ending counts them up.
+
 ### Keys
 
 | Key | Action |

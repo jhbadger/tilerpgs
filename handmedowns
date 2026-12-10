@@ -4123,6 +4123,76 @@ FIRST_LOOK = {      # a good first impression (a Style roll)
            "I see you, babe.'",
 }
 
+# ── Accomplishments: kept from game to game ──
+# (key, title, what you did, when: a test of the game)
+def _once(k):
+    return lambda g: k in g.st["once"]
+
+
+ACCOMPLISHMENTS = [
+    ("wrong_door", "Wrong Door", "Walk into the men's room out of habit.",
+     _once("wrong_loo")),
+    ("unhooked", "Unhooked", "Learn to do up a bra.",
+     lambda g: "bra" in g.st["lessons"]),
+    ("heels", "Seven Centimetres Taller", "Learn to walk in heels.",
+     lambda g: "heels" in g.st["lessons"]),
+    ("period", "Shark Week", "Get through your first period.",
+     _once("period_over")),
+    ("leak", "Weak Bladder", "Hold it too long. Much too long.",
+     _once("wet")),
+    ("graduate", "Girl, Graduated", "Learn every one of the girl lessons.",
+     lambda g: all(k in g.st["lessons"] for k in LESSONS)),
+    ("hearts", "Heart Eyes", "Wear the heart set: the tee, the skirt and "
+     "the earrings.", lambda g: g.p["dressed"] and HEART_SET <= set(
+         g.p["wear"].values())),
+    ("style", "Fashion Victim", "Get your Style up to 14.",
+     lambda g: g.stat("Style") >= 14),
+    ("closet", "Clotheshorse", "Own forty things to wear.",
+     lambda g: len(g.p["wardrobe"]) >= 40),
+    ("maid", "Moe Moe Kyun", "Work a shift at Ribbon Maid Café.",
+     _once("maid_first")),
+    ("earner", "Gainfully Employed", "Earn ¥20,000 at your jobs.",
+     lambda g: g.st["earned"] >= 20000),
+    ("bounced", "Not Today", "Get the creepy regular banned.",
+     _once("regular_banned")),
+    ("quiz", "Bonding Experience", "Pass Professor Kuroda's quiz.",
+     lambda g: g.st["quiz"] == "passed"),
+    ("grant", "Peer Reviewed", "Tell Kuroda everything, and get paid for "
+     "it.", _once("kuroda_grant")),
+    ("truth", "Full Disclosure", "Tell everyone who matters the truth.",
+     lambda g: all(r in g.st["told"] for r in TRUTH)),
+    ("mum", "Hello, Mum", "Tell Mum who you really are.",
+     lambda g: g.st.get("mum") == "told"),
+    ("runway", "Strut", "Walk in Petal Boutique's spring show.",
+     lambda g: "runway" in g.st["lessons"]),
+    ("contest", "Seren Supreme", "Win first prize at the cosplay contest.",
+     lambda g: g.st.get("contest_place") == "first"),
+    ("kiss", "Pucker Up", "Kiss someone.",
+     lambda g: bool(g.st.get("kissed"))),
+    ("bottle", "Spin the Bottle", "Kiss three different people.",
+     lambda g: len(g.st.get("kissed", [])) >= 3),
+    ("caught", "Heartbreaker", "Kiss two people, and lose one of them "
+     "over it.", lambda g: bool(g.st.get("parted"))),
+    ("night", "Fade to Black", "Spend the night with someone.",
+     lambda g: bool(g.st.get("nights"))),
+    ("organised", "Organised", "Bring protection. Mika would be proud. "
+     "(She is.)", _once("safe_night")),
+    ("not_you", "It's Not You, It's Me", "Have a night that doesn't "
+     "quite work.", _once("night_meh")),
+    ("laced", "Laced", "Wear the red corset to bed.", _once("corset_night")),
+    ("purr", "Purrfect", "Spend the night with Yui in the Mochi-Neko set.",
+     _once("kitty_yui")),
+    ("omni", "Omnisexual", "Spend the night with every one of your "
+     "classmates.", lambda g: all(r in g.st.get("nights", {})
+                                   for r in ROMANCE)),
+    ("lanterns", "Under the Lanterns", "Say how you feel on Sakura Night, "
+     "and hear yes.", lambda g: g.st.get("answer") == "yes"),
+    ("boy", "Back to Normal", "Swallow the blue capsule.",
+     lambda g: g.st.get("choice") == "boy"),
+    ("girl", "Hand-Me-Downs", "Put the blue capsule away, and stay a "
+     "girl.", lambda g: g.st.get("choice") == "girl"),
+]
+
 # ── The last week: Mum, the fashion show, the cosplay contest ──
 # key: (day, from, till, where)
 EVENTS = {"mum": (16, 19 * 60, 21 * 60, "home"),
@@ -5255,7 +5325,7 @@ LOG_TAGS = {"info": INK_DIM, "talk": TALK, "you": ACCENT, "bad": BAD,
             "heart": "#ff9ad0", "roll": "#7a7088", "mad": SISTER,
             "body": "#e8b0ff"}
 
-PAGED = ("help", "you", "journal", "story", "ending")
+PAGED = ("help", "you", "journal", "story", "ending", "feats")
 HELP = """HAND-ME-DOWNS
 
 Arrow keys / WASD   move; walk into people to
@@ -5418,6 +5488,8 @@ class Game(tilerpg.game.Game):
             ("menu", "Menu", self.action_menu))
 
     def init_state(self, saved):
+        self.feats = [k for k in saved.get("feats", [])
+                      if k in {a[0] for a in ACCOMPLISHMENTS}]
         self.heard = []
         self.pending = []
         self.interrupt = False
@@ -5426,6 +5498,9 @@ class Game(tilerpg.game.Game):
         self.dress = None
         self.dress_rows = []
         self.sleeping = False
+
+    def saved_options(self):
+        return {"feats": self.feats}
 
     def pad_actions(self):
         return dict(super().pad_actions(), x=self.talk_near,
@@ -6297,12 +6372,42 @@ class Game(tilerpg.game.Game):
                      abs(y - mob.home[1]) <= 8)):
             mob.x, mob.y = x, y
 
+    def check_feats(self):
+        """Anything newly accomplished: a fanfare, and it's yours for
+        good."""
+        for key, title, what, done in ACCOMPLISHMENTS:
+            if key not in self.feats and done(self):
+                self.feats.append(key)
+                self.st.setdefault("feats_now", []).append(key)
+                self.sound.play("quest")
+                self.say("★ ACCOMPLISHMENT: %s. %s" % (title, what), "good")
+
+    def show_feats(self):
+        if self.busy or self.talk or self.overlay == "dresser":
+            return
+        now = self.st.get("feats_now", []) if getattr(self, "st", None) \
+            else []
+        lines = ["ACCOMPLISHMENTS: %d of %d" % (len(self.feats),
+                                                len(ACCOMPLISHMENTS)),
+                 "(kept from one month to the next)", ""]
+        for key, title, what, done in ACCOMPLISHMENTS:
+            got = key in self.feats
+            lines += wrap("%s %s%s" % ("★" if got else "☆", title,
+                                       " (this month!)" if key in now
+                                       else ""), 48)
+            lines += wrap(what, 48, initial_indent="    ",
+                          subsequent_indent="    ")
+        self.overlay = "feats"
+        self.overlay_text = "\n".join(lines)
+        self.render()
+
     def timers(self):
         st = self.st
         t = self.turn
         m = self.clock()
         if st.get("ended"):
             return
+        self.check_feats()
         if t >= THE_END:
             self.the_end()
             return
@@ -6437,6 +6542,7 @@ class Game(tilerpg.game.Game):
                          "kilos lighter, and absurdly proud of yourself.",
                          "body")
                 self.news("Your first period came and went. You survived.")
+                self.once("period_over")
             elif st["pday"] == 2:
                 self.say("Day three. The cramps have let go. You could "
                          "almost forget, if you didn't have to keep "
@@ -8102,6 +8208,7 @@ class Game(tilerpg.game.Game):
             self.love("kenji", {"first": 6, "second": 4, "none": 3}[place])
         elif place == "first":
             self.love("kenji", 3)
+        st["contest_place"] = place
         if place != "none":
             self.news("You won %s prize at the Starfall cosplay contest." %
                       place)
@@ -8238,6 +8345,15 @@ class Game(tilerpg.game.Game):
         self.love(role, 3)
         if bonus:
             self.love(role, bonus, "what you had on underneath")
+        under_set = {self.p["wear"].get("bra"), self.p["wear"].get(
+            "panties")} if self.p["dressed"] else set()
+        for flag, yes in (("safe_night", safe),
+                          ("night_meh", n and not good),
+                          ("corset_night", "b_corset" in under_set),
+                          ("kitty_yui", role == "yui" and
+                           {"b_kitty", "p_kitty"} <= under_set)):
+            if yes:
+                self.once(flag)
         if (boy and self.once("night_boy")) or \
                 (not boy and self.once("night_girl")):
             st["mika_ask"] = [role, safe]
@@ -9729,6 +9845,7 @@ class Game(tilerpg.game.Game):
         st["ended"] = "won" if st.get("answer") == "yes" or (
             choice != "none" and best >= 50) else "done"
         self.interrupt = True
+        self.check_feats()
         self.sound.play("quest" if st["ended"] == "won" else "death")
         self.save()
         self.show_ending()
@@ -9783,6 +9900,12 @@ class Game(tilerpg.game.Game):
             st["earned"], st["shifts"], "" if st["shifts"] == 1 else "s"))
         lines.append("Lessons learned: %d of %d" % (len(st["lessons"]),
                                                      len(LESSONS)))
+        now = st.get("feats_now", [])
+        lines.append("Accomplishments: %d this month, %d of %d in all" % (
+            len(now), len(self.feats), len(ACCOMPLISHMENTS)))
+        for key, title, what, done in ACCOMPLISHMENTS:
+            if key in now:
+                lines.append("  ★ " + title)
         lines.append("")
         for role in CLOSE:
             lines.append("%-8s %s %d" % (FIXED_NAMES[role],
@@ -9910,6 +10033,7 @@ class Game(tilerpg.game.Game):
     def menu_items(self):
         return [("Help", self.show_help), ("Map", self.toggle_map),
                 ("You", self.show_sheet), ("Diary", self.journal),
+                ("Accomplishments", self.show_feats),
                 ("Wait for something to happen", self.wait_until),
                 ("Wait until morning", self.wait_morning)]
 
@@ -10519,6 +10643,7 @@ def selftest():
         lesson_tests()
         romance_tests()
         last_week_tests()
+        feat_tests()
         play_tests()
     finally:
         SAVE_FILE = keep
@@ -11198,6 +11323,46 @@ def romance_tests():
     assert "read up" in g.overlay_text, g.overlay_text
     clear(g)
     print("romance ok")
+
+
+def feat_tests():
+    """Accomplishments: earned once, shown, kept for the next month."""
+    g = headless_game(5)
+    clear(g)
+    dress(g)
+    g.check_feats()                         # (every test runs, quietly)
+    assert not g.feats, g.feats
+    g.st["once"].append("wrong_loo")
+    g.wait_for_minutes(5)
+    assert "wrong_door" in g.feats
+    assert "ACCOMPLISHMENT: Wrong Door" in " ".join(g.shell.log[-8:])
+    n = len(g.shell.log)
+    g.wait_for_minutes(5)
+    assert g.feats.count("wrong_door") == 1 and "ACCOMPLISHMENT" not in \
+        " ".join(g.shell.log[n:])
+    g.st["nights"] = {r: 1 for r in ROMANCE[:-1]}
+    g.check_feats()
+    assert "night" in g.feats and "omni" not in g.feats
+    g.st["nights"]["aya"] = 1
+    g.check_feats()
+    assert "omni" in g.feats
+    g.show_feats()
+    assert g.overlay == "feats" and "★ Omnisexual (this month!)" in \
+        g.overlay_text and "☆ Seren Supreme" in g.overlay_text
+    assert max(map(len, g.overlay_text.split("\n"))) <= 52
+    g.overlay = None
+    g.finish("girl")
+    assert "girl" in g.feats
+    pages, won = g.ending_pages()
+    assert "★ Omnisexual" in pages[-1] and "Accomplishments: 4 this " \
+        "month" in pages[-1], pages[-1]
+    keep = g.saved_options()["feats"]
+    g2 = headless_game(6)                   # the next month: still yours,
+    g2.init_state({"feats": keep + ["nonsense"]})
+    assert g2.feats == keep
+    g2.check_feats()
+    assert not g2.st.get("feats_now")       # and not won again
+    print("accomplishments ok")
 
 
 def past_night(g):
