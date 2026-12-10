@@ -2212,20 +2212,24 @@ each thing on as you choose it:
   doesn't watch
 - **Bottom**: jeans, a pleated skirt, shorts, white trousers, track
   pants, a mini, a long skirt, leather, microskirts (black, denim, a
-  white tennis one), a red skater skirt with a white heart (Second
-  Chance), and the yellow plaid mini that goes with the blazer: together
+  white tennis one), a red skater skirt with a white heart and a pink
+  skirt with a big bow at the waist (both Second Chance), and the yellow
+  plaid mini that goes with the blazer: together
   they're a matching set, worth a point of Style more. The **heart set**
   (the cropped heart tee, the heart skater skirt and Twinkle's red heart
   earrings) is worth two more, and everyone has something to say the
-  first time they see you in it
+  first time they see you in it. So is the **bow set**, worth three:
+  the pink bandeau with a little bow, the bow skirt, Twinkle's pink
+  satin hair bow, and a matching bow tied round your neck (it counts as
+  your necklace)
 - **Shoes**: your old sneakers (too big), canvas sneakers, Mary Janes
   with socks; heels (court shoes, red stilettos, gold strappy sandals,
   pink platforms); and boots (fluffy white, pink ankle boots with bows,
   brown knee-highs)
 - Later, once you've bought or been given some: **hair** things
   (Mika's red ribbon comes in the first week; Twinkle has Seren's star
-  tiara and cat ears), **jewellery** (a necklace, a choker or a
-  bracelet), **earrings** worn alongside it (all clip-ons: pearls,
+  tiara, cat ears and a pink satin bow), **jewellery** (a necklace, a
+  choker, a bow round your neck or a bracelet), **earrings** worn alongside it (all clip-ons: pearls,
   cherry-blossom studs, gold hoops, dangly stars and little red hearts
   at Twinkle, crystal
   drops at Petal Boutique, silly cherries and black studs at Second
@@ -2465,10 +2469,11 @@ Everyone in the game is an adult: university students and grown-ups.
 
 ### Accomplishments
 
-Thirty-one of them, each a title and what you did to earn it: **Wrong Door**
+Thirty-two of them, each a title and what you did to earn it: **Wrong Door**
 (walk into the men's room out of habit), **Unhooked**, **Shark Week**,
 **Moe Moe Kyun**, **Not Today** (get the creepy regular banned),
 **Peer Reviewed**, **Hello, Mum**, **Seren Supreme**, **Heart Eyes**,
+**Gift-Wrapped** (the whole bow set),
 **Spin the Bottle**, **Heartbreaker**, **Laced**, **Purrfect**,
 **Omnisexual** (spend the night with every one of your classmates), and
 the two endings, **Back to Normal** and **Hand-Me-Downs**, among others.
