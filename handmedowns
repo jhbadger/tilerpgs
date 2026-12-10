@@ -8636,12 +8636,13 @@ class Game(tilerpg.game.Game):
     # ── Jealousy ────────────────────────────────────────────────────────
 
     def rival_of(self, role):
-        """Someone else you've kissed, that role would mind about."""
+        """Someone else you've kissed, that role would mind about: only
+        if you've kissed role too.  A friend, however close, is just a
+        friend."""
         st = self.st
         parted = st.get("parted", [])
-        if role not in ROMANCE or role in parted:
-            return None
-        if role not in st.get("kissed", []) and st["aff"][role] < 60:
+        if role not in ROMANCE or role in parted or \
+                role not in st.get("kissed", []):
             return None
         for other in st.get("kissed", []):
             if other != role and other not in parted and \
@@ -12126,6 +12127,9 @@ def last_week_tests():
     g.enter(g.get_area(("city",)), g.near_free(g.get_area(("city",)),
                                                *CITY_SPOTS["quad"]))
     clear(g)
+    g.st["kissed"] = ["ren"]                # a close friend you haven't
+    g.st["aff"]["natsuki"] = 95             # kissed doesn't mind
+    assert g.rival_of("natsuki") is None and g.rival_of("ren") is None
     g.st["kissed"] = ["kenji", "natsuki"]
     g.st["aff"].update(kenji=80, natsuki=80)
     g.start_talk(mob_of(g, "kenji"))

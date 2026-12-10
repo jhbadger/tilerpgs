@@ -2419,7 +2419,8 @@ can choose them (the other is over, and hears about it), choose the
 other (this one is over, and you have to watch them take it), say you
 like them both and don't know yet (honest, and it costs a little), or
 say the other didn't mean anything (it works, until the other hears
-what you said).
+what you said). Only people you've kissed get jealous: a friend, however
+close, is just a friend.
 
 ### The last week
 
