@@ -2256,7 +2256,16 @@ and in all day; lunch is a negotiation. Boyshorts are
 comfy: needing the loo bothers you less. Period knickers stop a leak.
 The sports bra helps on a run with Natsuki; busty without one, a run's
 a disaster. The lavender bralette is pretty but no support: busty,
-you'll feel it, but nobody else will notice. Wear the same top two days running and somebody says so. A
+you'll feel it, but nobody else will notice. Wear the same top two days running and somebody says so.
+
+On a **windy** day, a short skirt outdoors is a gamble: every so often a
+gust has a go at it (a Nerve roll; microskirts are worst, then skater
+and mini skirts and short dresses; long skirts, trousers and the yukata
+are safe). The skirts lesson helps, and so does a bag to hold it down.
+Lose, and the whole street sees your knickers (the kitten ones, the
+black lace and the period knickers each get their own line), anyone
+with you has something to say, and it's Nerve -1 for a couple of hours.
+Hold it down and you earn **Gone With the Wind**. A
 fitting room at Petal Boutique or Second Chance works like the dresser.
 The You page shows you as the mirror does, in whatever you've got on,
 beside your stats, hearts and what you're carrying.
@@ -2452,7 +2461,7 @@ Everyone in the game is an adult: university students and grown-ups.
 
 ### Accomplishments
 
-Thirty of them, each a title and what you did to earn it: **Wrong Door**
+Thirty-one of them, each a title and what you did to earn it: **Wrong Door**
 (walk into the men's room out of habit), **Unhooked**, **Shark Week**,
 **Moe Moe Kyun**, **Not Today** (get the creepy regular banned),
 **Peer Reviewed**, **Hello, Mum**, **Seren Supreme**, **Heart Eyes**,

@@ -4123,6 +4123,59 @@ FIRST_LOOK = {      # a good first impression (a Style roll)
            "I see you, babe.'",
 }
 
+# ── A windy day, in a skirt ──
+# How much a gust likes each skirt (by shape): not there, it can't
+WIND_RISK = {"micro": 4, "micropleat": 4, "skater": 3, "magical": 3,
+             "mini": 2, "plaidmini": 2, "sundress": 2, "lbd": 2,
+             "frilly": 2, "pleated": 1, "floral": 1, "maid": 1,
+             "shirtdress": 1}
+GUST_SAVED = [
+    "A gust comes down the street and grabs at your skirt. You clamp it "
+    "down with both hands, just in time, like you've been doing it all "
+    "your life.",
+    "The wind whips round the corner. Your hand's on your skirt before "
+    "you've even thought about it. Nobody sees a thing.",
+]
+GUST_LOST = [
+    "A gust comes down the street, gets under your skirt, and sends it "
+    "straight up round your waist like a parachute.",
+    "The wind whips round the corner and your skirt goes UP. All of it. "
+    "You stand there for one long, very public second before you get it "
+    "down.",
+]
+GUST_KNICKERS = {
+    "p_kitty": "The whole street gets a good look at your Mochi-Neko "
+               "kitten. It looks back.",
+    "p_lace_black": "Black lace, in broad daylight. A delivery man drops "
+                    "a parcel.",
+    "p_lace_lav": "Lavender lace, in broad daylight. An old lady tuts, "
+                  "and then, unexpectedly, gives you a thumbs-up.",
+    "p_velvet": "Red velvet, for the whole street. A schoolboy walks "
+                "into a bin.",
+    "p_period": "The big black period knickers. Of all the days. Of ALL "
+                "the days.",
+    "p_boyshorts": "Grey boyshorts. Honestly, it could have been a lot "
+                   "worse.",
+    "p_bow": "Pink, with a tiny bow. Someone behind you says 'aww'. That's "
+             "somehow worse.",
+    "p_stripes": "Blue-and-white stripes, like a flag. A very small "
+                 "flag. Flown in public.",
+}
+GUST_SEEN = {
+    "kenji": "Kenji turns the colour of a tomato and becomes extremely "
+             "interested in a lamppost.",
+    "ren": "Ren looks away a second too late. 'I didn't see anything,' he "
+           "says. He saw.",
+    "yui": "Yui squeaks and holds the back of your skirt down for you, "
+           "which is sweet, and also too late.",
+    "natsuki": "Natsuki laughs so hard she has to lean on a wall. "
+               "'Shorts under it, {girl}! SHORTS!'",
+    "aya": "Aya sighs. 'Babe. Windy day. Short skirt. What have we "
+           "learned?'",
+    "mika": "Mika steps in front of you like a bodyguard. 'Nothing to "
+            "see! Move along!'",
+}
+
 # ── Accomplishments: kept from game to game ──
 # (key, title, what you did, when: a test of the game)
 def _once(k):
@@ -4140,6 +4193,8 @@ ACCOMPLISHMENTS = [
      _once("period_over")),
     ("leak", "Weak Bladder", "Hold it too long. Much too long.",
      _once("wet")),
+    ("wind", "Gone With the Wind", "Hold your skirt down in a gust, on a "
+     "windy day.", _once("gust_saved")),
     ("graduate", "Girl, Graduated", "Learn every one of the girl lessons.",
      lambda g: all(k in g.st["lessons"] for k in LESSONS)),
     ("hearts", "Heart Eyes", "Wear the heart set: the tee, the skirt and "
@@ -5817,6 +5872,8 @@ class Game(tilerpg.game.Game):
                 v -= 1
         comfy = p["dressed"] and p["wear"].get("panties") == "p_boyshorts"
         if s == "Nerve":
+            if st.get("flashed", 0) > self.turn:   # the wind, earlier
+                v -= 1
             if st.get("aware"):
                 v -= 2 if p["wear"].get("top") in NEEDS_BRA else 1
             if p["dressed"] and p["wear"].get("panties") in (
@@ -6356,8 +6413,53 @@ class Game(tilerpg.game.Game):
                 self.stalk(mob)
             elif mob.roam:
                 self.wander(mob)
+        if not (self.overlay or self.menu or self.talk):
+            self.gust()
         self.render()
         self.run_pending()
+
+    def skirt_risk(self):
+        """How much the wind can do with what you've got on: 0, nothing."""
+        p = self.p
+        if not p["dressed"]:
+            return 0
+        top, bottom = p["wear"].get("top"), p["wear"].get("bottom")
+        it = top if top in DRESSES else bottom
+        return WIND_RISK.get(CLOTHES[it][4], 0) if it else 0
+
+    def gust(self, force=False):
+        """Outdoors, on a windy day, in a skirt: every so often, the
+        wind has a go."""
+        st = self.st
+        risk = self.skirt_risk()
+        if not risk or self.area.kind != "city" or \
+                self.weather() != "windy" or (not force and (
+                    self.turn < st.get("gust_at", 0) or
+                    random.random() > 1 / 30)):
+            return
+        st["gust_at"] = self.turn + 45
+        mod = risk - (3 if "skirt" in st["lessons"] else 0) - (
+            2 if self.p["wear"].get("bag") else 0)
+        if self.test("Nerve", mod, "Nerve, a gust of wind"):
+            self.say(random.choice(GUST_SAVED), "body")
+            self.once("gust_saved")
+            return
+        knick = self.p["wear"].get("panties")
+        self.say(random.choice(GUST_LOST) + " " + GUST_KNICKERS.get(
+            knick, "White cotton, for everyone. It could have been "
+            "worse. You can't think how, just now."), "body")
+        x, y = self.pos
+        seen = [m for m in self.area.mobs if m.role in GUST_SEEN and
+                abs(m.x - x) + abs(m.y - y) <= 5]
+        if seen:
+            self.say(fill(GUST_SEEN[seen[0].role], self.world), "talk")
+        st["flashed"] = self.turn + 120
+        self.say("(Nerve -1 for a couple of hours. %s)" % (
+            "Next time: knees together, a hand on the back." if
+            "skirt" not in st["lessons"] else
+            "A bag to hold it down would help."
+            if not self.p["wear"].get("bag") else "The wind always wins "
+            "in the end."), "info")
 
     def wander(self, mob):
         if random.random() > 0.3:
@@ -6552,7 +6654,8 @@ class Game(tilerpg.game.Game):
             self.say("Rain against the window: it's a wet day.", "info")
         elif w == "windy":
             self.say("The wind's up, shaking the cherry trees. A skirt day "
-                     "would be... brave.", "info")
+                     "would be... brave. (Outdoors, in a short skirt, "
+                     "watch for gusts.)", "info")
         if day == 7 and self.once("mika_ribbon"):
             self.pending.append(("fn", self.mika_ribbon))
         if day == LAST - 1 and self.once("mika_yukata"):
@@ -10644,6 +10747,7 @@ def selftest():
         romance_tests()
         last_week_tests()
         feat_tests()
+        wind_tests()
         play_tests()
     finally:
         SAVE_FILE = keep
@@ -11363,6 +11467,45 @@ def feat_tests():
     g2.check_feats()
     assert not g2.st.get("feats_now")       # and not won again
     print("accomplishments ok")
+
+
+def wind_tests():
+    """A windy day, outdoors, in a skirt."""
+    g = headless_game(8)
+    clear(g)
+    windy = next(d for d in range(1, LAST) if g.weather(d) == "windy")
+    g.p["wardrobe"] += ["s_micro_black", "s_long", "p_period"]
+    dress(g, {"top": "t_stripe", "bottom": "s_micro_black",
+              "panties": "p_period"})
+    g.turn = turn_at(windy, 12 * 60)
+    city = g.get_area(("city",))
+    g.enter(city, g.near_free(city, *CITY_SPOTS["quad"]))
+    clear(g)
+    assert g.skirt_risk() == 4
+    nerve = g.stat("Nerve")
+    real = g.test
+    g.test = lambda s, *a, **k: False
+    g.gust(force=True)
+    assert "period knickers" in " ".join(g.shell.log[-4:]), g.shell.log[-4:]
+    assert g.stat("Nerve") == nerve - 1
+    g.turn += 121
+    assert g.stat("Nerve") == nerve
+    g.test = lambda s, *a, **k: True
+    g.gust(force=True)
+    assert "gust_saved" in g.st["once"]
+    g.check_feats()
+    assert "wind" in g.feats
+    n = len(g.shell.log)
+    g.p["wear"]["bottom"] = "s_long"        # a long skirt: nothing to lift
+    g.gust(force=True)
+    assert len(g.shell.log) == n and g.skirt_risk() == 0
+    g.p["wear"]["bottom"] = "s_micro_black"
+    g.turn = turn_at(next(d for d in range(1, LAST) if g.weather(d) !=
+                          "windy"), 12 * 60)
+    g.gust(force=True)                      # a still day: nothing
+    assert len(g.shell.log) == n
+    g.test = real
+    print("wind ok")
 
 
 def past_night(g):
