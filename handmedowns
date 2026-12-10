@@ -3927,8 +3927,13 @@ NIGHT_ASK = (
     "It's late. Neither of you wants to say goodnight. '{who}...' you "
     "start, and {who} says, 'Yes,' before you've finished. Afterwards, "
     "neither of you can remember who asked.")
+NIGHT_GO = (            # first, getting there; then what's underneath
+    "You go back to {who}'s place. The door's barely shut behind you "
+    "before you're kissing, and then you're both fumbling with buttons.",
+    "You go back to {who}'s place again. This time you know the way to "
+    "the bedroom.")
 NIGHT_FIRST = (
-    "You go back to {who}'s place. And then, it turns out, you have "
+    "And then, it turns out, you have "
     "absolutely no idea what you're doing. None. You knew, once, in "
     "theory, from the other side. The theory is no help at all.\n\n"
     "You fumble. You bump noses. You get your hair caught in something. "
@@ -3937,12 +3942,12 @@ NIGHT_FIRST = (
     "But you go slowly, and you talk, and eventually, together, you and "
     "{who} figure it out.")
 NIGHT_GOOD = (
-    "You go back to {who}'s place again. It's easier this time: less "
+    "It's easier this time: less "
     "fumbling, more laughing, and a lot less hair caught in things.\n\n"
     "Lying there afterwards, staring at the ceiling, you think: you might "
     "actually be getting quite good at this bed stuff.")
 NIGHT_MEH = (
-    "You go back to {who}'s place again. This time it doesn't quite work: "
+    "This time it doesn't quite work: "
     "you're tired, and your head's full of tomorrow, and neither of you "
     "can find the rhythm.\n\n"
     "{who} holds you for a long time afterwards, which is sweet, at "
@@ -8223,7 +8228,7 @@ class Game(tilerpg.game.Game):
         bonus, under = self.underneath(boy, role)
         good = random.random() < 0.65 + 0.08 * bonus + 0.02 * (
             self.stat("Style") - 8)
-        texts = [NIGHT_ASK] + under + [
+        texts = [NIGHT_ASK + "\n\n" + NIGHT_GO[min(n, 1)]] + under + [
             NIGHT_FIRST if n == 0 else NIGHT_GOOD if good else NIGHT_MEH]
         if safe:
             texts.append(NIGHT_SAFE)
@@ -11140,7 +11145,9 @@ def romance_tests():
     assert g.day_no() == day + 1 and g.clock() < 8 * 60, g.clock()
     assert "figure it out" in g.overlay_text and "bed" in \
         g.overlay_text.split("figure it out")[1], g.overlay_text
-    g.close_overlay()
+    assert g.overlay_text.index("place") < g.overlay_text.index(
+        "No bra")                           # you get there, THEN undress
+    past_night(g)
     assert g.overlay == "story" and "PREGNANT" in g.overlay_text, (
         g.overlay, g.overlay_text)
     assert "SunnyMart" in g.overlay_text and g.st["mika_ask"] is None
@@ -11174,7 +11181,7 @@ def romance_tests():
         g.st["nights"], g.count("condoms"), g.clock(), g.shell.log[-5:])
     assert "condoms" in g.overlay_text and "figure it out" not in \
         g.overlay_text
-    g.close_overlay()
+    past_night(g)
     assert g.overlay != "story" or "PREGNANT" not in g.overlay_text
     clear(g)
     dress(g)
@@ -11187,10 +11194,19 @@ def romance_tests():
     g.st["aff"]["yui"] = 100
     g.choose_words("SPEND THE NIGHT")
     assert g.st["nights"]["yui"] == 1 and g.count("condoms") == 5
-    g.close_overlay()
+    past_night(g)
     assert "read up" in g.overlay_text, g.overlay_text
     clear(g)
     print("romance ok")
+
+
+def past_night(g):
+    """Read the night's story to the end (it may run to two pages)."""
+    night = g.overlay_text
+    for _ in range(5):
+        if g.overlay_text != night or g.overlay != "story":
+            break
+        g.close_overlay()
 
 
 def last_week_tests():
