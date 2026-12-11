@@ -699,14 +699,35 @@ def outfit_tags(wear):
     return tags
 
 
+def outfit_theme(wear):
+    """The look: the style most of the pieces share (never boyish),
+    how many share it, and the pieces that don't: (style, n, clashing).
+    (None, 0, []) if there's no look at all."""
+    shown = [it for s, it in wear.items() if it and s not in
+             ("panties", "bra")]
+    tags = outfit_tags(wear)
+    most = max((v for t, v in tags.items() if t != "boyish"), default=0)
+    if not most:
+        return None, 0, []
+    best = None
+    for t in TAGS:                      # a tie: the one that clashes least
+        if tags.get(t) == most and t != "boyish":
+            odd = [it for it in shown if t not in CLOTHES[it][2]]
+            if best is None or len(odd) < len(best[2]):
+                best = (t, most, odd)
+    return best
+
+
 def outfit_style(wear):
-    """What the clothes add to Style: each piece's quality, and a point
-    for a style that runs through two pieces or more."""
+    """What the clothes add to Style: each piece's quality; a point for
+    every two pieces that share a look, and a point off for each piece
+    that doesn't go with it; and a matching set's bonus."""
     n = sum(CLOTHES[it][5] for s, it in wear.items() if it and s not in
             ("panties", "bra"))
     tags = outfit_tags(wear)
-    if any(v >= 2 and t != "boyish" for t, v in tags.items()):
-        n += 1
+    theme, k, odd = outfit_theme(wear)
+    if theme:
+        n += k // 2 - len(odd)
     if tags.get("boyish", 0) >= 2:
         n -= 1
     if "cute" in tags and "boyish" in tags:
@@ -4231,6 +4252,9 @@ ACCOMPLISHMENTS = [
     ("bows", "Gift-Wrapped", "Wear the bow set: the pink bow bandeau, "
      "the bow skirt, a bow in your hair and one round your neck.",
      lambda g: g.p["dressed"] and BOW_SET <= set(g.p["wear"].values())),
+    ("dressed_for", "Dressed to Kill", "Dress exactly the way three "
+     "different people want, on a date with each of them.",
+     lambda g: len(g.st.get("dressed_for", [])) >= 3),
     ("style", "Fashion Victim", "Get your Style up to 14.",
      lambda g: g.stat("Style") >= 14),
     ("closet", "Clotheshorse", "Own forty things to wear.",
@@ -5112,6 +5136,63 @@ OUTING_WHO = {   # how each of them takes each outing: hearts
     "mika": {"cafe": 6, "arcade": 4, "park": 6, "river": 5, "track": 2},
 }
 
+# What each of them wants you to wear, and where: (outing or None for
+# anywhere, the look, how many pieces of it, looks they mind there,
+# the line when you get it right, a hint, and the line when you don't).
+# Aya's look is None: she wants your outfit's Style at DATE_IMPRESS.
+DATE_IMPRESS = 12
+DATE_WANTS = {
+    "natsuki": ("track", "sporty", 3, ("elegant", "bold"),
+                "Natsuki sees your kit and nods, once, like a coach. "
+                "'Okay. You came to RUN.' She doesn't go easy on you. It's "
+                "the nicest thing she's ever done for anyone.",
+                "'Next time,' Natsuki says, eyeing your outfit, 'wear "
+                "actual running stuff. Sporty. All of it.'",
+                "Natsuki looks at what you've worn for a run and puts her "
+                "face in her hands."),
+    "kenji": ("arcade", "cosplay", 2, (),
+              "Kenji sees you in costume and makes a noise only dogs can "
+              "hear. He takes forty photos by the crane game. Some middle "
+              "schoolers ask for one with you, and he has never been "
+              "prouder of anything.",
+              "Kenji, at the crane game: 'You know what would be "
+              "legendary? If you came here in cosplay. Not that you have "
+              "to! But. Legendary.'", ""),
+    "yui": ("cafe", "cute", 3, ("bold", "boyish"),
+            "Yui puts down her fork. 'You're so cute I can't eat,' she "
+            "says, and then eats your strawberry, to prove she can.",
+            "Yui, over the pudding: 'You'd look so sweet in something "
+            "really cute. Bows! Hearts! For next time?'",
+            "Yui's eyes flick to your outfit and away again, very "
+            "politely."),
+    "ren": ("river", "elegant", 3, ("boyish", "sporty"),
+            "Ren looks at you in the last of the light. 'You dressed for "
+            "this,' he says. 'For the river.' A pause. 'For me.' It isn't "
+            "a question.",
+            "Ren, as the light goes: 'Somewhere like this, I'd want to see "
+            "you in something elegant.'",
+            "Ren is very kind about your outfit, which is how you know."),
+    "mika": ("park", "cute", 3, ("boyish",),
+             "Mika squeals and links arms with you. 'Cute sisters! "
+             "Everybody LOOK!' Everybody does.",
+             "Mika, under the trees: 'Next time we both dress cute! Sister "
+             "outfits! Promise!'",
+             "'Is that the HOODIE?' Mika wails, to the whole park."),
+    "aya": (None, None, 0, (),
+            "Aya looks you over from your shoes up, slowly. 'Fine,' she "
+            "says. 'You can walk next to me.' From Aya, that's a sonnet.",
+            "Aya straightens your collar. 'Next time, impress me. I know "
+            "you can.'",
+            "Aya looks at your outfit and says nothing at all, which is "
+            "worse."),
+}
+DATE_HINTS = {      # on the "Where?" menu, once you know
+    "natsuki": "she wants you sporty", "kenji": "come in cosplay!",
+    "yui": "dress cute for her", "ren": "wear something elegant",
+    "mika": "sister outfits: cute", "aya": "impress her",
+}
+DATE_GAIN, DATE_LOSS = 4, 2
+
 ASKED_YES = {
     "kenji": "Kenji goes the colour of a tomato. 'Me? With... you? To... "
              "yes. YES. I mean. Yes. Okay. Cool. Cool cool cool.'",
@@ -5517,6 +5598,18 @@ CLUES = {
     "cafe": "Yui goes to Café Momo on Mondays and Thursdays after "
             "lectures, for the pudding.",
     "proper": "Ren wants to be asked to Sakura Night properly, in words.",
+    "want_natsuki": "Natsuki, for laps of the park: proper kit. Sporty, "
+                    "three pieces or more. Not elegant, not bold.",
+    "want_kenji": "Kenji, at Galaxy Arcade: come in cosplay (a costume "
+                  "and something for your hair) and he will simply die.",
+    "want_yui": "Yui, at Café Momo: dress cute for her, three pieces or "
+                "more. Nothing bold.",
+    "want_ren": "Ren, at the river at dusk: elegant, three pieces or more. "
+                "He notices.",
+    "want_mika": "Mika, in the park: sister outfits. Cute, three pieces or "
+                 "more. NOT the hoodie.",
+    "want_aya": "Aya, wherever you go: wants to be impressed. Your "
+                "outfit's Style +12 or better.",
     "comfy": "Kenji likes girls in comfortable things: hoodies, jeans. "
              "Bold things make him short-circuit.",
     "frills": "Natsuki hates frills (she says). She likes sporty things, "
@@ -7437,12 +7530,13 @@ class Game(tilerpg.game.Game):
                     bits.append("Mika's old one")
                 info.append((" · ".join(bits), INK_DIM))
         wear = {k: v for k, v in dr["wear"].items() if v}
-        tags = outfit_tags(wear)
         if wear.get("top"):
+            theme, k, odd = outfit_theme(wear)
             info.append(("Style %+d from this outfit%s" % (
-                outfit_style(wear), " (" + ", ".join(
-                    sorted(tags, key=lambda t: -tags[t])) + ")" if tags
-                else ""), GOLD))
+                outfit_style(wear), " (%s: %d piece%s, %+d%s)" % (
+                    theme, k, "" if k == 1 else "s", k // 2,
+                    "; %d that don't go, -%d" % (len(odd), len(odd))
+                    if odd else "") if theme else ""), GOLD))
         if self.busty() and wear.get("top") and not wear.get("bra"):
             info.append(("No bra? You'll feel it all day (Nerve -%d), and "
                          "people will notice." % (
@@ -7970,6 +8064,14 @@ class Game(tilerpg.game.Game):
             then = outfit_style(wear)
             lines.append(("Your outfit's Style: %+d now, %+d with this" % (
                 now, then), f, GOLD if then > now else INK))
+            theme, k, odd = outfit_theme(wear)
+            if theme and it in odd:
+                lines.append(("It doesn't go with the rest: your look's "
+                              "%s." % theme, small, INK_DIM))
+            elif theme:
+                lines.append(("It goes: %d pieces, all %s." % (k, theme)
+                              if not odd else "It goes with your %s look."
+                              % theme, small, INK_DIM))
             done = [pieces for pieces, bonus in SETS if it in pieces]
             for pieces in done:
                 have = [x for x in pieces if x in p["wardrobe"] or x == it]
@@ -9640,21 +9742,57 @@ class Game(tilerpg.game.Game):
             self.npc_say(mob, "We already did, today! Tomorrow?")
             return
         self.end_talk()
-        items = [("Café Momo (cake, two forks)",
+        known = "want_" + role in self.clues
+        want = DATE_WANTS.get(role, (False,))[0] if known else False
+
+        def label(text, where):
+            return text + ("  ★ " + DATE_HINTS[role] if want == where
+                           else "")
+        items = [(label("Café Momo (cake, two forks)", "cafe"),
                   lambda: self.outing(mob, "cafe")),
-                 ("Galaxy Arcade (the crane game)",
+                 (label("Galaxy Arcade (the crane game)", "arcade"),
                   lambda: self.outing(mob, "arcade")),
-                 ("A walk under the cherry trees",
+                 (label("A walk under the cherry trees", "park"),
                   lambda: self.outing(mob, "park"))]
         if m >= 17 * 60 + 30:
-            items.append(("The riverbank, at dusk",
+            items.append((label("The riverbank, at dusk", "river"),
                           lambda: self.outing(mob, "river")))
         if role == "natsuki":
-            items.append(("Laps of the park", lambda: self.outing(
-                mob, "track")))
+            items.append((label("Laps of the park", "track"),
+                          lambda: self.outing(mob, "track")))
         items.append(("Never mind", lambda: None))
-        self.open_menu("'Sure!' %s says. 'Where?'" % self.speaker(mob),
-                       items)
+        self.open_menu("'Sure!' %s says. 'Where?'%s" % (
+            self.speaker(mob), "\n(%s: %s.)" % (FIXED_NAMES[role],
+                                                 DATE_HINTS[role])
+            if known and want is None else ""), items)
+
+    def date_want(self, role, where):
+        """Whether you've dressed for this outing the way role wants:
+        ("good" | "hint" | "bad" | None, the line).  The first time it
+        comes up, your diary learns what they want."""
+        want = DATE_WANTS.get(role)
+        if not want or want[0] not in (None, where):
+            return None, ""
+        _, look, k, minds, good, hint, bad = want
+        p = self.p
+        wear = p["wear"] if p["dressed"] else {}
+        if look is None:
+            v = outfit_style(wear) if p["dressed"] else -2
+            got = "good" if v >= DATE_IMPRESS else \
+                "bad" if v < DATE_IMPRESS // 2 else "hint"
+        else:
+            theme, n, odd = outfit_theme(wear)
+            tags = outfit_tags(wear)
+            if theme == look and n >= k or tags.get(look, 0) >= k and \
+                    look == "cosplay":
+                got = "good"
+            elif theme in minds:
+                got = "bad"
+            else:
+                got = "hint"
+        self.learn("want_" + role)
+        line = {"good": good, "hint": hint, "bad": bad or hint}[got]
+        return got, fill(line, self.world)
 
     def outing(self, mob, where):
         role = mob.role
@@ -9688,6 +9826,14 @@ class Game(tilerpg.game.Game):
             text += " " + random.choice(OUTING_LOOKS).replace(
                 "{who}", FIXED_NAMES[role])
             n += 2
+        got, line = self.date_want(role, where)
+        if line:
+            text += " " + line
+            n += {"good": DATE_GAIN, "bad": -DATE_LOSS}.get(got, 0)
+            if got == "good":
+                st.setdefault("dressed_for", [])
+                if role not in st["dressed_for"]:
+                    st["dressed_for"].append(role)
         if self.weather() == "rain" and where in ("park", "river", "track"):
             text += " It's raining, so you share an umbrella, which is " \
                 "somehow better."
@@ -11152,6 +11298,7 @@ def selftest():
         wind_tests()
         look_tests()
         tryon_tests()
+        taste_tests()
         play_tests()
     finally:
         SAVE_FILE = keep
@@ -12018,6 +12165,61 @@ def tryon_tests():
     assert g.overlay is None and g.menu and "Buy" in g.menu["title"]
     g.menu = None
     print("try-on ok")
+
+
+def taste_tests():
+    """Dates that turn on what you wear."""
+    g = headless_game(9)
+    clear(g)
+    random.seed(4)
+    g.p["stats"]["Style"] = -20             # no lucky Style rolls
+    for r in DATE_WANTS:
+        g.st["aff"][r] = 40
+    natsuki = type("M", (), {"role": "natsuki"})()
+    for it in ("t_silk", "s_long", "x_stiletto", "h_flower", "j_pearls",
+               "f_haze", "g_clutch", "t_tank", "s_track", "x_canvas",
+               "h_cap", "d_magical", "h_catears"):
+        if it not in g.p["wardrobe"]:
+            g.p["wardrobe"].append(it)
+    dress(g, {"top": "t_silk", "bottom": "s_long", "shoes": "x_stiletto"})
+    assert g.date_want("natsuki", "cafe") == (None, "")
+    got, line = g.date_want("natsuki", "track")
+    assert got == "bad" and "want_natsuki" in g.clues
+    before = g.st["aff"]["natsuki"]
+    g.outing(natsuki, "track")              # in heels, for a run
+    clear(g)
+    loss = g.st["aff"]["natsuki"] - before
+    dress(g, {"top": "t_tank", "bottom": "s_track", "shoes": "x_canvas",
+              "hair": "h_cap"})
+    assert g.date_want("natsuki", "track")[0] == "good"
+    before = g.st["aff"]["natsuki"]
+    g.outing(natsuki, "track")
+    gain = g.st["aff"]["natsuki"] - before
+    assert gain >= loss + DATE_GAIN + DATE_LOSS, (gain, loss)
+    assert "natsuki" in g.st["dressed_for"]
+    clear(g)
+    # Kenji: a costume and cat ears, at the arcade.
+    dress(g, {"top": "d_magical", "hair": "h_catears",
+              "shoes": "x_canvas"})
+    assert g.date_want("kenji", "arcade")[0] == "good"
+    assert g.date_want("kenji", "park") == (None, "")
+    # Aya: impressed by Style, wherever.
+    assert g.date_want("aya", "park")[0] in ("hint", "bad")
+    dress(g, {"top": "t_silk", "bottom": "s_long", "shoes": "x_stiletto",
+              "hair": "h_flower", "ears": "j_pearls", "scent": "f_haze",
+              "bag": "g_clutch"})
+    assert outfit_style(g.p["wear"]) >= DATE_IMPRESS
+    assert g.date_want("aya", "river")[0] == "good"
+    assert g.date_want("ren", "river")[0] == "good"
+    # Once you know, the menu says so.
+    g.st["aff"]["ren"] = 60
+    g.turn = turn_at(g.day_no(), 18 * 60)
+    g.hang_out(type("M", (), {"role": "ren", "known": True})())
+    labels = [lab for lab, fn in g.menu["items"]]
+    assert any("★" in lab and "river" in lab.lower() for lab in labels), \
+        labels
+    g.menu = None
+    print("taste ok")
 
 
 def past_night(g):

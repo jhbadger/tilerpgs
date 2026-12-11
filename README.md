@@ -2244,8 +2244,13 @@ keeps what you've put together in one of four places; after that the
 dresser opens on **Saved looks**, where left and right put a whole look
 on at once (whatever of it you still have), so a morning can be Right,
 Down, Return. Each piece has a style:
-cute, cool, elegant, sporty, casual, bold, boyish or cosplay. Pieces that
-match make your Style higher. Your old hoodie and jeans are boyish, and
+cute, cool, elegant, sporty, casual, bold, boyish or cosplay. Each
+piece adds its own stars to your Style, and then it's about the **look**:
+the style most of your pieces share. Every two pieces in it are worth a
+point, and every piece that doesn't share it costs one, so a committed
+look (all elegant, all cute) beats a pile of the priciest things in each
+slot. The dresser tells you your look, how many pieces are in it and how
+many don't go; the try-on tells you whether the new thing does. Your old hoodie and jeans are boyish, and
 Kenji notices them. He loves cosplay above everything, and the princess
 most of all.
 
@@ -2315,6 +2320,15 @@ yesterday's top, or juggling with no bag), and it counts:
 - a **first impression**: the first time you talk to Kenji, Yui, Ren,
   Natsuki or Aya, a Style roll for three hearts and a line of their own
 - **outings**: a Style roll for two hearts more, and somebody stares
+- **dressing for someone**: each of them wants a look for one outing.
+  Natsuki wants you sporty for laps of the park, Kenji wants cosplay at
+  the arcade, Yui cute at Café Momo, Ren elegant at the river, and Mika
+  sister outfits (cute) in the park. Aya just wants to be impressed,
+  wherever you go: outfit Style +12. Three pieces of the look (for Kenji,
+  a costume and something for your hair) is four hearts and a line of
+  their own. The wrong look for it (heels and silk for a run) costs two.
+  Anything else gets a hint. After the first time, your diary knows what
+  they want, and the "Where?" menu stars it.
 - **Sakura Night**: a Style roll under the first lantern, three hearts
 - **nights together** go well a little more often in Style
 - at Style 12 or more, Petal Boutique, Second Chance and Twinkle take
@@ -2479,11 +2493,12 @@ Everyone in the game is an adult: university students and grown-ups.
 
 ### Accomplishments
 
-Thirty-two of them, each a title and what you did to earn it: **Wrong Door**
+Thirty-three of them, each a title and what you did to earn it: **Wrong Door**
 (walk into the men's room out of habit), **Unhooked**, **Shark Week**,
 **Moe Moe Kyun**, **Not Today** (get the creepy regular banned),
 **Peer Reviewed**, **Hello, Mum**, **Seren Supreme**, **Heart Eyes**,
-**Gift-Wrapped** (the whole bow set),
+**Gift-Wrapped** (the whole bow set), **Dressed to Kill** (dress the
+way three different people want, on a date with each),
 **Spin the Bottle**, **Heartbreaker**, **Laced**, **Purrfect**,
 **Omnisexual** (spend the night with every one of your classmates), and
 the two endings, **Back to Normal** and **Hand-Me-Downs**, among others.
