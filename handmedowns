@@ -382,13 +382,14 @@ ITEMS_ON_MAP = set()
 # later, when you've got some.
 
 SLOTS = ("panties", "bra", "top", "bottom", "shoes", "hair", "jewel",
-         "ears", "scent", "bag")
+         "ears", "face", "scent", "bag")
 SLOT_NAMES = {"panties": "Knickers", "bra": "Bra", "top": "Top",
               "bottom": "Bottom", "shoes": "Shoes", "hair": "Hair",
-              "jewel": "Jewellery", "ears": "Earrings", "scent": "Perfume",
+              "jewel": "Jewellery", "ears": "Earrings", "face": "Make-up",
+              "scent": "Perfume",
               "bag": "Bag"}
-OPTIONAL = {"bra", "hair", "jewel", "ears", "scent", "bag"}
-LATER = ("hair", "jewel", "ears", "scent", "bag")   # once you own one
+OPTIONAL = {"bra", "hair", "jewel", "ears", "face", "scent", "bag"}
+LATER = ("hair", "jewel", "ears", "face", "scent", "bag")  # once you own one
 TAGS = ("cute", "cool", "elegant", "sporty", "casual", "bold", "boyish",
         "cosplay")
 
@@ -627,6 +628,16 @@ CLOTHES = {
                 "#6a6a78"), "studs", 1, 900),
     "e_hearts": ("ears", "little red heart earrings", ("cute",),
                  ("#e0304a", "#e0e4f0"), "hearts", 1, 1000),
+    # make-up: Aya teaches you each look (never for sale)
+    "k_natural": ("face", "natural make-up (a bit of tint, a bit of "
+                  "mascara: you, on purpose)", ("cute", "casual"),
+                  ("#e88a98", "#f4a0b0"), "natural", 1, -1),
+    "k_boldlip": ("face", "a bold red lip (and nothing else: that's the "
+                  "point)", ("bold", "elegant"), ("#c8102e", "#8a0a20"),
+                  "boldlip", 2, -1),
+    "k_glam": ("face", "full glam (winged liner, shimmer, gloss)", (
+               "bold", "cool", "elegant"), ("#d04870", "#8a5ac8"), "glam",
+               2, -1),
     # perfume
     "f_citrus": ("scent", "Citrus Splash body mist", ("sporty", "casual"),
                  ("#f8d040", "#a0e060"), "mist", 1, 800),
@@ -1446,6 +1457,37 @@ def shoe_pixels(kind, c1, c2):
 PAJAMAS = ("#bfd8ff", "#ffffff")
 
 
+def makeup_pixels(it, skin):
+    """Make-up on the doll's face: {(x, y): colour}.  The eyes are at
+    x 16-17 and 22-23, rows 12-14, under a lash line at row 11; cheeks
+    at (15, 16) and (24, 16); the mouth at (19, 17) and (20, 17)."""
+    kind = CLOTHES[it][4]
+    c1, c2 = CLOTHES[it][3]
+    px = {}
+    if kind == "natural":
+        for q in ((15, 16), (24, 16), (16, 16), (23, 16)):
+            px[q] = mix(skin, "#ff7a9a", 0.4)
+        px[(19, 17)] = px[(20, 17)] = c1
+    elif kind == "boldlip":
+        for x in (18, 19, 20, 21):
+            px[(x, 17)] = c1
+        px[(19, 18)] = px[(20, 18)] = c2
+        px[(19, 17)] = mix(c1, "#ffffff", 0.25)
+    elif kind == "glam":
+        for ex in (16, 22):
+            px[(ex - 1, 12)] = px[(ex + 2, 12)] = mix(skin, c2, 0.6)
+            px[(ex - 1, 13)] = px[(ex + 2, 13)] = mix(skin, c2, 0.3)
+        for q in ((14, 11), (14, 10), (25, 11), (25, 10)):
+            px[q] = OUTLINE                               # the wings
+        for q in ((15, 16), (24, 16)):
+            px[q] = mix(skin, "#e07a8a", 0.5)
+        for x in (18, 19, 20, 21):
+            px[(x, 17)] = c1
+        px[(19, 18)] = px[(20, 18)] = shade(c1, 0.8)
+        px[(20, 17)] = mix(c1, "#ffffff", 0.45)           # gloss
+    return px
+
+
 def doll(p, wear, dressed=True, peek=None, bg=None):
     """You at the dresser: DH rows of DW colours (None for clear, unless
     bg is given)."""
@@ -1509,6 +1551,10 @@ def doll(p, wear, dressed=True, peek=None, bg=None):
                     0 <= x + dx < DW and 0 <= y + dy < DH and
                     grid[y + dy][x + dx] is not None for dx, dy in DIRS):
                 out[y][x] = OUTLINE
+    face = wear.get("face") if dressed else None
+    if face:
+        for (x, y), c in makeup_pixels(face, skin).items():
+            out[y][x] = c
     scent = wear.get("scent") if dressed else None
     if scent:
         c = CLOTHES[scent][3][0]
@@ -4643,7 +4689,10 @@ SET_TALK = (    # a whole set, the first time somebody sees you in it
     ("bows", BOW_SET, BOW_REACT, "So many bows! Is it your birthday?"),
 )
 ITEM_LOVE = {("kenji", "d_princess"): 6, ("kenji", "d_healer"): 5,
-             ("kenji", "h_tiara"): 2, ("yui", "d_magical"): 6}
+             ("kenji", "h_tiara"): 2, ("yui", "d_magical"): 6,
+             ("ren", "k_boldlip"): 2, ("ren", "k_glam"): 2,
+             ("yui", "k_glam"): 2, ("aya", "k_glam"): 3,
+             ("aya", "k_boldlip"): 2, ("kenji", "k_boldlip"): 2}
 REACT = {
     "kenji": ("You look... wow. I mean. Comfortable. You look comfortable. "
               "I like... comfortable.",
@@ -4682,7 +4731,55 @@ REACT = {
                 "Please stand further from the window."),
 }
 # Special things, the first time each of them sees each.
+MAKEUP_NEXT = (("k_boldlip", 25), ("k_glam", 40))   # (look, Aya's hearts)
+MAKEUP_NOT_YET = {
+    "k_boldlip": "A red lip? Babe. That's a level-two face. We're not "
+                 "there yet.",
+    "k_glam": "Full glam is for people I'd cry in front of. Give it "
+              "time.",
+}
+MAKEUP_TEACH = {
+    "k_boldlip": "Aya sits you down, wipes everything off, and does just "
+                 "your mouth, very carefully, in a red the colour of a "
+                 "fire engine. 'Nothing else,' she says. 'Everything else "
+                 "is a whisper, so this can shout.' In the mirror you look "
+                 "like someone with opinions.",
+    "k_glam": "It takes forty minutes. Aya does wings with the tip of her "
+              "tongue between her teeth, and shimmer, and gloss, and "
+              "stands back. 'Oh,' she says, quite quietly. 'Oh, I'm GOOD.' "
+              "In the mirror you look like a magazine cover that has "
+              "somewhere better to be.",
+}
+
 ITEM_REACT = {
+    ("mika", "k_natural"): "Mika peers at you. 'Is that... mascara? Did "
+                           "Aya do it? It's so you. It's like you but "
+                           "turned UP.'",
+    ("kenji", "k_boldlip"): "Kenji opens his mouth, looks at yours, and "
+                            "forgets what he was saying. Permanently.",
+    ("ren", "k_boldlip"): "Ren's eyes drop to your mouth, and come back "
+                          "up, slowly. 'Red,' he says. 'Bold choice.' He "
+                          "doesn't sound like he minds.",
+    ("natsuki", "k_boldlip"): "Natsuki stares. 'Is that LIPSTICK? Since "
+                              "when do you...' She stops. 'It's fine. "
+                              "It's good. Whatever. Stop looking at me.'",
+    ("yui", "k_natural"): "Yui leans in. 'You're wearing a tiny bit of "
+                          "make-up. It's perfect. You look like a "
+                          "watercolour.'",
+    ("yui", "k_glam"): "Yui's eyes go very round. 'You look like an idol. "
+                       "Like an actual idol. Can I... can I just look for "
+                       "a minute?'",
+    ("ren", "k_glam"): "Ren looks at you for a long moment. 'Somebody's "
+                       "going to get their heart broken tonight,' he says. "
+                       "'Please don't let it be me.'",
+    ("aya", "k_glam"): "Aya sees her own work walking towards her and "
+                       "presses a hand to her chest. 'Look at my BABY.'",
+    ("aya", "k_boldlip"): "'The lip!' Aya says. 'You did the lip yourself! "
+                          "And you didn't go over the line! I'm so "
+                          "proud.'",
+    ("chouchou", "k_glam"): "Chouchou looks you over. 'Glam is not "
+                            "moe-moe, nya.' A pause. 'But it is very "
+                            "good. Table six, please.'",
     ("kenji", "d_princess"): "That's... that's Princess Seren. The Moonveil "
                              "gown. Patch 3.2. Do you know how many times "
                              "I've died keeping her alive? FOUR HUNDRED. "
@@ -5918,7 +6015,10 @@ class Game(tilerpg.game.Game):
         self.flags = set(g.get("flags", []))
         self.clues = list(g.get("clues", []))
         self.st = dict(g["st"])
-        if self.st.get("stalker") == 2:     # he doesn't survive a reload
+        if "makeup" in self.st.get("lessons", []) and \
+                "k_natural" not in p["wardrobe"]:
+            p["wardrobe"] = p["wardrobe"] + ["k_natural"]   # (from before
+        if self.st.get("stalker") == 2:                     # the slot)     # he doesn't survive a reload
             self.st["stalker"] = 1
         self.turn = int(g.get("turn", 0))
         self.half = 0
@@ -9523,7 +9623,8 @@ class Game(tilerpg.game.Game):
         if role in ("sato", "granny", "pon") and st["cure"] >= 2 or \
                 role == "sato" and "rumour" in self.flags:
             extra.append("TANUKI")
-        if role == "aya" and "makeup" not in st["lessons"]:
+        if role == "aya" and ("makeup" not in st["lessons"] or any(
+                it not in self.p["wardrobe"] for it, n in MAKEUP_NEXT)):
             extra.append("MAKEUP")
         if role == "mika" and "hair" not in st["lessons"]:
             extra.append("HAIR")
@@ -9963,8 +10064,7 @@ class Game(tilerpg.game.Game):
 
     def makeup(self, mob):
         if "makeup" in self.st["lessons"]:
-            self.npc_say(mob, "You're doing great, babe. Less is more. "
-                              "Then a bit more.")
+            self.makeup_more(mob)
             return
         if self.st["aff"]["aya"] < 10 and "aya" not in self.st["told"]:
             self.npc_say(mob, "Make-up lessons are for FRIENDS, babe. Get "
@@ -9977,7 +10077,41 @@ class Game(tilerpg.game.Game):
                  "mirror. You look like yourself, but on purpose.",
                  "info")
         self.learn_lesson("makeup", "Style")
+        self.got_look("k_natural")
         self.love("aya", 3)
+        self.pass_time(30)
+
+    def got_look(self, it):
+        p = self.p
+        if it not in p["wardrobe"]:
+            p["wardrobe"].append(it)
+        if p["dressed"]:
+            p["wear"]["face"] = it
+        self.say("(A new look at the dresser, under Make-up: %s.)" %
+                 CLOTHES[it][1].split(" (")[0], "good")
+
+    def makeup_more(self, mob):
+        """After the first lesson, Aya teaches the next look, once
+        she likes you enough."""
+        st, have = self.st, self.p["wardrobe"]
+        nxt = next((it for it, need in MAKEUP_NEXT if it not in have),
+                   None)
+        if not nxt:
+            self.npc_say(mob, "You're doing great, babe. Less is more. "
+                              "Then a bit more.")
+            return
+        need = dict(MAKEUP_NEXT)[nxt]
+        if st["aff"]["aya"] < need:
+            self.npc_say(mob, MAKEUP_NOT_YET[nxt])
+            return
+        if not self.today("makeup_more"):
+            self.npc_say(mob, "One look a day, babe. Your face needs to "
+                              "rest. So does mine.")
+            return
+        self.end_talk()
+        self.say(MAKEUP_TEACH[nxt], "info")
+        self.got_look(nxt)
+        self.love("aya", 2)
         self.pass_time(30)
 
     # ── Lectures ────────────────────────────────────────────────────────
@@ -11299,6 +11433,7 @@ def selftest():
         look_tests()
         tryon_tests()
         taste_tests()
+        makeup_tests()
         play_tests()
     finally:
         SAVE_FILE = keep
@@ -12220,6 +12355,53 @@ def taste_tests():
         labels
     g.menu = None
     print("taste ok")
+
+
+def makeup_tests():
+    """Aya's make-up lessons: looks at the dresser, on the doll."""
+    g = headless_game(6)
+    clear(g)
+    dress(g)
+    aya = type("M", (), {"role": "aya", "known": True})()
+    assert "face" not in g.dresser_slots()
+    g.st["aff"]["aya"] = 15
+    g.makeup(aya)
+    clear(g)
+    assert "makeup" in g.st["lessons"] and "k_natural" in g.p["wardrobe"]
+    assert g.p["wear"]["face"] == "k_natural" and "face" in g.dresser_slots()
+    bare = dict(g.p["wear"])
+    bare.pop("face")
+    assert doll(g.p, g.p["wear"]) != doll(g.p, bare)
+    g.makeup(aya)                           # not yet: a red lip's level two
+    assert "k_boldlip" not in g.p["wardrobe"]
+    g.st["aff"]["aya"] = 45
+    g.makeup(aya)
+    clear(g)
+    assert g.p["wear"]["face"] == "k_boldlip"
+    g.makeup(aya)                           # one a day
+    assert "k_glam" not in g.p["wardrobe"]
+    g.st["today"] = []
+    g.makeup(aya)
+    clear(g)
+    assert "k_glam" in g.p["wardrobe"]
+    g.makeup(aya)
+    assert "Less is more" in " ".join(g.shell.log[-2:])
+    # Style counts it, and somebody notices.
+    plain = outfit_style(bare)
+    assert outfit_style(dict(bare, face="k_glam")) > plain
+    dress(g, {"face": "k_boldlip"})
+    g.st["today"] = []
+    g.outfit_react(type("M", (), {"role": "ren", "known": True})())
+    assert "Bold choice" in " ".join(g.shell.log[-4:]), g.shell.log[-4:]
+    # A game from before make-up showed: the lesson brings its look.
+    old = json.loads(json.dumps(g.saved_game()))
+    old["p"]["wardrobe"] = [it for it in old["p"]["wardrobe"]
+                            if CLOTHES[it][0] != "face"]
+    old["p"]["wear"].pop("face")
+    g2 = headless_game(6)
+    g2.restore(old)
+    assert "k_natural" in g2.p["wardrobe"]
+    print("make-up ok")
 
 
 def past_night(g):

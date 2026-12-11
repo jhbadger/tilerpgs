@@ -2233,7 +2233,7 @@ each thing on as you choose it:
   cherry-blossom studs, gold hoops, dangly stars and little red hearts
   at Twinkle, crystal
   drops at Petal Boutique, silly cherries and black studs at Second
-  Chance), **perfume** (Citrus Splash at the pharmacy, Sakura Petal at
+  Chance), **make-up** (Aya's lessons, below), **perfume** (Citrus Splash at the pharmacy, Sakura Petal at
   Twinkle, Vanilla Noir and, at ¥9,800, Hanagasumi at Petal Boutique: the
   dearer, the more Style) and a **bag** (Mika's old I ♥ NY tote; Twinkle and Second
   Chance sell more), each a new slot at the dresser
@@ -2293,7 +2293,14 @@ Each lesson is a first time, and each is worth a point:
 - the ladies' (after the gents', probably: everybody hears about it)
 - sitting in a skirt (Aya or Natsuki will tell you)
 - walking in heels (Mika helps, if she's home)
-- your hair (ask Mika) and make-up (ask Aya)
+- your hair (ask Mika) and make-up (ask Aya). Make-up is a dresser
+  slot, and it shows on your face. Aya's first lesson is **natural**
+  (blush and a little tint: cute, casual, one star). Ask again once she
+  likes you more: **a bold red lip** at 25 hearts (bold, elegant, two
+  stars), then **full glam** at 40 (winged liner, shimmer and gloss:
+  bold, cool, elegant, two stars), one look a day. People notice. Ren
+  looks at a red lip and doesn't mind, Kenji forgets his sentence, Yui
+  wants to look at glam for a minute, and Aya calls you her baby.
 - your first period, some day in the second week: pads, tampons,
   cramps, painkillers, the hot-water bottle, and Nurse Fujita's bed
 - pockets, or the lack of them: only your old jeans, track pants,
