@@ -5353,6 +5353,143 @@ DATE_HINTS = {      # on the "Where?" menu, once you know
 }
 DATE_GAIN, DATE_LOSS = 4, 2
 
+# ── The phone ─────────────────────────────────────────────────────────
+# Texts from the cast between scenes: each line once.  Someone who likes
+# you enough may invite you out instead; say yes on the phone, then be
+# there.
+TEXTS = {
+    "kenji": [
+        "STARFALL PATCH NOTES ARE OUT. they nerfed healers AGAIN. i am "
+        "writing a strongly worded forum post",
+        "the crane game at galaxy has a new plush. it's a frog. it's "
+        "wearing a tiny crown. i need it more than i need air",
+        "i hit gold rank. i'm not crying. there's something in my eye. "
+        "it's pride",
+        "guild raid went 4 hours. we wiped 31 times. best night of my "
+        "life",
+        "do you think professor kuroda plays games. he has the energy of "
+        "a man who mains a support",
+        "found a 100 yen coin in the arcade change machine. this is the "
+        "luckiest day of my life. i'm going to waste it on the claw",
+        "new starfall event: cherry blossom armour. it's pink. i'm "
+        "getting it. say nothing",
+    ],
+    "yui": [
+        "I just finished The Lighthouse Keeper's Daughter and I need to "
+        "lie on the floor for a while.",
+        "Do you ever read the last page first? I don't. I just want to "
+        "know if you're that kind of person. (It's okay if you are.)",
+        "The library has a cat now. Nobody knows whose it is. I've named "
+        "it Professor.",
+        "I'm on chapter 12 and the two leads still haven't held hands. "
+        "I'm going to scream into my pillow.",
+        "Café Momo has a new pudding. Matcha. I had two. Don't tell "
+        "anyone.",
+        "Rainy days are for books and hot tea. Sunny days are also for "
+        "books and hot tea.",
+        "I made a bookmark with a pressed cherry blossom in it. I made "
+        "one for you too. 🌸",
+    ],
+    "ren": [
+        "Made okonomiyaki for the whole diner staff. Mrs. Hino cried a "
+        "little. I'm counting that as a review.",
+        "Beat the captain 6-4 today. He says he let me win. He did not "
+        "let me win.",
+        "What's your favourite thing to eat? Asking for research. "
+        "Cooking research.",
+        "The river's beautiful tonight. Thought of you. That's all.",
+        "Tried a new cookie recipe. Too much butter. There's no such "
+        "thing as too much butter.",
+        "My racquet string snapped mid-serve. The ball went into the "
+        "car park. Don't ask.",
+    ],
+    "natsuki": [
+        "ran 10k this morning. new record. you could've come. if you "
+        "can keep up. which you can't",
+        "who eats the last tuna onigiri at sunnymart at 6am?? WHO?? i "
+        "will find them",
+        "stretched for 20 min and still pulled something. getting old. "
+        "i'm 19",
+        "track meet next month. i'm going to destroy everyone. "
+        "respectfully",
+        "it's raining. running anyway. don't tell me i'm crazy, i know",
+        "saw a cat on the bridge. it looked at me like it knew "
+        "something. weird day",
+    ],
+    "aya": [
+        "Petal Boutique's new window is UP and babe. BABE. The skirt. "
+        "Go look.",
+        "Somebody wore socks with sandals in the lecture today. I had "
+        "to leave.",
+        "Rate my lip today out of 10. Wrong answer is anything under 9.",
+        "Twinkle's got new earrings in. Cherry ones. You'd look so cute.",
+        "Hot tip: a scarf fixes everything. Bad hair? Scarf. Bad mood? "
+        "Scarf. Bad boyfriend? Scarf. Then leave him.",
+        "Saw Ren at the diner. He waved with a spatula. Iconic.",
+    ],
+    "mika": [
+        "SHOP NEWS: the spring stock is in and I've hidden the cutest "
+        "thing under the counter for you. Don't tell Ms. Kanzaki!!",
+        "There's pudding in the fridge. One is mine. One is yours. One "
+        "is ALSO mine.",
+        "Mum called. I said you're doing great. You ARE doing great. 💕",
+        "Drama tonight? Episode 9. He's going to confess. I can FEEL it.",
+        "I bought face masks. The sheet kind. We look like ghosts in "
+        "them. Tonight!!",
+        "Did you eat lunch? Eat lunch. Big sister orders.",
+    ],
+}
+MIKA_LATE = ("where ARE you. it's late. i'm not worried. i'm a LITTLE "
+             "worried. text back")
+RAIN_TEXT = {"mika": "It's raining!! Did you take an umbrella?? You "
+                     "didn't, did you.",
+             "natsuki": "it's pouring. bring an umbrella or don't come "
+                        "crying to me. (come crying to me)"}
+PLACES = {"cafe": "Café Momo", "arcade": "Galaxy Arcade",
+          "park": "the park, under the cherry trees",
+          "river": "the riverbank", "track": "the park (for laps)"}
+INVITE = {
+    "kenji": "galaxy arcade {time}?? the crane is FULL of new plushies. "
+             "i can feel a win coming. (you in?)",
+    "yui": "Would you like to go to {place} at {time}? Only if you want "
+           "to! No pressure! (A little pressure.)",
+    "ren": "Free at {time}? Meet me at {place}. I'll be the one "
+           "pretending he isn't early.",
+    "natsuki": "{place} at {time}. don't be late. or do, and i'll lap "
+               "you twice",
+    "aya": "Babe. {place}. {time}. Wear something cute.",
+    "mika": "Sister date!! {place} at {time}!! Say yes say yes say yes",
+}
+INVITE_YES = {
+    "kenji": "YES. ok. ok cool. see you there. (cool cool cool)",
+    "yui": "Yay!! 🌸 See you there!",
+    "ren": "Good. Don't keep me waiting.",
+    "natsuki": "ok. good. whatever. see you",
+    "aya": "Obviously. Kisses.",
+    "mika": "YAAAAY!!!",
+}
+INVITE_NO = {
+    "kenji": "np!! next time. (i will be crying into the claw machine)",
+    "yui": "That's okay! Another time! 😊",
+    "ren": "Shame. Another time, then.",
+    "natsuki": "fine. your loss",
+    "aya": "Your loss, babe.",
+    "mika": "Boo!! Okay. Pudding later though.",
+}
+INVITE_MISSED = {
+    "kenji": "i waited at the arcade. it's fine. i won the frog anyway. "
+             "(it's not fine)",
+    "yui": "I waited for a while. Maybe I got the time wrong? It's okay.",
+    "ren": "I waited. I don't usually wait.",
+    "natsuki": "you didn't show. noted.",
+    "aya": "Babe. I was STOOD UP. In THIS outfit.",
+    "mika": "I waited and waited 😢 Pudding is cancelled.",
+}
+INVITE_MET = "{who}'s already there, and waves when they see you. 'You "\
+    "came!'"
+MISSED_LOVE, KEPT_LOVE = 4, 2
+TEXTS_A_DAY = 4
+
 ASKED_YES = {
     "kenji": "Kenji goes the colour of a tomato. 'Me? With... you? To... "
              "yes. YES. I mean. Yes. Okay. Cool. Cool cool cool.'",
@@ -5670,9 +5807,9 @@ SISTER = "#ffb0d0"
 LOG_TAGS = {"info": INK_DIM, "talk": TALK, "you": ACCENT, "bad": BAD,
             "good": GOOD, "gold": GOLD, "quest": ACCENT, "sister": SISTER,
             "heart": "#ff9ad0", "roll": "#7a7088", "mad": SISTER,
-            "body": "#e8b0ff"}
+            "body": "#e8b0ff", "phone": "#8ad8ff"}
 
-PAGED = ("help", "you", "journal", "story", "ending", "feats")
+PAGED = ("help", "you", "journal", "story", "ending", "feats", "phone")
 HELP = """HAND-ME-DOWNS
 
 Arrow keys / WASD   move; walk into people to
@@ -5689,6 +5826,7 @@ T      talk to someone beside you
 U      use or give something
 E      search
 I      you          J  your diary: what you know
+P      your phone: texts, and invitations to answer
 M      map          V / B  sound / music on and off
 + / -  zoom         N  new game
 
@@ -5870,6 +6008,7 @@ class Game(tilerpg.game.Game):
         return dict(super().key_actions(), **keys({
             "z Z": self.wait_until,
             "t T": self.talk_near,
+            "p P": self.show_phone,
         }))
 
     def aimed(self, dx, dy):
@@ -6872,6 +7011,182 @@ class Game(tilerpg.game.Game):
                 self.sound.play("quest")
                 self.say("★ ACCOMPLISHMENT: %s. %s" % (title, what), "good")
 
+    # ── The phone ───────────────────────────────────────────────────────
+
+    def text(self, role, msg, kind="text"):
+        """A text arrives: in the log, and kept on the phone."""
+        st = self.st
+        phone = st.setdefault("phone", [])
+        phone.append([self.turn, role, msg, kind])
+        del phone[:-40]
+        st["unread"] = st.get("unread", 0) + 1
+        self.say("Your phone buzzes. %s: %s  (P: phone)" % (
+            FIXED_NAMES[role], msg), "phone")
+        self.sound.play("gold")
+
+    def phone_tick(self):
+        """Every minute you're awake: maybe a text, maybe an invitation;
+        and a date you said yes to, kept or missed."""
+        st, m, t = self.st, self.clock(), self.turn
+        inv = st.get("invite")
+        if inv:
+            self.invite_check(inv)
+        if m % 30 or self.in_class() or self.talk or st.get("ended"):
+            return
+        home = getattr(self, "area", None) and self.area.site == "home"
+        if m >= 22 * 60 and not home and self.once(
+                "mika_late:%d" % self.day_no()):
+            self.text("mika", MIKA_LATE)
+            return
+        if not 9 * 60 <= m < 22 * 60:
+            return
+        today = self.day_no()
+        sent = [x for x in st.get("phone", [])
+                if (x[0] + START.hour * 60) // DAY == today]
+        if len(sent) >= TEXTS_A_DAY:
+            return
+        if self.weather() == "rain" and not self.has("umbrella") and \
+                not home and m >= 10 * 60:
+            who = [r for r in RAIN_TEXT if self.can_text(r)]
+            if who and self.today("rain_text"):
+                self.text(random.choice(who), RAIN_TEXT[who[0]] if
+                          len(who) == 1 else RAIN_TEXT[random.choice(who)])
+                return
+        if random.random() > 1 / 7:
+            return
+        who = [r for r in TEXTS if self.can_text(r)]
+        if not who:
+            return
+        r = random.choice(who)
+        if not inv and 10 * 60 <= m <= 18 * 60 + 30 and \
+                st["aff"].get(r, 0) >= 20 and \
+                not self.done_today("hang:" + r) and random.random() < 0.4:
+            self.invite(r)
+            return
+        left = [i for i in range(len(TEXTS[r]))
+                if "text:%s:%d" % (r, i) not in st["once"]]
+        if left:
+            i = random.choice(left)
+            self.once("text:%s:%d" % (r, i))
+            self.text(r, TEXTS[r][i])
+
+    def can_text(self, role):
+        st = self.st
+        return role in st.get("met", []) and role in st["aff"] and \
+            role not in st.get("parted", []) and (
+                role == "mika" or st["aff"][role] >= 10)
+
+    def invite(self, role):
+        """An invitation: their favourite outing, an hour or two from
+        now."""
+        m = self.clock()
+        at = min(20 * 60 + 30, (m // 30 + random.randint(2, 5)) * 30)
+        likes = OUTING_WHO[role]
+        where = max((w for w in likes if (w != "river" or at >= 17 * 60 +
+                                          30) and (w != "track" or
+                                                   role == "natsuki")),
+                    key=lambda w: likes[w])
+        turn = self.turn + (at - m)
+        self.st["invite"] = {"role": role, "where": where, "at": turn,
+                             "yes": None}
+        self.text(role, INVITE[role].replace("{place}", PLACES[where])
+                  .replace("{time}", "%d:%02d" % divmod(at, 60)),
+                  "invite")
+        self.say("(An invitation. P to answer it.)", "info")
+        self.interrupt = True
+
+    def invite_check(self, inv):
+        """At the time, in the place: the outing.  Too late: a sad
+        text."""
+        st, t, role = self.st, self.turn, inv["role"]
+        if inv["yes"] is None:
+            if t > inv["at"]:
+                st.pop("invite")                # never answered: gone
+            return
+        if t > inv["at"] + 60:
+            st.pop("invite")
+            self.text(role, INVITE_MISSED[role])
+            self.love(role, -MISSED_LOVE)
+            return
+        if t >= inv["at"] - 30 and self.at_place(inv["where"]) and \
+                not (self.overlay or self.menu or self.talk):
+            st.pop("invite")
+            self.once("kept:" + role)
+            self.say(fill(INVITE_MET.replace("{who}", FIXED_NAMES[role]),
+                          self.world), "heart")
+            self.love(role, KEPT_LOVE)
+            self.outing(type("Date", (), {"role": role})(), inv["where"])
+
+    def at_place(self, where):
+        a = self.area
+        if where in ("cafe", "arcade"):
+            return a.key == ("bld", where)
+        if a.kind != "city":
+            return False
+        if where == "river":
+            x, y = DATE_SPOTS["river"]
+            return abs(self.pos[0] - x) + abs(self.pos[1] - y) <= 6
+        return self.in_park()
+
+    def invite_text(self, inv):
+        at = START + datetime.timedelta(minutes=inv["at"])
+        return "%s: %s at %d:%02d" % (FIXED_NAMES[inv["role"]],
+                                      PLACES[inv["where"]], at.hour,
+                                      at.minute)
+
+    def show_phone(self):
+        if self.busy or self.talk or self.overlay in ("dresser", "tryon") \
+                or not getattr(self, "st", None):
+            return
+        st = self.st
+        inv = st.get("invite")
+        if inv and inv["yes"] is None:
+            role = inv["role"]
+            self.open_menu("YOUR PHONE\n\n%s asks you out:\n%s" % (
+                FIXED_NAMES[role], self.invite_text(inv)), [
+                ("'Yes!'", lambda: self.reply(True)),
+                ("'Sorry, I can't.'", lambda: self.reply(False)),
+                ("Read your texts", self.phone_page)])
+            return
+        self.phone_page()
+
+    def reply(self, yes):
+        inv = self.st["invite"]
+        role = inv["role"]
+        self.say("You text back: %s" % ("yes!" if yes else
+                                         "sorry, I can't"), "you")
+        if yes:
+            inv["yes"] = True
+            self.text(role, INVITE_YES[role])
+            self.say("(%s. It's in your diary.)" % self.invite_text(inv),
+                     "info")
+        else:
+            self.st.pop("invite")
+            self.text(role, INVITE_NO[role])
+
+    def phone_page(self):
+        st = self.st
+        st["unread"] = 0
+        lines = ["YOUR PHONE", ""]
+        inv = st.get("invite")
+        if inv and inv["yes"]:
+            lines += ["Coming up: " + self.invite_text(inv), ""]
+        texts = st.get("phone", [])
+        if not texts:
+            lines.append("No texts yet. It's very quiet. Suspiciously "
+                         "quiet.")
+        for t, role, msg, kind in reversed(texts):
+            at = START + datetime.timedelta(minutes=t)
+            lines += wrap("%s %d:%02d  %s%s" % (
+                WEEKDAYS[at.weekday()][:3], at.hour, at.minute,
+                FIXED_NAMES[role],
+                " (invitation)" if kind == "invite" else ""), 48)
+            lines += wrap(msg, 48, initial_indent="    ",
+                          subsequent_indent="    ") + [""]
+        self.overlay = "phone"
+        self.overlay_text = "\n".join(lines)
+        self.render()
+
     def show_feats(self):
         if self.busy or self.talk or self.overlay == "dresser":
             return
@@ -6908,6 +7223,7 @@ class Game(tilerpg.game.Game):
             self.morning()
         if not self.sleeping:
             self.body_tick()
+            self.phone_tick()
         if st.get("period") == "on" and st["prot"] > 0:
             st["prot"] -= 1
             if st["prot"] == 0 and not self.sleeping:
@@ -10941,6 +11257,7 @@ class Game(tilerpg.game.Game):
     def menu_items(self):
         return [("Help", self.show_help), ("Map", self.toggle_map),
                 ("You", self.show_sheet), ("Diary", self.journal),
+                ("Phone", self.show_phone),
                 ("Accomplishments", self.show_feats),
                 ("Wait for something to happen", self.wait_until),
                 ("Wait until morning", self.wait_morning)]
@@ -11017,6 +11334,12 @@ class Game(tilerpg.game.Game):
         day = self.day_no()
         if not self.p["dressed"]:
             out.append("- Get dressed: the dresser in your room.")
+        inv = st.get("invite")
+        if inv and inv["yes"]:
+            out.append("- Meet " + self.invite_text(inv) + ".")
+        elif inv:
+            out.append("- Answer %s's invitation (P: phone)." %
+                       FIXED_NAMES[inv["role"]])
         if self.school_day() and self.clock() < 960:
             out.append("- Lectures: nine till twelve, one till four. Sit "
                        "at your desk.")
@@ -11583,6 +11906,7 @@ def selftest():
         taste_tests()
         makeup_tests()
         rain_tests()
+        phone_tests()
         play_tests()
     finally:
         SAVE_FILE = keep
@@ -12612,6 +12936,76 @@ def rain_tests():
     g.check_feats()
     assert "soaked" in g.feats and "jacket" in g.feats
     print("rain ok")
+
+
+def phone_tests():
+    """Texts between scenes, and invitations to keep (or not)."""
+    g = headless_game(4)
+    clear(g)
+    dress(g)
+    day = g.day_no()
+    g.st["met"] = list(set(g.st["met"]) | set(TEXTS))
+    for r in TEXTS:
+        g.st["aff"][r] = 15
+    g.turn = turn_at(day, 12 * 60 + 30)         # (lunch, not a lecture)
+    keep = random.random
+    random.random = lambda: 0.0
+    try:
+        g.phone_tick()
+    finally:
+        random.random = keep
+    assert len(g.st["phone"]) == 1 and "phone buzzes" in g.shell.log[-1]
+    r, msg = g.st["phone"][0][1:3]
+    assert msg in TEXTS[r] and not g.st.get("invite")
+    g.show_phone()
+    assert g.overlay == "phone" and msg[:20] in g.overlay_text
+    assert "12:30" in g.overlay_text
+    clear(g)
+    # Kenji asks you to the arcade; you say yes, and go.
+    g.st["aff"]["kenji"] = 30
+    g.invite("kenji")
+    inv = g.st["invite"]
+    assert inv["where"] == "arcade" and inv["at"] > g.turn
+    assert any("invitation" in x for x in g.todo())
+    g.show_phone()
+    assert g.menu and "asks you out" in g.menu["title"]
+    g.menu_pick(0)
+    clear(g)
+    assert g.st["invite"]["yes"] and any("Meet Kenji" in x
+                                         for x in g.todo())
+    g.turn = inv["at"] - 10
+    arc = g.get_area(("bld", "arcade"))
+    g.enter(arc, arc.start)
+    clear(g)
+    before = g.st["aff"]["kenji"]
+    g.phone_tick()
+    assert not g.st.get("invite") and "hang:kenji" in g.st["today"]
+    assert g.st["aff"]["kenji"] > before and "kept:kenji" in g.st["once"]
+    clear(g)
+    # Yui: yes, and then you don't turn up.
+    g.st["aff"]["yui"] = 30
+    g.invite("yui")
+    g.reply(True)
+    at = g.st["invite"]["at"]
+    before = g.st["aff"]["yui"]
+    g.turn = at + 61
+    g.phone_tick()
+    assert not g.st.get("invite") and g.st["aff"]["yui"] < before
+    assert g.st["phone"][-1][2] == INVITE_MISSED["yui"]
+    # Ren: no, thanks.
+    g.st["aff"]["ren"] = 30
+    g.invite("ren")
+    g.reply(False)
+    assert not g.st.get("invite")
+    assert g.st["phone"][-1][2] == INVITE_NO["ren"]
+    # Out late: Mika.
+    city = g.get_area(("city",))
+    g.enter(city, g.near_free(city, *CITY_SPOTS["quad"]))
+    clear(g)
+    g.turn = turn_at(day + 1, 22 * 60)
+    g.phone_tick()
+    assert g.st["phone"][-1][2] == MIKA_LATE
+    print("phone ok")
 
 
 def past_night(g):

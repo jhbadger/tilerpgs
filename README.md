@@ -2511,6 +2511,24 @@ of everyone.
 
 Everyone in the game is an adult: university students and grown-ups.
 
+### Your phone
+
+Texts arrive between scenes, a few a day, from whoever you've met and
+gets on with you: Kenji's game news and crane-game plans, Yui's books
+(and the library cat, Professor), Ren's cooking and tennis, Natsuki's
+running records and onigiri feuds, Aya's fashion verdicts, and Mika's
+pudding updates. Out after ten at night, Mika texts to ask where you
+ARE. On a rainy day with no umbrella, someone tells you to get one.
+Each line comes once, in the log as it arrives and on the phone
+(**P**, or Phone in the menu) afterwards, newest first.
+
+Someone with 20 hearts or more may **invite** you instead: their
+favourite outing, an hour or two from now. Answer on the phone. Say yes
+and it goes in your diary; be there in time (from half an hour before to
+an hour after) and they're waiting: two hearts for turning up, then the
+outing as if you'd asked them. Say yes and don't come, and you get a
+sad text and lose four hearts. Saying no costs nothing.
+
 ### Accomplishments
 
 Thirty-five of them, each a title and what you did to earn it: **Wrong Door**
