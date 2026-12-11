@@ -2278,8 +2278,21 @@ are safe). The skirts lesson helps, and so does a bag to hold it down.
 Lose, and the whole street sees your knickers (the kitten ones, the
 black lace and the period knickers each get their own line), anyone
 with you has something to say, and it's Nerve -1 for a couple of hours.
-Hold it down and you earn **Gone With the Wind**. A
-fitting room at Petal Boutique or Second Chance works like the dresser.
+Hold it down and you earn **Gone With the Wind**.
+
+On a **rainy** day, take an umbrella (¥600 at SunnyMart; you only need
+one), or a few steps outdoors leave you **soaked**: Style -2 until you
+dry off, an hour or so out of the rain. Light tops (the white blouse,
+the striped top, white and pale tees, the white crop top, emerald silk,
+the sundress and the runway dress) go see-through: Nerve -2, or -3
+without a bra. If someone who likes you (25 hearts, or a kiss) is
+nearby when you're soaked, they lend you something warm: Kenji's
+hoodie, Yui's cardigan, Ren's jacket, Natsuki's track jacket or Aya's
+denim one, each with a scene and four hearts. It covers you up. Give it
+back the next day you talk to them, for two hearts more and a line of
+their own.
+
+A fitting room at Petal Boutique or Second Chance works like the dresser.
 The You page shows you as the mirror does, in whatever you've got on,
 beside your stats, hearts and what you're carrying.
 
@@ -2500,12 +2513,14 @@ Everyone in the game is an adult: university students and grown-ups.
 
 ### Accomplishments
 
-Thirty-three of them, each a title and what you did to earn it: **Wrong Door**
+Thirty-five of them, each a title and what you did to earn it: **Wrong Door**
 (walk into the men's room out of habit), **Unhooked**, **Shark Week**,
 **Moe Moe Kyun**, **Not Today** (get the creepy regular banned),
 **Peer Reviewed**, **Hello, Mum**, **Seren Supreme**, **Heart Eyes**,
 **Gift-Wrapped** (the whole bow set), **Dressed to Kill** (dress the
-way three different people want, on a date with each),
+way three different people want, on a date with each), **Drowned
+Rat**, **Borrowed Warmth** (wear somebody's jacket home in the rain,
+and give it back),
 **Spin the Bottle**, **Heartbreaker**, **Laced**, **Purrfect**,
 **Omnisexual** (spend the night with every one of your classmates), and
 the two endings, **Back to Normal** and **Hand-Me-Downs**, among others.

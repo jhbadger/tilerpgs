@@ -3121,7 +3121,8 @@ KNOWN_AT_START = ("mika", "kenji", "yui", "natsuki", "kuroda", "ishida")
 SHOP = {
     "tanaka": (("melon bread", 150), ("tuna onigiri", 150),
                ("pudding", 200), ("energy drink", 220),
-               ("chocolate", 180), ("pads", 450), ("condoms", 600)),
+               ("chocolate", 180), ("pads", 450), ("condoms", 600),
+               ("umbrella", 600)),
     "momo": (("strawberry cake", 600), ("cookies", 400)),
     "sato": (("pads", 400), ("tampons", 500), ("painkillers", 600),
              ("hot-water bottle", 900), ("condoms", 700)),
@@ -3163,6 +3164,7 @@ ITEM_TEXT = {
     "blue capsule": "a blue capsule, from the machine: inside, a blue "
                     "sweet, and the word RETURN",
     "lunch": "the cafeteria's curry",
+    "umbrella": "a clear plastic umbrella (you'll only need one)",
 }
 PACKS = {"pads": 8, "tampons": 10, "painkillers": 6, "condoms": 3}   # how many you get
 SUPPLIES = ("pads", "tampons")
@@ -4256,6 +4258,62 @@ GUST_KNICKERS = {
     "p_stripes": "Blue-and-white stripes, like a flag. A very small "
                  "flag. Flown in public.",
 }
+# Rain: out in it without an umbrella, you're soaked in a few steps, and
+# light tops go see-through.  Somebody who likes you may lend a jacket.
+SOAK_STEPS = 6          # steps out in the rain before you're soaked
+SOAK_TIME = 90          # minutes to dry, once you're out of it
+SHEER = {"t_blouse", "t_stripe", "t_crop_white", "t_tee_bunny",
+         "t_tee_berry", "t_tee_sakura", "t_croptee", "t_silk",
+         "d_sundress", "d_runway"}
+SOAKED = ("The rain finds you: down your collar, into your shoes, through "
+          "everything. You're soaked. (Style -2 till you dry off, which "
+          "takes an hour or so out of the rain. SunnyMart sells "
+          "umbrellas.)")
+SEE_THROUGH = ("And your {top} has gone see-through. Completely. You can "
+               "see your bra through it, and so, you realise, can "
+               "everybody else. (Nerve -2.)")
+SEE_THROUGH_BARE = ("And your {top} has gone see-through, and you're not "
+                    "wearing a bra. You fold your arms and keep them "
+                    "folded. (Nerve -3.)")
+UMBRELLA_UP = "You put up your umbrella. The rain drums on it, not on you."
+DRIED = "You've dried off, more or less. Your hair has opinions about it."
+JACKET_LEND = {     # (what it is, how they lend it, how you give it back)
+    "kenji": ("Kenji's hoodie",
+              "Kenji takes one look at you, goes red to the ears, and "
+              "pulls his hoodie off so fast he gets stuck in it. 'Here. "
+              "Put it on. I'm not looking. I'm looking at that wall.' It's "
+              "warm, and smells of laundry and the arcade.",
+              "You give Kenji his hoodie back, washed and folded. He holds "
+              "it as if it might break. 'You... washed it.' He's going to "
+              "sleep in it. You can tell."),
+    "yui": ("Yui's cardigan",
+            "Yui gasps and unbuttons her cardigan with trembling fingers. "
+            "'You'll catch cold! Here. Here.' It's too small for you, and "
+            "you don't care at all.",
+            "You give Yui her cardigan back, with a cookie in the pocket. "
+            "She finds the cookie and makes a noise like a kettle."),
+    "ren": ("Ren's jacket",
+            "Ren shrugs off his jacket and puts it round your shoulders "
+            "without asking, the way people do in films. 'Keep it till "
+            "tomorrow,' he says. 'Then I've got an excuse to see you.'",
+            "You give Ren his jacket back. 'Shame,' he says. 'It suited "
+            "you.'"),
+    "natsuki": ("Natsuki's track jacket",
+                "Natsuki unzips her track jacket and throws it at your "
+                "head. 'Put that on before you get pneumonia, idiot.' Then, "
+                "quieter, zipping it up to your chin herself: 'There.'",
+                "You give Natsuki her jacket back. She sniffs it, "
+                "suspiciously. 'Why does it smell nice now?' She wears it "
+                "all day."),
+    "aya": ("Aya's denim jacket",
+            "Aya sees you, says 'Oh, BABE,' and wraps you in her denim "
+            "jacket. 'Never let anyone see you like a drowned cat. Except "
+            "me.'",
+            "You give Aya her jacket back. 'Keep it,' she says. Then: 'No, "
+            "give it here, it's vintage.'"),
+}
+JACKET_LOVE, JACKET_BACK = 4, 2
+
 GUST_SEEN = {
     "kenji": "Kenji turns the colour of a tomato and becomes extremely "
              "interested in a lamppost.",
@@ -4298,6 +4356,11 @@ ACCOMPLISHMENTS = [
     ("bows", "Gift-Wrapped", "Wear the bow set: the pink bow bandeau, "
      "the bow skirt, a bow in your hair and one round your neck.",
      lambda g: g.p["dressed"] and BOW_SET <= set(g.p["wear"].values())),
+    ("soaked", "Drowned Rat", "Get caught in the rain without an "
+     "umbrella.", _once("soaked")),
+    ("jacket", "Borrowed Warmth", "Wear somebody's jacket home in the "
+     "rain, and give it back.", lambda g: any(
+         k.startswith("jacket_back:") for k in g.st["once"])),
     ("dressed_for", "Dressed to Kill", "Dress exactly the way three "
      "different people want, on a date with each of them.",
      lambda g: len(g.st.get("dressed_for", [])) >= 3),
@@ -6115,10 +6178,13 @@ class Game(tilerpg.game.Game):
             if self.juggling() and getattr(self, "area", None) and \
                     self.area.site != "home":
                 v -= 1
+            if self.soaked():
+                v -= 2
         comfy = p["dressed"] and p["wear"].get("panties") == "p_boyshorts"
         if s == "Nerve":
             if st.get("flashed", 0) > self.turn:   # the wind, earlier
                 v -= 1
+            v -= self.see_through()
             if st.get("aware"):
                 v -= 2 if p["wear"].get("top") in NEEDS_BRA else 1
             if p["dressed"] and p["wear"].get("panties") in (
@@ -6659,6 +6725,7 @@ class Game(tilerpg.game.Game):
             elif mob.roam:
                 self.wander(mob)
         if not (self.overlay or self.menu or self.talk):
+            self.rain_step()
             self.gust()
         self.render()
         self.run_pending()
@@ -6671,6 +6738,82 @@ class Game(tilerpg.game.Game):
         top, bottom = p["wear"].get("top"), p["wear"].get("bottom")
         it = top if top in DRESSES else bottom
         return WIND_RISK.get(CLOTHES[it][4], 0) if it else 0
+
+    def soaked(self):
+        return self.st.get("soaked_until", 0) > self.turn
+
+    def see_through(self):
+        """What a wet, light top costs your Nerve (0 if it doesn't, or
+        somebody's jacket is over it)."""
+        p, st = self.p, self.st
+        if not self.soaked() or not p["dressed"] or st.get("jacket") or \
+                p["wear"].get("top") not in SHEER:
+            return 0
+        return 2 if p["wear"].get("bra") else 3
+
+    def rain_step(self):
+        """Each step: out in the rain without an umbrella, you get wetter;
+        out of it, you dry."""
+        st, p = self.st, self.p
+        out = self.area.kind == "city" and self.weather() == "rain"
+        if out and self.has("umbrella"):
+            if self.today("umbrella_up"):
+                self.say(UMBRELLA_UP, "info")
+            out = False
+        if not out:
+            st["rain_steps"] = 0
+            if st.get("soaked_until") and not self.soaked():
+                st["soaked_until"] = 0
+                self.say(DRIED, "info")
+            return
+        st["rain_steps"] = st.get("rain_steps", 0) + 1
+        if self.soaked():
+            st["soaked_until"] = self.turn + SOAK_TIME   # still in it
+        elif st["rain_steps"] >= SOAK_STEPS:
+            st["soaked_until"] = self.turn + SOAK_TIME
+            self.once("soaked")
+            text = SOAKED
+            top = p["wear"].get("top") if p["dressed"] else None
+            if top in SHEER and not st.get("jacket"):
+                text += " " + (SEE_THROUGH if p["wear"].get("bra") else
+                               SEE_THROUGH_BARE).replace(
+                    "{top}", CLOTHES[top][1].split(" (")[0])
+            self.say(text, "body")
+        if self.soaked():
+            self.jacket_offer()
+
+    def jacket_offer(self):
+        """Somebody near, who likes you, lends you a jacket."""
+        st = self.st
+        if st.get("jacket"):
+            return
+        x, y = self.pos
+        for m in self.area.mobs:
+            r = m.role
+            if r in JACKET_LEND and abs(m.x - x) + abs(m.y - y) <= 4 and \
+                    r not in st.get("parted", []) and \
+                    (r in st.get("kissed", []) or st["aff"].get(r, 0) >= 25) \
+                    and "jacket:" + r not in st["once"]:
+                self.once("jacket:" + r)
+                st["jacket"] = [r, self.day_no()]
+                what, lend, back = JACKET_LEND[r]
+                self.story("%s\n\n%s\n\n(You're wearing %s. Nobody can "
+                           "see through anything now. Give it back next "
+                           "time you see them.)" % (
+                               what.upper(), fill(lend, self.world), what))
+                self.love(r, JACKET_LOVE)
+                return
+
+    def jacket_return(self, mob):
+        """The next day you talk to them, you give it back."""
+        st = self.st
+        j = st.get("jacket")
+        if not j or j[0] != mob.role or j[1] == self.day_no():
+            return
+        st.pop("jacket")
+        self.once("jacket_back:" + mob.role)
+        self.say(fill(JACKET_LEND[mob.role][2], self.world), "heart")
+        self.love(mob.role, JACKET_BACK)
 
     def gust(self, force=False):
         """Outdoors, on a windy day, in a skirt: every so often, the
@@ -6896,7 +7039,10 @@ class Game(tilerpg.game.Game):
                          "remembering.", "body")
         w = self.weather()
         if w == "rain":
-            self.say("Rain against the window: it's a wet day.", "info")
+            self.say("Rain against the window: it's a wet day. %s" % (
+                "Your umbrella's by the door." if self.has("umbrella")
+                else "You haven't got an umbrella. (SunnyMart has them; "
+                "light tops and rain don't mix.)"), "info")
         elif w == "windy":
             self.say("The wind's up, shaking the cherry trees. A skirt day "
                      "would be... brave. (Outdoors, in a short skirt, "
@@ -7927,6 +8073,7 @@ class Game(tilerpg.game.Game):
         self.p["dressed"] = False
         st["stain"] = False
         st["wet"] = False
+        st["soaked_until"] = st["rain_steps"] = 0
         st["aware"] = st["braless"] = False
         self.paint_you()
         n = (7 * 60 - m) % DAY
@@ -9533,6 +9680,7 @@ class Game(tilerpg.game.Game):
         if first and self.p["dressed"]:
             self.first_impression(mob)
         self.outfit_react(mob)
+        self.jacket_return(mob)
         if self.jealousy(mob):
             return
         self.moments(mob)
@@ -11434,6 +11582,7 @@ def selftest():
         tryon_tests()
         taste_tests()
         makeup_tests()
+        rain_tests()
         play_tests()
     finally:
         SAVE_FILE = keep
@@ -12402,6 +12551,67 @@ def makeup_tests():
     g2.restore(old)
     assert "k_natural" in g2.p["wardrobe"]
     print("make-up ok")
+
+
+def rain_tests():
+    """Rain: soaked without an umbrella, see-through tops, a jacket."""
+    g = headless_game(5)
+    clear(g)
+    day = g.day_no()
+    g.world["weather"][day] = "rain"
+    for it in ("t_blouse", "b_white"):
+        if it not in g.p["wardrobe"]:
+            g.p["wardrobe"].append(it)
+    dress(g, {"top": "t_blouse", "bra": "b_white"})
+    city = g.get_area(("city",))
+    g.enter(city, g.near_free(city, *CITY_SPOTS["quad"]))
+    clear(g)
+    g.area.mobs = [m for m in g.area.mobs if m.role not in JACKET_LEND]
+    style, nerve = g.stat("Style"), g.stat("Nerve")
+    for _ in range(SOAK_STEPS):
+        g.rain_step()
+    assert g.soaked() and "soaked" in g.st["once"]
+    assert "see-through" in " ".join(g.shell.log[-3:])
+    assert g.stat("Style") == max(1, style - 2)
+    assert g.see_through() == 2 and g.stat("Nerve") == max(1, nerve - 2)
+    # Ren, nearby, who likes you: his jacket.
+    ren = make_person(g.world, "ren", g.pos[0] + 1, g.pos[1])
+    g.st["aff"]["ren"] = 30
+    g.area.mobs.append(ren)
+    before = g.st["aff"]["ren"]
+    g.rain_step()
+    assert g.st["jacket"][0] == "ren" and g.overlay == "story"
+    assert g.see_through() == 0 and g.st["aff"]["ren"] > before
+    clear(g)
+    g.rain_step()                           # only once
+    assert "jacket:ren" in g.st["once"]
+    g.jacket_return(ren)                    # not the same day
+    assert g.st.get("jacket")
+    g.area.mobs.remove(ren)
+    # Indoors you dry off.
+    home = g.get_area(("bld", "cafe"))
+    g.enter(home, home.start)
+    clear(g)
+    g.turn += SOAK_TIME + 1
+    g.rain_step()
+    assert not g.soaked() and "dried" in g.shell.log[-1]
+    # The next day you give it back.
+    g.turn = turn_at(day + 1, 13 * 60)
+    g.jacket_return(ren)
+    assert not g.st.get("jacket") and "jacket_back:ren" in g.st["once"]
+    # With an umbrella, you stay dry.
+    assert ("umbrella", 600) in SHOP["tanaka"]
+    g.turn = turn_at(day, 14 * 60)
+    g.st["soaked_until"] = 0
+    g.gain("umbrella")
+    g.enter(city, g.near_free(city, *CITY_SPOTS["quad"]))
+    clear(g)
+    for _ in range(SOAK_STEPS * 2):
+        g.rain_step()
+    assert not g.soaked()
+    g.check_feats()
+    assert "soaked" in g.feats and "jacket" in g.feats
+    print("rain ok")
 
 
 def past_night(g):
