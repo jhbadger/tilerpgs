@@ -7188,6 +7188,9 @@ class Game(tilerpg.game.Game):
         self.render()
 
     def dresser_tap(self, x, y):
+        if self.on_close(x, y):
+            self.dresser_cancel()
+            return
         for x0, y0, x1, y1, i in self.dress_rows:
             if x0 <= x <= x1 and y0 <= y <= y1:
                 self.dress["sel"] = i
@@ -7335,11 +7338,30 @@ class Game(tilerpg.game.Game):
                           self.world), "sister")
             self.love("mika", 5)
 
+    def draw_close(self, label):
+        """A button in the top right corner that does what Escape does,
+        for a mouse or a finger."""
+        scr = self.screen
+        W, H = scr.size()
+        f = F("Helvetica", 13 if ANDROID else 12, "bold")
+        w, h = scr.measure(f, label) + 28, scr.linespace(f) + 14
+        x1, y0 = W - 10, 10
+        self.close_rect = (x1 - w, y0, x1, y0 + h)
+        scr.rect(x1 - w, y0, x1, y0 + h, fill=MENU_SELECT, outline=ACCENT,
+                 width=2)
+        scr.text(x1 - w / 2, y0 + h / 2, label, f, INK)
+
+    def on_close(self, x, y):
+        x0, y0, x1, y1 = getattr(self, "close_rect", (0, 0, -1, -1))
+        return x0 <= x <= x1 and y0 <= y <= y1
+
     def draw_dresser(self):
         scr, dr = self.screen, self.dress
         p = self.p
         W, H = scr.size()
         scr.rect(0, 0, W, H, fill=PANEL)
+        self.draw_close("✕ Close the drawer" if dr["where"] == "home"
+                        else "✕ Leave the fitting room")
         rows = self.dresser_rows()
         sel = rows[dr["sel"]]
         peek = sel if sel in ("panties", "bra") else None
@@ -7866,6 +7888,9 @@ class Game(tilerpg.game.Game):
             self.tryon_close(True)
 
     def tryon_tap(self, x, y):
+        if self.on_close(x, y):
+            self.tryon_close(True)
+            return
         W, H = self.screen.size()
         x0, y0, x1, y1 = getattr(self, "tryon_button", (0, 0, 0, 0))
         if x0 <= x <= x1 and y0 <= y <= y1:
@@ -7901,6 +7926,7 @@ class Game(tilerpg.game.Game):
         scr, t, p = self.screen, self.tryon, self.p
         W, H = scr.size()
         scr.rect(0, 0, W, H, fill=PANEL)
+        self.draw_close("✕ Back to the shop")
         it, mob = t["it"], t["mob"]
         wear, peek = self.tried(it)
         z = max(1, min((H - 40) // DH, int(W * 0.42) // DW))
@@ -11926,7 +11952,11 @@ def look_tests():
     g.dresser_key("Right")
     assert g.dress["wear"]["top"] == "t_silk" and not g.dress["wear"].get(
         "bag") and "clutch" in g.dress["msg"], g.dress
-    g.dresser_cancel()
+    g.render()
+    g.draw_dresser()                        # the close button shuts it
+    x0, y0, x1, y1 = g.close_rect
+    g.dresser_tap((x0 + x1) / 2, (y0 + y1) / 2)
+    assert g.overlay is None and g.dress is None
     clear(g)
     # A page that's only just come up ignores a key; a moment later, not.
     g.story("A page.")
@@ -11980,6 +12010,13 @@ def tryon_tests():
     assert "f_haze" not in g.p["wardrobe"]
     g.close_overlay()
     assert g.overlay is None and not g.tryon
+    g.try_on(kanzaki, "f_haze")             # the close button: back to
+    g.render()                              # the shop
+    g.draw_tryon()
+    x0, y0, x1, y1 = g.close_rect
+    g.tryon_tap((x0 + x1) / 2, (y0 + y1) / 2)
+    assert g.overlay is None and g.menu and "Buy" in g.menu["title"]
+    g.menu = None
     print("try-on ok")
 
 

@@ -2351,7 +2351,8 @@ gets a top if you came in a dress). The page shows the price, the
 styles, your outfit's Style now and with it, which set it belongs to and
 how much of that set you'd have, whether it wants a bra, and whether
 the corset would show. Left and right go through the rest of the shop,
-Return (or the Buy button) buys it, and Escape goes back to the list.
+Return (or the Buy button) buys it, and Escape (or the Back to the
+shop button, top right) goes back to the list.
 
 Work at the maid café and, on your first shift or your second, a regular
 starts sitting at table four: a man in a beige coat who asks your real
@@ -2509,7 +2510,8 @@ ending counts them up.
 | ? | Help |
 
 At the dresser: up and down pick a slot, left and right change it,
-Return on Done dresses you, and Escape closes the drawer. On Saved
+Return on Done dresses you, and Escape (or the Close button, top
+right) closes the drawer. On Saved
 looks, left and right put on a whole look; Return on Save this look
 keeps the one you've got.
 
