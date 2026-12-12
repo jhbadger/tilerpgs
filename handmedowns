@@ -381,15 +381,19 @@ ITEMS_ON_MAP = set()
 # a top that is also the bottom.  Hair things, jewellery and scent come
 # later, when you've got some.
 
-SLOTS = ("panties", "bra", "top", "bottom", "shoes", "hair", "jewel",
-         "ears", "face", "scent", "bag")
+SLOTS = ("panties", "bra", "cami", "top", "bottom", "legs", "shoes", "hair",
+         "jewel", "ears", "face", "scent", "bag")
+UNDER = ("panties", "bra", "cami")     # nobody sees them (mostly): no Style
 SLOT_NAMES = {"panties": "Knickers", "bra": "Bra", "top": "Top",
               "bottom": "Bottom", "shoes": "Shoes", "hair": "Hair",
               "jewel": "Jewellery", "ears": "Earrings", "face": "Make-up",
+              "cami": "Camisole", "legs": "Tights",
               "scent": "Perfume",
               "bag": "Bag"}
-OPTIONAL = {"bra", "hair", "jewel", "ears", "face", "scent", "bag"}
-LATER = ("hair", "jewel", "ears", "face", "scent", "bag")  # once you own one
+OPTIONAL = {"bra", "cami", "legs", "hair", "jewel", "ears", "face", "scent",
+            "bag"}
+LATER = ("cami", "legs", "hair", "jewel", "ears", "face", "scent",
+         "bag")                                     # once you own one
 TAGS = ("cute", "cool", "elegant", "sporty", "casual", "bold", "boyish",
         "cosplay")
 
@@ -414,7 +418,34 @@ CLOTHES = {
     "p_kitty": ("panties", "pink knickers with a Mochi-Neko kitten on the "
                 "front", ("cute",), ("#f498bc", "#ffffff"), "kitty", 0,
                 1600),
+    "p_seamless": ("panties", "seamless nude knickers (no lines, ever)",
+                   (), ("#e8c8b0", "#d8b8a0"), "briefs", 0, 1800),
+    "p_leopard": ("panties", "leopard-print knickers", ("bold",),
+                  ("#d8a050", "#3a2414"), "leopard", 0, 3200),
+    "p_lace_white": ("panties", "white lace knickers", ("elegant",),
+                     ("#fbf8f4", "#e4d8cc"), "lace", 0, 3000),
     # bras
+    "b_strapless": ("bra", "nude strapless bra (it stays up: it's a "
+                    "miracle)", (), ("#e8c8b0", "#c8a890"), "strapless", 0,
+                    2800),
+    "b_leopard": ("bra", "leopard-print bra", ("bold",), ("#d8a050",
+                  "#3a2414"), "leopardbra", 0, 3800),
+    "b_lace_white": ("bra", "white lace bra", ("elegant",), ("#fbf8f4",
+                     "#e4d8cc"), "cups", 0, 3600),
+    # camisoles: under a top, so a wet one doesn't go see-through
+    "c_cami": ("cami", "white cotton camisole", (), ("#f8f8f4", "#e8e8e0"),
+               "cami", 0, 1200),
+    "c_silk": ("cami", "champagne silk camisole", (), ("#f0dcc0",
+               "#fff4e4"), "cami", 0, 3800),
+    # tights
+    "l_black": ("legs", "opaque black tights", ("elegant", "cool"),
+                ("#26222c", "#3a3440"), "tights", 1, 900),
+    "l_white": ("legs", "white tights", ("cute",), ("#f4f2f0", "#ffffff"),
+                "tights", 1, 900),
+    "l_sheer": ("legs", "sheer black tights", ("elegant", "bold"),
+                ("#2a2228", "#000000"), "sheer", 1, 1400),
+    "l_fishnet": ("legs", "fishnet tights", ("bold", "cool"), ("#1e1a22",
+                  "#000000"), "fishnet", 1, 1500),
     "b_sports": ("bra", "grey sports bra", ("sporty",), ("#9a9aa8",
                  "#6a6a78"), "sports", 0, 0),
     "b_white": ("bra", "plain white bra", (), ("#f8f8f8", "#e0e0e8"),
@@ -681,7 +712,16 @@ YUKATA = {k for k, v in CLOTHES.items() if v[4] == "yukata"}
 # Pockets: real ones, in your old jeans and track pants, hoodies and
 # jackets.  Everything else Mika owns has pocket SHAPES.
 POCKETED = {"jeans", "track", "hoodie", "crophoodie", "jacket", "blazer"}
-HOOKED = {"b_white", "b_pink", "b_black", "b_bralette", "b_kitty"}  # hooks!
+HOOKED = {"b_white", "b_pink", "b_black", "b_bralette", "b_kitty",
+          "b_strapless", "b_leopard", "b_lace_white"}          # hooks!
+# Tops that leave your shoulders bare: any bra but a strapless one shows
+STRAPS_SHOW = {"offshoulder", "bandeau"}
+STRAPLESS = {"b_strapless", "b_corset"}
+# Clingy things show your knickers' outline, unless they're seamless
+CLINGY = {"slacks", "lbd"}
+SEAMLESS = {"p_seamless"}
+OPAQUE_TIGHTS = {"l_black", "l_white"}         # tights that save you in a gust
+TROUSERS = {"jeans", "slacks", "track", "long"}  # hide whatever tights
 LIGHT = {"s_white", "d_sundress", "p_white", "s_micro_pleat", "d_healer"}    # where a stain would show
 NEEDS_BRA = {"t_crop", "t_silk", "t_offshoulder", "d_black", "d_red",
              "t_tank",
@@ -716,7 +756,8 @@ DENIM_SET = SETS[6][0]      # cool
 MATCHING = {("b_white", "p_white"), ("b_pink", "p_bow"),
             ("b_black", "p_lace_black"), ("b_bralette", "p_lace_lav"),
             ("b_sports", "p_boyshorts"), ("b_corset", "p_velvet"),
-            ("b_kitty", "p_kitty")}
+            ("b_kitty", "p_kitty"), ("b_leopard", "p_leopard"),
+            ("b_lace_white", "p_lace_white")}
 # Under all that: the corset shows through, or over, nothing cropped
 CORSET_SHOWS = {"crop", "croptank", "crophoodie", "cropstripe", "bandeau",
                 "croptee", "offshoulder", "tank"}
@@ -728,7 +769,7 @@ SHOE_KIND = {k: v[4] for k, v in CLOTHES.items() if v[0] == "shoes"}
 def outfit_tags(wear):
     tags = {}
     for slot, it in wear.items():
-        if it and slot not in ("panties", "bra"):
+        if it and slot not in UNDER and not hidden(slot, wear):
             for t in CLOTHES[it][2]:
                 tags[t] = tags.get(t, 0) + 1
     return tags
@@ -738,8 +779,8 @@ def outfit_theme(wear):
     """The look: the style most of the pieces share (never boyish),
     how many share it, and the pieces that don't: (style, n, clashing).
     (None, 0, []) if there's no look at all."""
-    shown = [it for s, it in wear.items() if it and s not in
-             ("panties", "bra")]
+    shown = [it for s, it in wear.items() if it and s not in UNDER and
+             not hidden(s, wear)]
     tags = outfit_tags(wear)
     most = max((v for t, v in tags.items() if t != "boyish"), default=0)
     if not most:
@@ -758,7 +799,7 @@ def outfit_style(wear):
     every two pieces that share a look, and a point off for each piece
     that doesn't go with it; and a matching set's bonus."""
     n = sum(CLOTHES[it][5] for s, it in wear.items() if it and s not in
-            ("panties", "bra"))
+            UNDER and not hidden(s, wear))
     tags = outfit_tags(wear)
     theme, k, odd = outfit_theme(wear)
     if theme:
@@ -769,7 +810,33 @@ def outfit_style(wear):
         n -= 1
     worn = set(wear.values())
     n += sum(bonus for st, bonus in SETS if st <= worn)
-    return n
+    return n - straps_show(wear) - lines_show(wear)
+
+
+def hidden(slot, wear):
+    """Tights under trousers, a long skirt or a long dress: nobody sees
+    them, so they don't count."""
+    if slot != "legs":
+        return False
+    b, t = wear.get("bottom"), wear.get("top")
+    return bool(b and CLOTHES[b][4] in TROUSERS or
+                t and CLOTHES[t][4] in ("gown", "robe", "yukata"))
+
+
+def straps_show(wear):
+    """1 if your bra straps show (a bare-shouldered top, a bra with
+    straps)."""
+    t, b = wear.get("top"), wear.get("bra")
+    return int(bool(t and b and CLOTHES[t][4] in STRAPS_SHOW and
+                    b not in STRAPLESS))
+
+
+def lines_show(wear):
+    """1 if your knickers show through something clingy."""
+    k = wear.get("panties")
+    clingy = [it for it in (wear.get("bottom"), wear.get("top")) if it and
+              (CLOTHES[it][4] in CLINGY or it == "s_leather")]
+    return int(bool(k and clingy and k not in SEAMLESS))
 
 
 # ── The doll at the dresser ──────────────────────────────────────────────────
@@ -933,7 +1000,8 @@ def garment(it, peek=None, wrong=False):
     def fill(pts, c=c1):
         for pt in pts:
             px[pt] = c
-    if kind in ("briefs", "bow", "stripes", "lace", "velvet", "kitty"):
+    if kind in ("briefs", "bow", "stripes", "lace", "velvet", "kitty",
+                "leopard"):
         pts = {(x, y) for y in range(40, 45) for x in range(13, 27)
                if y <= 42 or (y == 43 and 15 <= x < 25) or
                (y == 44 and 17 <= x < 23)}
@@ -948,6 +1016,9 @@ def garment(it, peek=None, wrong=False):
             fill({(x, y) for (x, y) in pts if y == 41 and x % 2}, c2)
         if kind == "velvet":                # the sheen
             fill({(x, 41) for x in range(15, 20)} | {(16, 42), (17, 42)},
+                 c2)
+        if kind == "leopard":
+            fill({(x, y) for (x, y) in pts if (x + 2 * y) % 4 == 0},
                  c2)
         if kind == "kitty":                 # a kitten face, and ears
             fill({(17, 41), (22, 41)} | {(x, y) for y in (42, 43)
@@ -966,15 +1037,20 @@ def garment(it, peek=None, wrong=False):
              shade(c1, 0.82))                                 # boning
         fill({(x, 38) for x in range(12, 28) if (x, 38) in body}, c2)
         fill({(18, 29), (21, 29), (19, 30), (20, 30)}, "#f0c050")  # bow
-    elif kind in ("cups", "bralette", "kittybra"):
+    elif kind in ("cups", "bralette", "kittybra", "strapless",
+                  "leopardbra"):
         cups = {(x, y) for y in range(28, 32) for x in range(14, 26)
                 if not (y == 28 and x in (14, 19, 20, 25))}
         fill(cups)
         fill({(x, 31) for x in range(13, 27)})
-        fill({(15, y) for y in range(24, 28)} |
-             {(24, y) for y in range(24, 28)}, c2 if kind == "cups"
-             else c1)
+        if kind != "strapless":
+            fill({(15, y) for y in range(24, 28)} |
+                 {(24, y) for y in range(24, 28)}, c2 if kind == "cups"
+                 else c1)
         fill({(19, 29), (20, 29)}, c2)
+        if kind == "leopardbra":
+            fill({(x, y) for (x, y) in cups if (x + 2 * y) % 4 == 0},
+                 c2)
         if kind == "kittybra":
             for cx in (16, 22):             # a kitten face on each cup
                 fill({(cx, 29), (cx + 1, 29), (cx, 30), (cx + 1, 30),
@@ -983,6 +1059,11 @@ def garment(it, peek=None, wrong=False):
             fill({(19, 29), (20, 29)}, "#e0304a")
         if kind == "bralette":
             fill({(x, 28) for x in range(15, 25) if x % 2}, c2)
+    elif kind == "cami":
+        fill(_torso(27, 41))
+        fill({(16, y) for y in (24, 25, 26)} | {(23, y) for y in
+                                                (24, 25, 26)})  # straps
+        fill({(x, 27) for x in range(14, 26) if x % 2}, c2)    # lace edge
     elif kind == "sports":
         fill(_torso(26, 32))
         fill({(x, 32) for x in range(13, 27)}, c2)
@@ -1529,6 +1610,23 @@ def makeup_pixels(it, skin):
     return px
 
 
+def tights_pixels(it, skin):
+    """Tights on your legs, from the hips down to your shoes."""
+    kind = CLOTHES[it][4]
+    c1 = CLOTHES[it][3][0]
+    px = {}
+    for (x, y) in _legs(44, 59) | {(x, y) for y in (60, 61)
+                                   for x in list(range(15, 19)) +
+                                   list(range(21, 25))}:
+        if kind == "tights":
+            px[(x, y)] = c1
+        elif kind == "sheer":
+            px[(x, y)] = mix(skin, c1, 0.5)
+        elif kind == "fishnet":
+            px[(x, y)] = c1 if (x + y) % 2 else skin
+    return px
+
+
 def doll(p, wear, dressed=True, peek=None, bg=None):
     """You at the dresser: DH rows of DW colours (None for clear, unless
     bg is given)."""
@@ -1544,13 +1642,16 @@ def doll(p, wear, dressed=True, peek=None, bg=None):
         clothes.append(("pajamas", pj))
     else:
         top = wear.get("top")
-        hide_top = peek == "bra" and wear.get("bra")
+        hide_top = peek == "bra" and wear.get("bra") or \
+            peek == "cami" and wear.get("cami")
         hide_bottom = peek in ("panties",)
-        for slot in ("panties", "bra", "bottom", "top", "jewel", "ears",
-                     "bag", "hair"):
+        for slot in ("panties", "bra", "cami", "bottom", "top", "jewel",
+                     "ears", "bag", "hair"):
             it = wear.get(slot)
             if not it:
                 continue
+            if slot == "cami" and peek == "bra":
+                continue                    # (to see the bra)
             if slot == "top" and hide_top:
                 continue
             if slot == "bra" and not hide_top and top and \
@@ -1563,13 +1664,21 @@ def doll(p, wear, dressed=True, peek=None, bg=None):
                 continue
             clothes.append((slot, garment(it, wrong=it in YUKATA and
                                           p.get("wrap") == "wrong")))
-        if not wear.get("bra") and (not top or hide_top):
+        if not wear.get("bra") and not wear.get("cami") and (
+                not top or hide_top):
             # never bare: a plain white vest stands in for what's missing
             clothes.insert(1, ("bra", {q: "#f2f0ea" for q in
                                        garment("t_tank")}))
+        if straps_show(wear) and not hide_top:   # straps, on bare shoulders
+            c = CLOTHES[wear["bra"]][3]
+            c = c[1] if CLOTHES[wear["bra"]][4] == "cups" else c[0]
+            clothes.append(("straps", {(x, y): c for x in (15, 24)
+                                       for y in range(24, 28)}))
+    legs = tights_pixels(wear.get("legs"), skin) if dressed and \
+        wear.get("legs") and peek != "panties" else {}
     feet = shoe_pixels(*shoes_for(wear, dressed))
-    order = [layers[0], layers[1], ("feet", feet)] + clothes + \
-        [layers[2], layers[3]]
+    order = [layers[0], layers[1], ("legs", legs), ("feet", feet)] + \
+        clothes + [layers[2], layers[3]]
     # the hair in front goes over the face, but not over a hat or a bow
     acc = [c for c in clothes if c[0] in ("hair", "ears")]
     if acc:                     # (and earrings show through your hair)
@@ -1582,7 +1691,7 @@ def doll(p, wear, dressed=True, peek=None, bg=None):
             if c == "_skin":
                 c = skin
             edge = name not in ("face", "skin", "hairfront", "hairback",
-                                "ears") \
+                                "ears", "legs", "straps") \
                 and any((x + dx, y + dy) not in px for dx, dy in DIRS)
             grid[y][x] = shade(c, 0.78) if edge else c
     out = [row[:] for row in grid]
@@ -3175,17 +3284,19 @@ WEAR_SHOP = {
                 "s_long", "s_leather", "f_vanilla", "x_pumps", "x_stiletto",
                 "x_fluffy", "x_kneeboot", "t_plaid_blazer", "s_plaid_mini",
                 "s_micro_black", "t_bandeau_black", "t_crop_stripe",
-                "t_keyhole", "f_haze", "j_pearlstrand", "d_red"),
+                "t_keyhole", "f_haze", "j_pearlstrand", "d_red",
+                "p_seamless", "b_leopard", "p_leopard", "b_lace_white",
+                "p_lace_white", "c_silk", "l_sheer"),
     "goro": ("s_bow", "s_skater_heart", "e_cherries", "e_black", "g_backpack", "d_princess", "d_healer", "d_magical", "t_cardigan", "t_tank", "t_jacket", "d_floral", "s_black",
              "s_track", "h_cap", "x_maryjane_red", "x_platform",
              "x_ankleboot", "s_micro_denim", "s_micro_pleat",
              "t_crop_white", "t_crop_hoodie", "t_bandeau_pink",
              "t_bandeau_floral", "t_tee_bunny", "t_tee_berry", "t_tee_cat",
              "t_tee_sakura", "t_croptee", "x_runners", "h_sweatband",
-             "x_hightops"),
+             "x_hightops", "b_strapless", "c_cami", "l_fishnet"),
     "kiki": ("e_ruby", "h_bow", "j_bow", "b_kitty", "p_kitty", "e_hearts", "e_sakura", "e_hoops", "e_stars", "g_cross", "g_clutch", "x_strappy", "h_tiara", "h_catears", "h_star", "h_scrunchie", "h_headband", "h_flower", "j_heart",
              "j_pearls", "j_choker", "j_beads", "f_sakura"),
-    "sato": ("p_period", "f_citrus"),
+    "sato": ("p_period", "f_citrus", "l_black", "l_white"),
 }
 ITEM_TEXT = {
     "condoms": "a box of condoms",
@@ -4168,6 +4279,11 @@ NIGHT_KNICKERS = {
     "p_period": (-2, "Period knickers. The big black sensible ones. You'd "
                      "forgotten you had them on. You wish {who} had "
                      "too."),
+    "p_leopard": (2, "Leopard print. {who} takes one look and laughs, "
+                     "delighted, and says, 'Oh, you're TROUBLE.'"),
+    "p_lace_white": (2, "White lace. {who} goes very still, as if you'd "
+                        "done something unbearably sweet."),
+    "p_seamless": (0, None),
 }
 NIGHT_BRA = {
     "b_black": (2, "The black lace bra was, you realise as {who} stares, "
@@ -4183,6 +4299,12 @@ NIGHT_BRA = {
     "b_kitty": (1, "{who} finds a kitten on each cup of your bra and "
                    "can't stop smiling."),
     "b_white": (0, None),
+    "b_strapless": (1, "The strapless bra has done heroic work all day. "
+                       "{who} undoes it with something like respect."),
+    "b_leopard": (2, "The leopard-print bra gets a low whistle from "
+                     "{who}. 'Rawr,' you say. You'll never live it down."),
+    "b_lace_white": (2, "{who} sees the white lace bra and says your name, "
+                        "just your name, very quietly."),
     "b_sports": (-1, "Getting a sports bra off over your head in front of "
                      "somebody is not, it turns out, elegant. You get "
                      "stuck halfway, arms in the air. {who} has to help. "
@@ -4238,6 +4360,40 @@ NIGHT_SETS = (
                     "need to talk about your lingerie drawer.' A pause. "
                     "'Tomorrow. They're actually adorable. Tell nobody I "
                     "said that.'"),
+    }),
+    ({"b_leopard", "p_leopard"}, {
+        "aya": (3, "Aya sees the leopard print and puts both hands over her "
+                   "mouth. 'You did a WILD SIDE. Without me. Babe. I'm so "
+                   "proud I could scream.' She does, a little."),
+        "natsuki": (2, "Natsuki looks at the leopard print, looks at you. "
+                       "'Okay,' she says, 'okay, I didn't know you had "
+                       "THAT in you,' and she's grinning like she's won "
+                       "a race."),
+        "kenji": (1, "Kenji stares at the leopard print, swallows, and "
+                     "says, 'I'm a level one character and you are a "
+                     "raid boss.' It's the nicest thing he can think of."),
+        "ren": (1, "Ren laughs, low. 'Leopard. Of course it's leopard.' "
+                   "He doesn't sound like he's complaining."),
+        "yui": (-1, "Yui looks at the leopard print with enormous eyes. "
+                    "'It's very... brave,' she whispers, and then, "
+                    "braver: 'I like brave.'"),
+    }),
+    ({"b_lace_white", "p_lace_white"}, {
+        "yui": (3, "Yui sees the white lace and her eyes fill. 'You look "
+                   "like the last chapter,' she says. 'The good one. The "
+                   "one where everything works out.'"),
+        "ren": (3, "Ren just looks at you for a long time in the white "
+                   "lace, like he's trying to remember it. 'I'm keeping "
+                   "this,' he says. 'This one. Forever.'"),
+        "kenji": (2, "Kenji goes pink to the tips of his ears. 'You look "
+                     "like a bride in a game cutscene,' he says, and "
+                     "then, horrified, 'Not that... I'm not... I'll "
+                     "stop talking.'"),
+        "natsuki": (1, "Natsuki rubs the back of her neck. 'White lace. "
+                       "That's... really pretty. You're really pretty. "
+                       "Don't make it weird.'"),
+        "aya": (1, "Aya tilts her head. 'White lace. Classic. Sweet. Not "
+                   "my style.' A beat. 'On you? Devastating.'"),
     }),
 )
 NIGHT_NOBRA = ("No bra to fumble with: one less thing to go wrong.")
@@ -4299,7 +4455,18 @@ GUST_KNICKERS = {
              "somehow worse.",
     "p_stripes": "Blue-and-white stripes, like a flag. A very small "
                  "flag. Flown in public.",
+    "p_leopard": "Leopard print, for the whole street. A man on a bicycle "
+                 "rides straight into a hedge.",
+    "p_lace_white": "White lace, in broad daylight. Somebody's grandma "
+                    "says 'Oh, how lovely,' which is the worst possible "
+                    "thing she could have said.",
+    "p_seamless": "Seamless nude knickers. For one awful second the whole "
+                  "street thinks you're wearing nothing at all.",
 }
+GUST_TIGHTS = ("Up it goes, and the whole street sees... your tights. "
+               "Opaque, from waist to toe. Basically leggings. You smooth "
+               "your skirt down and decide, with great dignity, to be "
+               "fine about it.")
 # Rain: out in it without an umbrella, you're soaked in a few steps, and
 # light tops go see-through.  Somebody who likes you may lend a jacket.
 SOAK_STEPS = 6          # steps out in the rain before you're soaked
@@ -4453,6 +4620,14 @@ ACCOMPLISHMENTS = [
     ("not_you", "It's Not You, It's Me", "Have a night that doesn't "
      "quite work.", _once("night_meh")),
     ("laced", "Laced", "Wear the red corset to bed.", _once("corset_night")),
+    ("wild", "Wild Side", "Spend the night in the leopard-print set.",
+     _once("leopard_night")),
+    ("white", "Something White", "Spend the night in the white lace set.",
+     _once("white_night")),
+    ("tights", "Leg Day", "Lose a fight with the wind and win anyway: "
+     "opaque tights.", _once("gust_tights")),
+    ("cami", "Layered", "Get soaked in a light top with a camisole under "
+     "it, and keep your dignity.", _once("cami_saved")),
     ("purr", "Purrfect", "Spend the night with Yui in the Mochi-Neko set.",
      _once("kitty_yui")),
     ("omni", "Omnisexual", "Spend the night with every one of your "
@@ -7021,7 +7196,7 @@ class Game(tilerpg.game.Game):
         somebody's jacket is over it)."""
         p, st = self.p, self.st
         if not self.soaked() or not p["dressed"] or st.get("jacket") or \
-                p["wear"].get("top") not in SHEER:
+                p["wear"].get("top") not in SHEER or p["wear"].get("cami"):
             return 0
         return 2 if p["wear"].get("bra") else 3
 
@@ -7048,7 +7223,13 @@ class Game(tilerpg.game.Game):
             self.once("soaked")
             text = SOAKED
             top = p["wear"].get("top") if p["dressed"] else None
-            if top in SHEER and not st.get("jacket"):
+            if top in SHEER and not st.get("jacket") and \
+                    p["wear"].get("cami"):
+                text += " Your %s goes clingy, but the camisole under it " \
+                    "does its job: nothing shows." % \
+                    CLOTHES[top][1].split(" (")[0]
+                self.once("cami_saved")
+            elif top in SHEER and not st.get("jacket"):
                 text += " " + (SEE_THROUGH if p["wear"].get("bra") else
                                SEE_THROUGH_BARE).replace(
                     "{top}", CLOTHES[top][1].split(" (")[0])
@@ -7100,11 +7281,16 @@ class Game(tilerpg.game.Game):
                     random.random() > 1 / 30)):
             return
         st["gust_at"] = self.turn + 45
+        legs = self.p["wear"].get("legs")
         mod = risk - (3 if "skirt" in st["lessons"] else 0) - (
-            2 if self.p["wear"].get("bag") else 0)
+            2 if self.p["wear"].get("bag") else 0) - (2 if legs else 0)
         if self.test("Nerve", mod, "Nerve, a gust of wind"):
             self.say(random.choice(GUST_SAVED), "body")
             self.once("gust_saved")
+            return
+        if legs in OPAQUE_TIGHTS:
+            self.say(GUST_TIGHTS, "body")
+            self.once("gust_tights")
             return
         knick = self.p["wear"].get("panties")
         self.say(random.choice(GUST_LOST) + " " + GUST_KNICKERS.get(
@@ -8164,7 +8350,7 @@ class Game(tilerpg.game.Game):
                         else "✕ Leave the fitting room")
         rows = self.dresser_rows()
         sel = rows[dr["sel"]]
-        peek = sel if sel in ("panties", "bra") else None
+        peek = sel if sel in UNDER else None
         z = max(1, min((H - 40) // DH, int(W * 0.42) // DW))
         img = doll(p, dr["wear"], True, peek, bg="#3a2440")
         dx, dy = 20, max(10, (H - DH * z) // 2)
@@ -8244,6 +8430,16 @@ class Game(tilerpg.game.Game):
                     theme, k, "" if k == 1 else "s", k // 2,
                     "; %d that don't go, -%d" % (len(odd), len(odd))
                     if odd else "") if theme else ""), GOLD))
+        if straps_show(wear):
+            info.append(("Your bra straps show on your bare shoulders "
+                         "(Style -1). A strapless one would fix it.",
+                         INK_DIM))
+        if lines_show(wear):
+            info.append(("Your knickers' outline shows through that "
+                         "(Style -1). Seamless ones wouldn't.", INK_DIM))
+        if wear.get("legs") and hidden("legs", wear):
+            info.append(("Nobody can see your tights under that (they "
+                         "don't count).", INK_DIM))
         if self.busty() and wear.get("top") and not wear.get("bra"):
             info.append(("No bra? You'll feel it all day (Nerve -%d), and "
                          "people will notice." % (
@@ -8657,7 +8853,7 @@ class Game(tilerpg.game.Game):
         if not wear.get("panties"):
             wear["panties"] = "p_white"
         return ({k: v for k, v in wear.items() if v},
-                slot if slot in ("panties", "bra") else None)
+                slot if slot in UNDER else None)
 
     def try_on(self, mob, it):
         """The shop's things on the doll, one at a time, before you pay:
@@ -8757,7 +8953,7 @@ class Game(tilerpg.game.Game):
         lines.append(("¥%d (you have ¥%d)" % (price, p["yen"]), f,
                       GOOD if p["yen"] >= price else BAD))
         lines.append(("", f, INK))
-        if slot in ("panties", "bra"):
+        if slot in UNDER:
             lines.append(("Underneath: nobody sees it but you. Mostly.",
                           small, INK_DIM))
             if any(it in pair for pair in MATCHING):
@@ -9607,7 +9803,11 @@ class Game(tilerpg.game.Game):
                           ("night_meh", n and not good),
                           ("corset_night", "b_corset" in under_set),
                           ("kitty_yui", role == "yui" and
-                           {"b_kitty", "p_kitty"} <= under_set)):
+                           {"b_kitty", "p_kitty"} <= under_set),
+                          ("leopard_night", {"b_leopard", "p_leopard"} <=
+                           under_set),
+                          ("white_night", {"b_lace_white", "p_lace_white"} <=
+                           under_set)):
             if yes:
                 self.once(flag)
         if (boy and self.once("night_boy")) or \
@@ -12073,6 +12273,7 @@ def selftest():
         rain_tests()
         phone_tests()
         set_tests()
+        underwear_tests()
         play_tests()
     finally:
         SAVE_FILE = keep
@@ -13241,7 +13442,8 @@ def set_tests():
         for it in pieces:
             if it not in g.p["wardrobe"]:
                 g.p["wardrobe"].append(it)
-        dress(g, {CLOTHES[it][0]: it for it in pieces})
+        dress(g, {CLOTHES[it][0]: it for it in sorted(  # (top first:
+            pieces, key=lambda it: SLOTS.index(CLOTHES[it][0]))})  # dress)
         fave = SET_FAVE[key]
         g.st["aff"][fave] = 20
         g.st["today"] = []
@@ -13253,6 +13455,86 @@ def set_tests():
         assert key in g.feats, key
         clear(g)
     print("sets ok")
+
+
+def underwear_tests():
+    """Strapless bras, camisoles, seamless knickers, tights, and the
+    leopard and white lace sets."""
+    own = ("b_strapless", "c_cami", "c_silk", "p_seamless", "l_black",
+           "l_white", "l_sheer", "l_fishnet", "b_leopard", "p_leopard",
+           "b_lace_white", "p_lace_white", "t_bandeau_pink",
+           "t_offshoulder", "s_white", "s_jeans", "s_micro_black",
+           "t_blouse", "s_mini", "x_pumps")
+    sold = {it for stock in WEAR_SHOP.values() for it in stock}
+    for it in own[:12]:
+        assert it in sold, it
+    # Straps on bare shoulders, and knickers' lines through clingy things.
+    top = {"panties": "p_white", "top": "t_bandeau_pink", "bottom": "s_mini"}
+    assert straps_show(dict(top, bra="b_white")) == 1
+    assert straps_show(dict(top, bra="b_strapless")) == 0
+    assert straps_show(dict(top, top="t_blouse", bra="b_white")) == 0
+    assert outfit_style(dict(top, bra="b_strapless")) == \
+        outfit_style(dict(top, bra="b_white")) + 1
+    slacks = {"panties": "p_white", "top": "t_blouse", "bottom": "s_white"}
+    assert lines_show(slacks) == 1
+    assert lines_show(dict(slacks, panties="p_seamless")) == 0
+    assert lines_show(dict(slacks, bottom="s_mini")) == 0
+    # Tights count under a skirt, not under jeans.
+    skirt = {"top": "t_blouse", "bottom": "s_mini", "legs": "l_white"}
+    assert outfit_style(skirt) > outfit_style(dict(skirt, legs=None))
+    jeans = dict(skirt, bottom="s_jeans")
+    assert hidden("legs", jeans) and \
+        outfit_style(jeans) == outfit_style(dict(jeans, legs=None))
+    g = headless_game(8)
+    clear(g)
+    for it in own:
+        if it not in g.p["wardrobe"]:
+            g.p["wardrobe"].append(it)
+    assert "cami" in g.dresser_slots() and "legs" in g.dresser_slots()
+    assert g.tried("c_silk")[1] == "cami"
+    img = doll(g.p, {"panties": "p_white", "top": "t_blouse",
+                     "bottom": "s_mini", "legs": "l_black",
+                     "shoes": "x_pumps"})
+    assert img[50][16] == CLOTHES["l_black"][3][0]
+    # A camisole in the rain: nothing shows.
+    day = g.day_no()
+    g.world["weather"][day] = "rain"
+    dress(g, {"top": "t_blouse", "bra": "b_white", "cami": "c_cami",
+              "bottom": "s_mini"})
+    city = g.get_area(("city",))
+    g.enter(city, g.near_free(city, *CITY_SPOTS["quad"]))
+    clear(g)
+    g.area.mobs = [m for m in g.area.mobs if m.role not in JACKET_LEND]
+    for _ in range(SOAK_STEPS):
+        g.rain_step()
+    assert g.soaked() and g.see_through() == 0 and \
+        "cami_saved" in g.st["once"]
+    g.st["soaked_until"] = 0
+    # Opaque tights, and the wind.
+    g.world["weather"][day] = "windy"
+    dress(g, {"top": "t_blouse", "bottom": "s_micro_black",
+              "legs": "l_black", "cami": None})
+    g.enter(city, g.near_free(city, *CITY_SPOTS["quad"]))
+    clear(g)
+    nerve = g.stat("Nerve")
+    real = g.test
+    g.test = lambda s, *a, **k: False
+    try:
+        g.gust(force=True)
+    finally:
+        g.test = real
+    assert "your tights" in g.shell.log[-1] and g.stat("Nerve") == nerve
+    # Nights: the leopard set for Aya, white lace for Ren.
+    dress(g, {"bra": "b_leopard", "panties": "p_leopard", "legs": None,
+              "bottom": "s_mini"})
+    n, lines = g.underneath(False, "aya")
+    assert n >= 4 and "WILD SIDE" in lines[0], (n, lines)
+    dress(g, {"bra": "b_lace_white", "panties": "p_lace_white"})
+    n, lines = g.underneath(True, "ren")
+    assert n >= 4 and "Forever" in lines[0], (n, lines)
+    g.check_feats()
+    assert "tights" in g.feats and "cami" in g.feats
+    print("underwear ok")
 
 
 def past_night(g):

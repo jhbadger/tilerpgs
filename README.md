@@ -2189,12 +2189,29 @@ in your pyjamas. Pick, slot by slot, and the doll beside the list puts
 each thing on as you choose it:
 
 - **Knickers**: plain, bows, stripes, boyshorts, period knickers, lace,
-  red velvet, pink with a Mochi-Neko kitten
+  red velvet, pink with a Mochi-Neko kitten, leopard print, white lace,
+  and **seamless** nude ones (Petal Boutique). Anything else shows its
+  outline through white or black slacks, the leather mini or a slinky
+  dress: Style -1
 - **Bra** (optional): sports, plain, pink, black, a bralette; a red
   satin **corset** (Petal Boutique, with the velvet knickers to match),
   which only goes under something that covers it, so no crop tops,
-  bandeaus, tank or off-shoulder tops; and the pink Mochi-Neko kitten
-  bra (Twinkle, with the knickers)
+  bandeaus, tank or off-shoulder tops; the pink Mochi-Neko kitten
+  bra (Twinkle, with the knickers); a leopard-print bra and a white
+  lace bra (Petal Boutique, each with knickers to match); and a nude
+  **strapless** bra (Second Chance). Under a bandeau or an
+  off-shoulder top, any bra with straps shows them, on the doll too:
+  Style -1
+- **Camisole** (once you've got one): white cotton (Second Chance) or
+  champagne silk (Petal Boutique), under your top. It shows at the
+  midriff under a crop top, and it means a light top in the rain goes
+  clingy but never see-through
+- **Tights** (once you've got some): opaque black or white (the
+  pharmacy), sheer black (Petal Boutique) or fishnets (Second Chance).
+  They count for Style under a skirt or a short dress, not under
+  trousers or a long skirt. On a windy day they help hold a skirt down,
+  and if a gust wins anyway, opaque tights mean the street sees
+  nothing much (no Nerve lost)
 - **Top**: your old FRAG MASTER tee and hoodie; cuter tees at Second
   Chance (a pink bunny, a strawberry, a sleepy cat on the pocket, a mint
   baby tee with blossoms on the sleeves); a blouse, and at Petal Boutique
@@ -2282,7 +2299,8 @@ about bras.
 What's underneath matters too, though nobody sees it. Lace knickers are
 worth a point of Nerve, and so is a matching set (white and white, pink
 and pink, black lace, lavender, the grey sports set, the red corset
-and velvet, or the Mochi-Neko kittens). The corset holds you up
+and velvet, the Mochi-Neko kittens, leopard print or white lace).
+Leopard is Aya's favourite at night, white lace Yui's and Ren's. The corset holds you up
 and in all day; lunch is a negotiation. Boyshorts are
 comfy: needing the loo bothers you less. Period knickers stop a leak.
 The sports bra helps on a run with Natsuki; busty without one, a run's
@@ -2557,7 +2575,7 @@ invites you in the middle of a shift, a lecture or an outing.
 
 ### Accomplishments
 
-Thirty-nine of them, each a title and what you did to earn it: **Wrong Door**
+Forty-three of them, each a title and what you did to earn it: **Wrong Door**
 (walk into the men's room out of habit), **Unhooked**, **Shark Week**,
 **Moe Moe Kyun**, **Not Today** (get the creepy regular banned),
 **Peer Reviewed**, **Hello, Mum**, **Seren Supreme**, **Heart Eyes**,
@@ -2567,6 +2585,9 @@ way three different people want, on a date with each), **Drowned
 Rat**, **Borrowed Warmth** (wear somebody's jacket home in the rain,
 and give it back),
 **Spin the Bottle**, **Heartbreaker**, **Laced**, **Purrfect**,
+**Wild Side** and **Something White** (a night in the leopard or white
+lace set), **Leg Day** (opaque tights beat the wind), **Layered** (a
+camisole beats the rain),
 **Omnisexual** (spend the night with every one of your classmates), and
 the two endings, **Back to Normal** and **Hand-Me-Downs**, among others.
 Each one gets a fanfare and a line in the log the moment you earn it.
