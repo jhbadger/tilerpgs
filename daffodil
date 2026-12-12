@@ -4533,6 +4533,10 @@ class Game(tilerpg.game.Game):
                 raise ValueError("bad hero")
         self.p = p
         self.d = g.get("her")
+        if self.d and self.d.get("wearing") in PIECES:
+            # (dressed at setup in a top or a bottom alone, before she
+            # knew to pair them)
+            self.d["wearing"] = self.paired(self.d["wearing"])
         self.flags = set(g.get("flags", []))
         self.clues = list(g.get("clues", []))
         self.topics = set(g.get("topics", []))
@@ -7052,7 +7056,10 @@ class Game(tilerpg.game.Game):
                 for c in clothes:
                     self.take_item(c)
                     d["wardrobe"].append(c)
-                d["wearing"] = d["wearing"] or clothes[0]
+                if not d["wearing"]:
+                    d["wearing"] = next((c for c in clothes
+                                         if c not in PIECES), None) or \
+                        self.paired(clothes[0])
                 self.say("You lay the %s over the arm of the sofa for her, "
                          "for when she's done." % " and the ".join(clothes),
                          "info")
@@ -7494,6 +7501,11 @@ class Game(tilerpg.game.Game):
             (x for x in d["wardrobe"] if x in SEPARATES and SEPARATES[x][0]),
             None)
         return other + "+" + c if other else None
+
+    def paired(self, c):
+        """What she wears, if she put on c: a top or a bottom on its own
+        goes with something from her wardrobe, if she has something."""
+        return self.with_piece(c) or c if c in PIECES else c
 
     def dress_her(self, c, new=False):
         d = self.d
@@ -8113,10 +8125,12 @@ class Game(tilerpg.game.Game):
             return
         self.flags.add("dressed_up")
         c = d["wearing"]
-        self.say("%s picks up the %s, and holds it against herself, and "
+        it = "them" if "+" in c else "it"
+        self.say("%s picks up %s, and holds %s against herself, and "
                  "smiles: the first real smile. She goes off to wash up and "
-                 "change, and comes back in it, and twirls, and bounces "
-                 "twice on her toes." % (d["name"], c), "her")
+                 "change, and comes back in %s, and twirls, and bounces "
+                 "twice on her toes." % (d["name"], outfit_name(c), it, it),
+                 "her")
         self.paint_people()
         self.quest_done("clothes", "she's got something to wear")
 
