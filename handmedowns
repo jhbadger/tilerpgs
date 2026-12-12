@@ -430,6 +430,9 @@ CLOTHES = {
                     2800),
     "b_leopard": ("bra", "leopard-print bra", ("bold",), ("#d8a050",
                   "#3a2414"), "leopardbra", 0, 3800),
+    "b_stripes": ("bra", "blue-and-white striped bra (it matches the "
+                  "knickers)", ("cute",), ("#f8f8f8", "#6aa0e8"),
+                  "stripebra", 0, 1400),
     "b_lace_white": ("bra", "white lace bra", ("elegant",), ("#fbf8f4",
                      "#e4d8cc"), "cups", 0, 3600),
     # camisoles: under a top, so a wet one doesn't go see-through
@@ -713,7 +716,7 @@ YUKATA = {k for k, v in CLOTHES.items() if v[4] == "yukata"}
 # jackets.  Everything else Mika owns has pocket SHAPES.
 POCKETED = {"jeans", "track", "hoodie", "crophoodie", "jacket", "blazer"}
 HOOKED = {"b_white", "b_pink", "b_black", "b_bralette", "b_kitty",
-          "b_strapless", "b_leopard", "b_lace_white"}          # hooks!
+          "b_strapless", "b_leopard", "b_lace_white", "b_stripes"}          # hooks!
 # Tops that leave your shoulders bare: any bra but a strapless one shows
 STRAPS_SHOW = {"offshoulder", "bandeau"}
 STRAPLESS = {"b_strapless", "b_corset"}
@@ -757,7 +760,7 @@ MATCHING = {("b_white", "p_white"), ("b_pink", "p_bow"),
             ("b_black", "p_lace_black"), ("b_bralette", "p_lace_lav"),
             ("b_sports", "p_boyshorts"), ("b_corset", "p_velvet"),
             ("b_kitty", "p_kitty"), ("b_leopard", "p_leopard"),
-            ("b_lace_white", "p_lace_white")}
+            ("b_lace_white", "p_lace_white"), ("b_stripes", "p_stripes")}
 # Under all that: the corset shows through, or over, nothing cropped
 CORSET_SHOWS = {"crop", "croptank", "crophoodie", "cropstripe", "bandeau",
                 "croptee", "offshoulder", "tank"}
@@ -1038,7 +1041,7 @@ def garment(it, peek=None, wrong=False):
         fill({(x, 38) for x in range(12, 28) if (x, 38) in body}, c2)
         fill({(18, 29), (21, 29), (19, 30), (20, 30)}, "#f0c050")  # bow
     elif kind in ("cups", "bralette", "kittybra", "strapless",
-                  "leopardbra"):
+                  "leopardbra", "stripebra"):
         cups = {(x, y) for y in range(28, 32) for x in range(14, 26)
                 if not (y == 28 and x in (14, 19, 20, 25))}
         fill(cups)
@@ -1048,6 +1051,8 @@ def garment(it, peek=None, wrong=False):
                  {(24, y) for y in range(24, 28)}, c2 if kind == "cups"
                  else c1)
         fill({(19, 29), (20, 29)}, c2)
+        if kind == "stripebra":             # like the knickers
+            fill({(x, y) for (x, y) in cups if y % 2 == 0}, c2)
         if kind == "leopardbra":
             fill({(x, y) for (x, y) in cups if (x + 2 * y) % 4 == 0},
                  c2)
@@ -3293,7 +3298,8 @@ WEAR_SHOP = {
              "t_crop_white", "t_crop_hoodie", "t_bandeau_pink",
              "t_bandeau_floral", "t_tee_bunny", "t_tee_berry", "t_tee_cat",
              "t_tee_sakura", "t_croptee", "x_runners", "h_sweatband",
-             "x_hightops", "b_strapless", "c_cami", "l_fishnet"),
+             "x_hightops", "b_strapless", "c_cami", "l_fishnet",
+             "b_stripes"),
     "kiki": ("e_ruby", "h_bow", "j_bow", "b_kitty", "p_kitty", "e_hearts", "e_sakura", "e_hoops", "e_stars", "g_cross", "g_clutch", "x_strappy", "h_tiara", "h_catears", "h_star", "h_scrunchie", "h_headband", "h_flower", "j_heart",
              "j_pearls", "j_choker", "j_beads", "f_sakura"),
     "sato": ("p_period", "f_citrus", "l_black", "l_white"),
@@ -4299,6 +4305,8 @@ NIGHT_BRA = {
     "b_kitty": (1, "{who} finds a kitten on each cup of your bra and "
                    "can't stop smiling."),
     "b_white": (0, None),
+    "b_stripes": (1, "Blue-and-white stripes on top too. {who} laughs. "
+                     "'Is there a boat? Are we on a boat?'"),
     "b_strapless": (1, "The strapless bra has done heroic work all day. "
                        "{who} undoes it with something like respect."),
     "b_leopard": (2, "The leopard-print bra gets a low whistle from "
@@ -13472,6 +13480,8 @@ def underwear_tests():
     top = {"panties": "p_white", "top": "t_bandeau_pink", "bottom": "s_mini"}
     assert straps_show(dict(top, bra="b_white")) == 1
     assert straps_show(dict(top, bra="b_strapless")) == 0
+    assert ("b_stripes", "p_stripes") in MATCHING and \
+        "b_stripes" in WEAR_SHOP["goro"] and "b_stripes" in NIGHT_BRA
     assert straps_show(dict(top, top="t_blouse", bra="b_white")) == 0
     assert outfit_style(dict(top, bra="b_strapless")) == \
         outfit_style(dict(top, bra="b_white")) + 1

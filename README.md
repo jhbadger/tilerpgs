@@ -2198,7 +2198,9 @@ each thing on as you choose it:
   which only goes under something that covers it, so no crop tops,
   bandeaus, tank or off-shoulder tops; the pink Mochi-Neko kitten
   bra (Twinkle, with the knickers); a leopard-print bra and a white
-  lace bra (Petal Boutique, each with knickers to match); and a nude
+  lace bra (Petal Boutique, each with knickers to match); a
+  blue-and-white striped bra to go with the striped knickers (Second
+  Chance, ¥1,400); and a nude
   **strapless** bra (Second Chance). Under a bandeau or an
   off-shoulder top, any bra with straps shows them, on the doll too:
   Style -1
@@ -2299,7 +2301,8 @@ about bras.
 What's underneath matters too, though nobody sees it. Lace knickers are
 worth a point of Nerve, and so is a matching set (white and white, pink
 and pink, black lace, lavender, the grey sports set, the red corset
-and velvet, the Mochi-Neko kittens, leopard print or white lace).
+and velvet, the Mochi-Neko kittens, leopard print, white lace, or blue
+and white stripes).
 Leopard is Aya's favourite at night, white lace Yui's and Ren's. The corset holds you up
 and in all day; lunch is a negotiation. Boyshorts are
 comfy: needing the loo bothers you less. Period knickers stop a leak.
