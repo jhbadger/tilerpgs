@@ -22,6 +22,7 @@ code, so there are no image or sound files.
 | [Good Homes](#good-homes) | Little Hollow, an English village, the first week of the summer holidays, 1987 | its own: d20 under three stats, four children and the pets they become |
 | [Wishful Thinking](#wishful-thinking) | Hoshimizu, a Japanese seaside town, the week before Tanabata | its own: d20 under Nerve, Smarts or Style, and a genie who takes you literally |
 | [Hand-Me-Downs](#hand-me-downs) | Sakuragaoka, a Japanese university town, three weeks of cherry blossom | its own: d20 under Nerve, Smarts or Style, and what you wear |
+| [Ghost Gambit](#ghost-gambit) | Sosnovka, a small town in the Republic of Lesovia, one tournament season in October | its own: real games of Gardner's 5x5 minichess, and what your parents think of you |
 
 ## Running a game
 
@@ -83,6 +84,10 @@ The games need only Python 3 with Tk; there is nothing to install.
 ./handmedowns
 ```
 
+```bash
+./ghostgambit
+```
+
 If Python reports `No module named '_tkinter'`, install your Python's Tk
 package (for example `brew install python-tk` on macOS with Homebrew Python,
 or `sudo apt install python3-tk` on Debian and Ubuntu).
@@ -125,8 +130,9 @@ Every game has a few things in common:
   daffodil pinned to it, on strawberry pink, Good Homes a
   witch's hat over a paw print, under a full moon, Wishful
   Thinking a blue bottle with lilac smoke curling out of it, under the
-  stars, and Hand-Me-Downs a pink sundress on a hanger, with a red
-  ribbon at its waist and cherry petals falling. It is the window icon on every system, and the app icon on macOS.
+  stars, Hand-Me-Downs a pink sundress on a hanger, with a red
+  ribbon at its waist and cherry petals falling, and Ghost
+  Gambit a white knight with a ghost behind it. It is the window icon on every system, and the app icon on macOS.
 - **Self-test:** `./<game> --selftest` builds every map, room, level and
   tune of several generated games without opening a window.
 
@@ -2646,6 +2652,95 @@ handmedowns-android/build.sh
 - `~/.handmedowns.json`: the saved game
 - `~/.cache/handmedowns/`: cached music and tiles
 - `handmedowns-android/`: made by `--build-android` (not kept in git)
+
+## Ghost Gambit
+
+*A child, a small board, and a chess master who's been dead since 1798.*
+An original story, somewhat in the spirit of manga about board games.
+
+Sosnovka, in the Republic of Lesovia, a Slavic country that isn't on your
+map. You're eleven. Your grandmother sends you up to the attic for her
+photograph album, and in the old trunk there's a chessboard, five squares
+by five, with a gentleman in a powdered wig sitting up out of it.
+Dobromir Sokol was chess master to the Prince, and he died the week
+before his great match. Only you can see him, and he means to make a
+champion of you. You have three weeks.
+
+You choose a boy or a girl, a name, hair, style, eyes, skin, jacket and
+favourite piece.
+
+### The chess
+
+Every game is played out on the board, by the rules of Gardner's
+minichess: a rook, knight, bishop, queen, king and five pawns a side.
+Pawns move one square, never two, and promote to queens; there's no
+castling and no en passant. Stalemate, bare kings, a position three
+times, or twenty moves each without a capture or a pawn move are draws.
+
+Click a piece and then a square, or use the arrow keys and Return. The
+opponents are a small alpha-beta search, held back to suit each one's
+rating: an 860 sees a move ahead and blunders, Kazimir Orlov (1720) does
+neither.
+
+- **H**: Dobromir whispers a move. As often as you like in a friendly
+  game; in a tournament, none to three a game, as your friendship grows
+- **U**: take a move back; in a tournament, one for each friend cheering
+- **G**: let Dobromir play for you. He's very good. But whose game is it?
+- **D** offers a draw, **R** resigns, **Escape** has it all as a menu
+
+### Learning
+
+**L** asks Dobromir for a lesson: six of them, each two positions to
+solve, up to two lessons a day. After the second you can play him at
+odds, without his queen, then a rook, then a knight, then even. There are
+more puzzles in the bookshop, the kiosk's weekly magazine and, if the
+museum's curator trusts you with it, Dobromir's own notebook.
+
+### The season
+
+| When | What | Where |
+| --- | --- | --- |
+| Saturday 7 October | the Sosnovka Junior Open, 3 rounds | the House of Culture: sign up with Pan Hrubý |
+| Saturday 14 October | the Kamenec Regional, 4 rounds | by the 7:30 train |
+| Saturday 21 and Sunday 22 October | the National Youth Championship, 5 rounds | Svetograd, by the 7:00 train |
+
+The top three go on from each. For the trains you need a ticket and a
+permission slip signed by Mama, who signs only if she trusts you: do your
+homework, help with the chores, be home by nine. If you're knocked out
+you can play on in town, or skip to the end from the menu.
+
+### Friends and enemies
+
+Milena, Boba, Yara, Nadia, Teo and Kazimir each remember how you treat
+them. Talk, play, give them things, be kind or be rude, and mind what you
+say after a game. Friends give you advice and cheer for you; enemies
+blunder half as often against you. How it ends depends on them, on how
+far you get, and on who was really playing.
+
+### Keys
+
+| Key | Does |
+| --- | --- |
+| Arrows, WASD | move; walk into people and things to talk to and use them |
+| T | talk to whoever's beside you, or to Dobromir |
+| L | a lesson |
+| U | use or give something |
+| E | who's near you |
+| Space, Z | wait a moment; wait a while |
+| I, J, M | you; your notebook, with what to do next; the map |
+| V, B, N, ? | sound, music, new game, help |
+
+Like the others, `./ghostgambit --kivy` (or `GHOSTGAMBIT_UI=kivy`) plays
+in a Kivy window, and `./ghostgambit --build-android` makes
+`ghostgambit-android/` for Buildozer.
+
+### Files
+
+- `ghostgambit`: the game
+- `tilerpg/`: the engine, shared with the other games
+- `~/.ghostgambit.json`: the saved game
+- `~/.cache/ghostgambit/`: cached music and tiles
+- `ghostgambit-android/`: made by `--build-android` (not kept in git)
 
 ---
 
