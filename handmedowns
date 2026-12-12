@@ -5485,6 +5485,14 @@ INVITE_MISSED = {
     "aya": "Babe. I was STOOD UP. In THIS outfit.",
     "mika": "I waited and waited 😢 Pudding is cancelled.",
 }
+INVITE_LAPSED = {
+    "kenji": "guess you're busy!! np. the claw and i will be fine",
+    "yui": "You must be busy! Another time? 😊",
+    "ren": "No answer. Another time, then.",
+    "natsuki": "no reply?? fine. i'll run alone. like always",
+    "aya": "Left on read, babe. Bold.",
+    "mika": "Hellooo?? Fine. More pudding for me.",
+}
 INVITE_MET = "{who}'s already there, and waves when they see you. 'You "\
     "came!'"
 MISSED_LOVE, KEPT_LOVE = 4, 2
@@ -6821,13 +6829,18 @@ class Game(tilerpg.game.Game):
         already showing (the shift's own story, say) doesn't stop it."""
         self.interrupt = False
         before = self.on_screen()
-        for _ in range(minutes):
-            self.turn += 1
-            self.timers()
-            if self.st.get("ended") or (waiting and self.interrupt):
-                break
-            if (self.overlay or self.menu) and self.on_screen() != before:
-                break
+        self.doing = not waiting        # (no invitations in the middle
+        try:                            # of a shift or a date)
+            for _ in range(minutes):
+                self.turn += 1
+                self.timers()
+                if self.st.get("ended") or (waiting and self.interrupt):
+                    break
+                if (self.overlay or self.menu) and \
+                        self.on_screen() != before:
+                    break
+        finally:
+            self.doing = False
         self.refresh_people()
         self.render()
         self.run_pending()
@@ -7025,6 +7038,7 @@ class Game(tilerpg.game.Game):
         self.say("Your phone buzzes. %s: %s  (P: phone)" % (
             FIXED_NAMES[role], msg), "phone")
         self.sound.play("gold")
+        self.interrupt = True           # waiting stops for a text
 
     def phone_tick(self):
         """Every minute you're awake: maybe a text, maybe an invitation;
@@ -7060,7 +7074,8 @@ class Game(tilerpg.game.Game):
         if not who:
             return
         r = random.choice(who)
-        if not inv and 10 * 60 <= m <= 18 * 60 + 30 and \
+        if not inv and not getattr(self, "doing", False) and \
+                10 * 60 <= m <= 18 * 60 + 30 and \
                 st["aff"].get(r, 0) >= 20 and \
                 not self.done_today("hang:" + r) and random.random() < 0.4:
             self.invite(r)
@@ -7103,8 +7118,15 @@ class Game(tilerpg.game.Game):
         st, t, role = self.st, self.turn, inv["role"]
         if inv["yes"] is None:
             if t > inv["at"]:
-                st.pop("invite")                # never answered: gone
+                st.pop("invite")                # never answered
+                self.text(role, INVITE_LAPSED[role])
             return
+        if inv["at"] - 30 <= t <= inv["at"] and not inv.get("nudged") and \
+                not self.at_place(inv["where"]):
+            inv["nudged"] = True                # a reminder, and waiting
+            self.say("(It's nearly time: %s. Better go!)" %   # stops
+                     self.invite_text(inv), "phone")
+            self.interrupt = True
         if t > inv["at"] + 60:
             st.pop("invite")
             self.text(role, INVITE_MISSED[role])
@@ -13026,6 +13048,43 @@ def phone_tests():
     g.reply(False)
     assert not g.st.get("invite")
     assert g.st["phone"][-1][2] == INVITE_NO["ren"]
+    # Waiting stops for a text, an invitation, and the time to go.
+    g.st["met"] = list(set(g.st["met"]) | set(TEXTS))
+    for r in TEXTS:
+        g.st["aff"][r] = 15
+    g.st["aff"]["natsuki"] = 30
+    g.turn = turn_at(day + 2, 10 * 60 + 1)
+    while g.in_class():                     # (no texts in lectures)
+        g.turn += 60
+    keep = random.random
+    random.random = lambda: 0.0
+    try:
+        start = g.turn
+        g.wait_for_minutes(240)             # stops at the first text
+        assert g.turn - start <= 30, g.turn - start
+        assert "phone buzzes" in " ".join(g.shell.log[-3:])
+        g.st.pop("invite", None)
+        g.pass_time(240)                    # a shift, say: no invitations
+        assert not g.st.get("invite")
+    finally:
+        random.random = keep
+    g.turn = turn_at(day + 2, 12 * 60 + 15)
+    g.invite("natsuki")
+    g.reply(True)
+    at = g.st["invite"]["at"]
+    for _ in range(40):                     # texts may stop it sooner;
+        g.wait_for_minutes(600)             # it always stops in time
+        if g.st["invite"].get("nudged"):
+            break
+    assert g.st["invite"]["nudged"] and g.turn <= at
+    assert "nearly time" in " ".join(g.shell.log[-3:])
+    g.st.pop("invite")
+    # Never answered: they say so.
+    g.invite("yui")
+    g.turn = g.st["invite"]["at"] + 1
+    g.phone_tick()
+    assert not g.st.get("invite")
+    assert g.st["phone"][-1][2] == INVITE_LAPSED["yui"]
     # Out late: Mika.
     city = g.get_area(("city",))
     g.enter(city, g.near_free(city, *CITY_SPOTS["quad"]))

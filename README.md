@@ -2529,7 +2529,13 @@ favourite outing, an hour or two from now. Answer on the phone. Say yes
 and it goes in your diary; be there in time (from half an hour before to
 an hour after) and they're waiting: two hearts for turning up, then the
 outing as if you'd asked them. Say yes and don't come, and you get a
-sad text and lose four hearts. Saying no costs nothing.
+sad text and lose four hearts. Saying no costs nothing; not answering
+gets you a "guess you're busy!" and costs nothing either.
+
+Waiting never sleeps through the phone: a text stops it, so you see
+every invitation while there's time to answer, and half an hour before
+a date you've said yes to, you get a reminder and the wait stops. No one
+invites you in the middle of a shift, a lecture or an outing.
 
 ### Accomplishments
 
