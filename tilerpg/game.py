@@ -730,6 +730,31 @@ class Game:
                  outline=G.ACCENT, width=2)
         scr.text(W / 2, H / 2, text, F(*MONO), color)
 
+    def draw_text_box_beside(self, text, picture, color=None):
+        """The box draw_text_box draws, with picture (rows of "#rrggbb"
+        colours: a doll, say) to the left of the words, as big as fits, up
+        to six times; just the words if there's no room for it."""
+        scr = self.screen
+        W, H = scr.size()
+        font = F(*MONO)
+        w, h = scr.text_size(text, font)
+        pw, ph = len(picture[0]), len(picture)
+        gap = 24
+        z = max(1, min(6, (H - 60) // ph, (W - 80 - w - gap) // pw))
+        if z < 2:
+            return Game.draw_text_box(self, text, color)
+        bh = max(h, ph * z)
+        x0 = (W - (pw * z + gap + w)) / 2
+        y0 = (H - bh) / 2
+        scr.rect(x0 - 20, y0 - 16, x0 + pw * z + gap + w + 20, y0 + bh + 16,
+                 fill=G.PANEL, outline=G.ACCENT, width=2)
+        dy = y0 + (bh - ph * z) / 2
+        scr.map_image(picture, z, x0, dy)
+        scr.rect(x0 - 3, dy - 3, x0 + pw * z + 3, dy + ph * z + 3,
+                 outline=G.ACCENT, width=1)
+        scr.text(x0 + pw * z + gap, y0 + (bh - h) / 2, text, font,
+                 color or G.INK, anchor="nw")
+
     def toggle_map(self):
         if self.busy or self.talk:
             return

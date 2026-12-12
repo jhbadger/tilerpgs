@@ -72,6 +72,9 @@ from tilerpg.art import (                         # noqa: E402
     art_pixels, bookshelf, disc, grid_of, mix, planks, rect, roof, shade,
     speckle, stone_blocks)
 from tilerpg.ui import F, MONO, S                 # noqa: E402
+from tilerpg.doll import (                        # noqa: E402
+    DW, OUTLINE, composite, ellipse as _ellipse, Figure, flare as _flare,
+    legs as _legs, on_background)
 from tilerpg.build import icon_mix, main          # noqa: E402
 from tilerpg.game import keys                     # noqa: E402
 
@@ -850,78 +853,9 @@ def lines_show(wear):
 # lot.  Looking at the knickers or the bra in the list peeks under what
 # covers them, as far as there's something under there to see.
 
-DW, DH = 40, 64
-OUTLINE = "#2a1e2e"
-
-
-def _torso_half(y):
-    if y < 23:
-        return 0
-    if y <= 23:
-        return 6
-    if y <= 26:
-        return 8
-    if y <= 31:
-        return 7
-    if y <= 35:
-        return 5
-    if y <= 38:
-        return 6
-    if y <= 44:
-        return 7
-    return 0
-
-
-def _torso(y0, y1, grow=0, cx=20):
-    out = set()
-    for y in range(y0, y1 + 1):
-        w = _torso_half(y)
-        if w:
-            for x in range(cx - w - grow, cx + w + grow):
-                out.add((x, y))
-    return out
-
-
-def _arm(side, y0, y1, grow=0):
-    """Pixels of an arm (side -1 left, 1 right), between rows y0 and y1."""
-    out = set()
-    for y in range(y0, y1 + 1):
-        if y < 24 or y > 45:
-            continue
-        x0 = 9 if y >= 31 else 10
-        xs = range(x0 - grow, x0 + 3 + grow)
-        for x in xs:
-            out.add((x if side < 0 else 39 - x, y))
-    return out
-
-
-def _legs(y0, y1, grow=0):
-    out = set()
-    for y in range(y0, y1 + 1):
-        if y < 45 or y > 59:
-            continue
-        w = 4 if y < 52 else 3
-        for x in range(19 - w - grow, 19 + grow):
-            out.add((x, y))
-        for x in range(21 - grow, 21 + w + grow):
-            out.add((x, y))
-    return out
-
-
-def _flare(y0, y1, w0, w1, cx=20):
-    """A skirt: from half-width w0 at y0 to w1 at y1."""
-    out = set()
-    for y in range(y0, y1 + 1):
-        t = (y - y0) / max(1, y1 - y0)
-        w = round(w0 + (w1 - w0) * t)
-        for x in range(cx - w, cx + w):
-            out.add((x, y))
-    return out
-
-
-def _ellipse(cx, cy, rx, ry):
-    return {(x, y) for y in range(DH) for x in range(DW)
-            if ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1}
+DH = 64
+FIGURE = Figure()               # the engine's own shape (tilerpg/doll.py)
+_torso, _arm = FIGURE.torso, FIGURE.arm
 
 
 def body_layers(p):
@@ -1688,24 +1622,8 @@ def doll(p, wear, dressed=True, peek=None, bg=None):
     acc = [c for c in clothes if c[0] in ("hair", "ears")]
     if acc:                     # (and earrings show through your hair)
         order = [o for o in order if o[0] not in ("hair", "ears")] + acc
-    grid = [[None] * DW for _ in range(DH)]
-    for name, px in order:
-        for (x, y), c in px.items():
-            if not (0 <= x < DW and 0 <= y < DH):
-                continue
-            if c == "_skin":
-                c = skin
-            edge = name not in ("face", "skin", "hairfront", "hairback",
-                                "ears", "legs", "straps") \
-                and any((x + dx, y + dy) not in px for dx, dy in DIRS)
-            grid[y][x] = shade(c, 0.78) if edge else c
-    out = [row[:] for row in grid]
-    for y in range(DH):
-        for x in range(DW):
-            if grid[y][x] is None and any(
-                    0 <= x + dx < DW and 0 <= y + dy < DH and
-                    grid[y + dy][x + dx] is not None for dx, dy in DIRS):
-                out[y][x] = OUTLINE
+    out = composite(order, DH, ("face", "skin", "hairfront", "hairback",
+                                "ears", "legs", "straps"), skin=skin)
     face = wear.get("face") if dressed else None
     if face:
         for (x, y), c in makeup_pixels(face, skin).items():
@@ -1718,9 +1636,7 @@ def doll(p, wear, dressed=True, peek=None, bg=None):
                 if out[sy + dy][sx + dx] is None:
                     out[sy + dy][sx + dx] = c if (dx, dy) != (0, 0) \
                         else "#ffffff"
-    if bg:
-        out = [[c or bg for c in row] for row in out]
-    return out
+    return on_background(out, bg) if bg else out
 
 
 # ── You on the map ───────────────────────────────────────────────────────────
@@ -11835,26 +11751,8 @@ class Game(tilerpg.game.Game):
         """Your page has you on it, as the dresser draws you."""
         if self.overlay != "you" or not getattr(self, "p", None):
             return super().draw_text_box(text, color)
-        scr = self.screen
-        W, H = scr.size()
-        font = F(*MONO)
-        w, h = scr.text_size(text, font)
-        gap = 24
-        z = max(1, min(6, (H - 60) // DH, (W - 80 - w - gap) // DW))
-        if z < 2:                       # no room: just the words
-            return super().draw_text_box(text, color)
-        bh = max(h, DH * z)
-        x0 = (W - (DW * z + gap + w)) / 2
-        y0 = (H - bh) / 2
-        scr.rect(x0 - 20, y0 - 16, x0 + DW * z + gap + w + 20, y0 + bh + 16,
-                 fill=PANEL, outline=ACCENT, width=2)
-        dy = y0 + (bh - DH * z) / 2
-        scr.map_image(doll(self.p, self.p["wear"], self.p["dressed"],
-                           bg="#3a2440"), z, x0, dy)
-        scr.rect(x0 - 3, dy - 3, x0 + DW * z + 3, dy + DH * z + 3,
-                 outline=ACCENT, width=1)
-        scr.text(x0 + DW * z + gap, y0 + (bh - h) / 2, text, font,
-                 color or INK, anchor="nw")
+        self.draw_text_box_beside(text, doll(
+            self.p, self.p["wear"], self.p["dressed"], bg="#3a2440"), color)
 
     def render_chrome(self):
         p, st = self.p, self.st

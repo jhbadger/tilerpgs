@@ -135,7 +135,8 @@ Every game has a few things in common:
 What the games do the same way is in `tilerpg/`, next to the scripts: the
 Tk and Kivy windows (`tkshell.py`, `kivyshell.py`), sound and music
 (`sound.py`), fonts, keys and the gamepad (`ui.py`), the tile helpers
-(`art.py`, `tiles.py`), packaging and `main()` (`build.py`), and the
+(`art.py`, `tiles.py`), the dress-up doll's body, shapes and outlining
+(`doll.py`, for Hand-Me-Downs and Some Assembly Required), packaging and `main()` (`build.py`), and the
 parts of the game itself that play alike, such as walking, menus, pages
 of text and the map (`game.py`). A game's script imports what it uses,
 calls `tilerpg.use(globals())`, and adds its own world, people, rules and

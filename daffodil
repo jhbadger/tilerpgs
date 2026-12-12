@@ -81,7 +81,9 @@ Keys
   map, ? help.
 
 The tiles are drawn by the code below (PERSON_SHAPES, daffodil_art, ART
-and draw_terrain).  --selftest builds every map, room, level and tune of
+and draw_terrain), and so is the doll of her on her page (her_doll):
+her face, ears, hair and eyes as you designed them, in what she has on.
+--selftest builds every map, room, level and tune of
 a few weeks without opening a window.
 
 The engine it shares with the other tilerpgs is in tilerpg/, beside
@@ -106,8 +108,11 @@ import tilerpg                                  # noqa: E402
 from tilerpg.core import (                        # noqa: E402
     ANDROID, blank, cap, DIRS, HOME_DIR, pack_bits, unpack_bits, wrap)
 from tilerpg.art import (                         # noqa: E402
-    art_pixels, disc, grid_of, rect, shade, speckle)
+    art_pixels, disc, grid_of, mix, rect, shade, speckle)
 from tilerpg.ui import F, MONO                    # noqa: E402
+from tilerpg.doll import (                        # noqa: E402
+    DW, OUTLINE, TORSOS, composite, ellipse, Figure, flare, legs, mirror,
+    on_background)
 from tilerpg.build import icon_mix, main          # noqa: E402
 from tilerpg.game import keys                     # noqa: E402
 
@@ -1000,6 +1005,465 @@ def daffodil_art(d):
             if rows[13][x] == "p" and x % 2:
                 rows[13][x] = "q"
     return pal, tuple("".join(r) for r in rows)
+
+
+# ── The Daffodil, drawn big ──────────────────────────────────────────────────
+#
+# Her page has her on it, the way Hand-Me-Downs' dresser draws you: 40 by
+# 72 pixels, built from her design (frame and build, skin, face, eyes, hair
+# and its style, and her ears, if she has them) and whatever she has on,
+# each layer shaded at its own edges, then a dark outline round the lot
+# (the shapes, and the stacking, are the engine's: tilerpg/doll.py).
+# The figure is drawn DTOP rows down, to leave room over her head for
+# ears.  She's never drawn bare: with nothing on, a plain white vest and
+# briefs stand in.
+
+DH, DTOP = 72, 8
+# What she has on her feet, by what she's wearing.
+SNEAKER_BOTTOMS = ("jeans", "crop top", "workout gear", "cheerleader uniform",
+                   "daisy dukes", "skater skirt")
+BAREFOOT = ("polka dot bikini", "lingerie", "silk robe")
+
+
+def her_figure(des):
+    """Her shape, for her frame and build."""
+    return Figure(TORSOS.get((des.get("frame", "F"),
+                              des.get("build", "Athletic")),
+                             TORSOS[("F", "Athletic")]))
+
+
+def her_style(des):
+    """Her hairstyle, as drawn (a masculine frame keeps it short)."""
+    style = des.get("style", "Long, with bangs")
+    if des.get("frame") == "M" and style in ("Long, with bangs", "Braids",
+                                             "Curls"):
+        return "Pixie"
+    return style
+
+
+def her_body_layers(des):
+    """The hair behind, the skin, the face and the hair in front."""
+    skin = SKINS[des.get("skin", 0)]
+    hair = HAIR.get(des.get("hair"), "#16161c")
+    style = her_style(des)
+    fig = her_figure(des)
+    back, front, face = {}, {}, {}
+    if style == "Long, with bangs":
+        hb = ellipse(20, 11, 9, 9) | {(x, y) for y in range(10, 38)
+                                       for x in range(11, 29)
+                                       if y < 34 or 13 <= x < 27}
+    elif style == "Bob":
+        hb = ellipse(20, 11, 9, 9) | {(x, y) for y in range(10, 22)
+                                       for x in range(11, 29)}
+    elif style == "Ponytail":
+        hb = ellipse(20, 11, 8, 8.5) | {(x, y) for y in range(5, 30)
+                                         for x in range(27, 31)
+                                         if y < 26 or x < 30}
+    elif style == "Curls":
+        hb = ellipse(20, 12, 11, 10.5) | {
+            (x, y) for y in range(12, 31)
+            for x in list(range(8, 14)) + list(range(26, 32))
+            if not (y > 27 and x in (8, 31))}
+    elif style == "Braids":
+        hb = ellipse(20, 11, 8, 8.5)
+    else:                                       # a pixie cut
+        hb = ellipse(20, 10.5, 7.5, 8)
+    for (x, y) in hb:
+        back[(x, y)] = hair
+        if style == "Curls":                    # ringlets
+            k = (x + 2 * y) % 4
+            back[(x, y)] = shade(hair, 0.78) if k == 0 else \
+                mix(hair, "#ffffff", 0.15) if k == 2 else hair
+    body = ellipse(20, 13, 6.5, 7.5) | {(x, y) for y in range(19, 24)
+                                         for x in range(18, 22)}
+    body |= fig.torso(23, 44) | fig.arms(24, 45) | legs(45, 59)
+    body |= {(x, y) for y in (60, 61)
+             for x in list(range(15, 19)) + list(range(21, 25))}
+    sk = {q: skin for q in body}
+    # the face
+    eye = EYE_COLORS.get(des.get("eyes"), "#6a3a1a")
+    kind = des.get("face", "Cute")
+    blush = mix(skin, "#ff7a9a", 0.45)
+    rows = {"Cute": (12, 13, 14, 15), "Elegant": (12, 13),
+            "Sultry": (13, 14)}.get(kind, (12, 13, 14))
+    for ex in (16, 22):
+        for dx in (0, 1):
+            for y in rows:
+                face[(ex + dx, y)] = eye
+        face[(ex, rows[0])] = "#ffffff"
+        face[(ex + 1, rows[-1])] = shade(eye, 0.6)
+        lash = 12 if kind == "Sultry" else 11
+        for dx in (-1, 0, 1, 2):
+            face[(ex + dx, lash)] = OUTLINE
+    if kind == "Cute":                  # big eyes, big blushes, a little mouth
+        for q in ((14, 17), (15, 17), (24, 17), (25, 17)):
+            face[q] = blush
+        face[(19, 18)] = face[(20, 18)] = "#e07090"
+    elif kind == "Elegant":             # almond eyes, cheekbones, a long neck
+        face[(14, 10)] = face[(25, 10)] = OUTLINE         # the flick
+        for q in ((14, 15), (15, 16), (25, 15), (24, 16)):
+            face[q] = shade(skin, 0.88)
+        face[(19, 17)] = face[(20, 17)] = "#b85068"
+        for y in (20, 21, 22):
+            face[(18, y)] = face[(21, y)] = shade(skin, 0.9)
+    elif kind == "Sultry":              # heavy lids, full lips, a beauty mark
+        for ex in (16, 22):
+            for dx in (-1, 0, 1, 2):
+                face[(ex + dx, 11)] = shade(skin, 0.72)
+        for q in ((15, 16), (24, 16)):
+            face[q] = mix(skin, "#ff7a9a", 0.3)
+        for x in (18, 19, 20, 21):
+            face[(x, 17)] = "#b02a4a"
+        face[(19, 18)] = face[(20, 18)] = shade("#b02a4a", 0.8)
+        face[(20, 17)] = mix("#b02a4a", "#ffffff", 0.35)
+        face[(24, 18)] = "#3a2a2a"
+    else:                               # Next Door: freckles, an easy smile
+        for q in ((14, 15), (15, 16), (16, 15), (23, 15), (24, 16),
+                  (25, 15)):
+            face[q] = shade(skin, 0.78)
+        face[(14, 16)] = face[(25, 16)] = blush
+        face[(18, 16)] = face[(21, 16)] = "#a04858"
+        face[(19, 17)] = face[(20, 17)] = "#c05a70"
+    # bangs, and the locks at the sides of the face
+    if style == "Pixie":                        # short, swept to one side
+        for y in range(4, 9):
+            for x in range(13, 27):
+                if y < 7 or x >= 13 + (y - 6) * 4:
+                    front[(x, y)] = hair
+        for y in range(9, 14):
+            front[(13, y)] = front[(26, y)] = hair
+    else:
+        for y in range(4, 10):
+            for x in range(13, 27):
+                if y < 8 or (x + y) % 3:
+                    front[(x, y)] = hair
+        for y in range(9, 18):
+            for x in (13, 26):
+                front[(x, y)] = hair
+            if style in ("Long, with bangs", "Bob", "Curls"):
+                front[(12, y)] = front[(27, y)] = hair
+    if style == "Braids":                       # one over each shoulder
+        braid = {(x, y) for y in range(14, 35) for x in (11, 12, 13)} | \
+            {(x, y) for y in (36, 37) for x in (11, 12, 13)} | {(12, 38)}
+        for (x, y) in mirror(braid):
+            front[(x, y)] = shade(hair, 0.72) if (x + y) % 3 == 0 else hair
+        for x in (11, 12, 13, 26, 27, 28):
+            front[(x, 35)] = "#e04050"          # the ties
+    return [("hairback", back), ("skin", sk), ("face", face),
+            ("hairfront", front)]
+
+
+def her_ears(des):
+    """Her ears, from the Kemonomimi package: {(x, y): colour}."""
+    ears = des.get("ears", "None")
+    hair = HAIR.get(des.get("hair"), "#16161c")
+    pink, white = "#f0a0b0", "#f8f8f8"
+    px = {}
+    if ears in ("Cat", "Fox", "Horse"):
+        h = {"Cat": 5, "Fox": 7, "Horse": 7}[ears]
+        tip = {"Cat": 13, "Fox": 12, "Horse": 14}[ears]
+        ear, inner = set(), set()
+        for i in range(h):
+            y = 5 - h + i
+            if ears == "Horse":                 # tall and narrow
+                lo, hi = tip - i // 4, tip + i // 2
+            else:
+                lo, hi = tip - i // 3, tip + i
+            ear |= {(x, y) for x in range(lo, hi + 1)}
+            if i >= 2:
+                inner |= {(x, y) for x in range(lo + 1, hi)}
+        for q in mirror(ear):
+            px[q] = hair
+        for q in mirror(inner):
+            px[q] = "#f8f0e0" if ears == "Fox" else pink
+        if ears == "Fox":                       # white tips
+            for (x, y) in mirror(ear):
+                if y < 5 - h + 2:
+                    px[(x, y)] = white
+        if ears == "Horse":                     # a racing ribbon on one
+            for q in ((13, 4), (14, 4), (15, 4), (16, 4), (13, 5), (16, 5)):
+                px[q] = "#e03030"
+    elif ears == "Bunny":                       # long, white, pink inside
+        ear = {(15, -7)} | {(x, y) for y in range(-6, 5) for x in (14, 15, 16)}
+        for q in mirror(ear):
+            px[q] = white
+        for q in mirror({(15, y) for y in range(-5, 4)}):
+            px[q] = pink
+    elif ears == "Cow":                 # out to the sides, and little horns
+        ear = {(x, 8) for x in range(8, 11)} | {(x, 9) for x in range(7, 12)} \
+            | {(x, 10) for x in range(8, 11)}
+        for q in mirror(ear):
+            px[q] = hair
+        for q in mirror({(8, 9), (9, 9), (10, 9)}):
+            px[q] = pink
+        for q in mirror({(13, 1), (14, 2), (14, 3), (15, 3)}):
+            px[q] = "#e8dcc0"
+    elif ears == "Dog":                         # floppy, a shade darker
+        ear = {(11, 5), (10, 6), (11, 6), (10, 15)} | \
+            {(x, y) for y in range(7, 15) for x in (9, 10, 11)}
+        for q in mirror(ear):
+            px[q] = shade(hair, 0.55)
+    return px
+
+
+def _fill(px, qs, c):
+    for q in qs:
+        px[q] = c
+
+
+def her_clothes(des, wear):
+    """What she has on, from the skin out: [(name, {(x, y): colour})], and
+    a hair thing for the maid's cap, and her shoes."""
+    fig = her_figure(des)
+    T, A = fig.torso, fig.arms
+    n, s, c, w, u, h = fig.prof
+    ta, tb = outfit_parts(wear)
+    whole = wear and ta == tb
+    out = []
+
+    def bra(c1, lace=False, dots=None):
+        px = {}
+        cups = {(x, 27) for x in (16, 17, 22, 23)} | {
+            (x, y) for y in (28, 29) for x in (15, 16, 17, 18, 21, 22, 23,
+                                                24)}
+        _fill(px, cups, c1)
+        for y in (24, 25, 26):
+            px[(16, y)] = px[(23, y)] = c1          # straps
+        for x in range(20 - c, 15):
+            px[(x, 28)] = c1
+        for x in range(25, 20 + c):
+            px[(x, 28)] = c1
+        if lace:
+            for x in (15, 16, 17, 18, 21, 22, 23, 24):
+                if x % 2:
+                    px[(x, 29)] = mix(c1, "#c08aa0", 0.4)
+        for q in dots or ():
+            px[q] = "#e04050"
+        return px
+
+    def knickers(c1, lace=False, dots=None):
+        px = {}
+        _fill(px, T(40, 42) | {(x, 43) for x in range(15, 25)} |
+              {(x, 44) for x in range(17, 23)}, c1)
+        if lace:
+            for (x, y) in list(px):
+                if y == 40 and x % 2:
+                    px[(x, y)] = mix(c1, "#c08aa0", 0.4)
+        for q in dots or ():
+            px[q] = "#e04050"
+        return px
+
+    if not wear:
+        out.append(("bra", {q: "#ececf0" for q in T(25, 37) | {
+            (16, 24), (23, 24)}}))
+        out.append(("knickers", knickers("#ececf0")))
+    elif wear == "lingerie":
+        out.append(("knickers", knickers("#f0e0e8", True)))
+        out.append(("bra", bra("#f0e0e8", True)))
+    elif wear == "polka dot bikini":
+        out.append(("knickers", knickers("#f8f0f0", dots=(
+            (17, 41), (21, 40), (23, 42), (19, 43)))))
+        out.append(("bra", bra("#f8f0f0", dots=((16, 28), (23, 29),
+                                                (17, 29), (22, 28)))))
+    elif wear == "sundress":
+        px = {}
+        _fill(px, {(16, 24), (16, 25), (23, 24), (23, 25)} | T(26, 36) |
+              flare(36, 51, u, h + 3), "#f0d040")
+        for (x, y) in list(px):
+            if y >= 29 and y % 5 == 4 and (x + y // 5 * 3) % 6 == 0:  # daisies
+                for dx, dy in DIRS:
+                    if (x + dx, y + dy) in px:
+                        px[(x + dx, y + dy)] = "#fcfaf0"
+                px[(x, y)] = "#e08020"
+        out.append(("top", px))
+    elif wear == "little black dress":
+        px = {}
+        _fill(px, {(16, 24), (16, 25), (23, 25), (23, 24)} | T(26, 38) |
+              flare(38, 47, h, h + 2), "#1a1a22")
+        for y in range(28, 46, 3):
+            px[(16, y)] = "#4a4a5a"             # a sheen
+        out.append(("top", px))
+    elif wear == "evening gown":
+        px = {}
+        _fill(px, T(27, 38) | flare(38, 62, h, h + 5), "#2a3a8a")
+        for (x, y) in list(px):
+            if (x * 7 + y * 3) % 23 == 0:
+                px[(x, y)] = "#a0b0f0"          # a little sparkle
+        out.append(("gown", px))
+    elif wear == "silk robe":
+        px = {}
+        _fill(px, T(23, 44) | A(24, 42, 1) | flare(39, 52, h, h + 2),
+              "#c03a5a")
+        for y in range(23, 31):                 # the V of it
+            k = (31 - y) // 2
+            for x in range(20 - k, 20 + k):
+                px.pop((x, y), None)
+        for x in range(20 - w - 1, 20 + w + 1):
+            if (x, 35) in px:
+                px[(x, 35)] = shade("#c03a5a", 0.72)        # the sash
+        for q in ((22, 36), (22, 37), (23, 38)):
+            px[q] = shade("#c03a5a", 0.72)
+        for y in range(31, 52):
+            px[(20 + (y - 31) // 4, y)] = shade("#c03a5a", 0.85)
+        out.append(("top", px))
+    elif wear == "French maid uniform":
+        px = {}
+        _fill(px, T(24, 38) | A(24, 27, 1) | flare(38, 48, h, h + 4),
+              "#1a1a22")
+        apron = {(x, y) for (x, y) in T(29, 38) if 16 <= x < 24} | \
+            flare(38, 46, 4, 6) | {(16, y) for y in (26, 27, 28)} | \
+            {(23, y) for y in (26, 27, 28)}
+        _fill(px, apron, "#f4f4f4")
+        for x in range(17, 23):
+            px[(x, 24)] = "#f4f4f4"             # the collar
+        for (x, y) in list(px):
+            if y == 48 and x % 2:
+                px[(x, y)] = "#f4f4f4"          # the frill at the hem
+        out.append(("top", px))
+        out.append(("cap", {(x, y): "#f4f4f4" if x % 2 or y == 4
+                            else "#d8d8e0" for x in range(14, 26)
+                            for y in (3, 4)}))
+    else:
+        # separates: a bottom, then a top over it
+        px = {}
+        if tb in ("jeans", "crop top"):
+            _fill(px, T(37, 44) | legs(45, 58), "#3a5a9a")
+            for y in range(45, 59):
+                px[(16, y)] = px[(23, y)] = shade("#3a5a9a", 0.85)
+            px[(19, 38)] = "#e0c060"
+        elif tb == "workout gear":
+            _fill(px, T(38, 44) | legs(45, 57), "#2a2a3a")
+            for y in range(39, 58):
+                k = fig.half(y)
+                px[(20 - k if y < 45 else 15, y)] = "#e04a8a"
+                px[(19 + k if y < 45 else 24, y)] = "#e04a8a"
+        elif tb == "plaid skirt":
+            _fill(px, flare(36, 48, u, h + 3), "#b03a3a")
+            for (x, y) in list(px):
+                if x % 4 == 0 or y % 4 == 0:
+                    px[(x, y)] = "#5a1a20"
+                elif x % 4 == 2 or y % 4 == 2:
+                    px[(x, y)] = "#e8c8b0"
+        elif tb == "cheerleader uniform":
+            _fill(px, flare(37, 45, u, h + 4), "#e0402a")
+            for (x, y) in list(px):
+                if x % 4 == 1 or y == 45:
+                    px[(x, y)] = "#f4f4f4"
+        elif tb == "sailor uniform":
+            _fill(px, flare(36, 47, u, h + 3), "#2a3a7a")
+            for (x, y) in list(px):
+                if x % 3 == 0:
+                    px[(x, y)] = shade("#2a3a7a", 0.72)
+        elif tb == "skater skirt":
+            _fill(px, flare(36, 44, u, h + 5), "#2a2a30")
+            for (x, y) in list(px):
+                if x % 4 == 0 and y > 38:
+                    px[(x, y)] = mix("#2a2a30", "#ffffff", 0.18)
+        elif tb == "microskirt":
+            _fill(px, flare(37, 41, u, h + 1), "#e0407a")
+        elif tb == "daisy dukes":
+            _fill(px, T(37, 44) | legs(45, 46), "#5a80c0")
+            for (x, y) in legs(47, 47):
+                if x % 2:
+                    px[(x, y)] = "#e8eef8"      # frayed
+            px[(19, 38)] = "#e0c060"
+        elif tb == "pioneer skirt":
+            _fill(px, flare(36, 60, u, h + 4), "#c89a6a")
+            for (x, y) in list(px):
+                if x % 3 == 0 and y % 3 == 0:
+                    px[(x, y)] = "#a05a3a"      # calico
+                elif x % 3 == 2 and y % 3 == 1:
+                    px[(x, y)] = "#f0e0c0"
+        out.append(("bottom", px or knickers("#ececf0")))
+        px = {}
+        if ta in ("jeans", "logo T-shirt"):
+            _fill(px, T(24, 38) | A(24, 28), "#f4f4f4")
+            if ta == "jeans":                   # BELLWETHER
+                for x in range(15, 25):
+                    if x % 2:
+                        px[(x, 29)] = "#3a5a9a"
+            else:                               # the little daffodil
+                for q in ((19, 28), (20, 28), (18, 29), (21, 29), (19, 30),
+                          (20, 30)):
+                    px[q] = "#f0d040"
+                px[(19, 29)] = px[(20, 29)] = "#e08020"
+                px[(19, 31)] = px[(20, 32)] = "#40a060"
+        elif ta == "workout gear":
+            _fill(px, T(25, 37) | {(16, 24), (23, 24)}, "#e04a8a")
+        elif ta == "crop top":
+            _fill(px, T(24, 31) | A(24, 26), "#f0a0c0")
+        elif ta == "plaid skirt":               # the white blouse
+            _fill(px, T(24, 37) | A(24, 43), "#f4f4f4")
+            for q in ((17, 24), (18, 25), (22, 24), (21, 25)):
+                px[q] = "#c8c8d0"
+            for y in (28, 32, 36):
+                px[(19, y)] = "#c8c8d0"
+        elif ta == "cheerleader uniform":
+            _fill(px, T(24, 36), "#e0402a")
+            for (x, y) in list(px):
+                if y in (28, 29):
+                    px[(x, y)] = "#f4f4f4"
+        elif ta == "sailor uniform":
+            _fill(px, T(24, 37) | A(24, 28), "#f4f4f4")
+            for (x, y) in list(px):
+                if y in (24, 26) or (y == 28 and (x < 20 - s + 1 or
+                                                  x > 19 + s - 1)):
+                    px[(x, y)] = "#2a3a7a"
+                elif y == 25:
+                    px[(x, y)] = "#f4f4f4" if 17 <= x < 23 else "#2a3a7a"
+            for q in ((18, 27), (21, 27), (19, 28), (20, 28)):
+                px[q] = "#2a3a7a"
+            for q in ((17, 29), (18, 29), (21, 29), (22, 29), (18, 30),
+                      (21, 30)):
+                px[q] = "#e03030"               # the bow
+            px[(19, 29)] = px[(20, 29)] = "#b02020"
+        elif ta == "knit sweater":
+            _fill(px, T(23, 39) | A(24, 44) |
+                  {(x, y) for y in (21, 22) for x in range(18, 22)},
+                  "#c8a8d8")
+            for (x, y) in list(px):
+                if (x + y) % 2:
+                    px[(x, y)] = shade("#c8a8d8", 0.9)
+        out.append(("top", px or {q: "#ececf0" for q in T(25, 37) | {
+            (16, 24), (23, 24)}}))
+        if ta == "cheerleader uniform":         # pom-poms, in her hands
+            pp = {}
+            for (x, y) in mirror(ellipse(10, 45, 3.5, 3)):
+                pp[(x, y)] = "#f0d040" if (x * 2 + y) % 3 else "#fff0a0"
+            out.append(("pompoms", pp))
+    # her shoes
+    if not wear or wear in BAREFOOT:
+        shoes = {}
+    else:
+        feet = {(x, y) for y in (60, 61, 62)
+                for x in list(range(14, 19)) + list(range(21, 26))
+                if not (y == 60 and x in (14, 25))}
+        if tb in SNEAKER_BOTTOMS:
+            shoes = {(x, y): "#b0b0b8" if y == 62 else "#f4f4f4"
+                     for (x, y) in feet}
+            shoes[(16, 60)] = shoes[(23, 60)] = "#c0c0c8"
+        else:
+            shoes = {(x, y): "#4a3a44" if y == 62 else "#2a2228"
+                     for (x, y) in feet}
+    return out, shoes
+
+
+def her_doll(d, bg=None):
+    """Her, on her page: DH rows of DW colours (None for clear, unless bg
+    is given)."""
+    des = d["design"]
+    layers = her_body_layers(des)
+    clothes, shoes = her_clothes(des, d.get("wearing"))
+    cap_ = [x for x in clothes if x[0] == "cap"]
+    pom = [x for x in clothes if x[0] == "pompoms"]
+    clothes = [x for x in clothes if x[0] not in ("cap", "pompoms")]
+    gown = [x for x in clothes if x[0] == "gown"]
+    clothes = [x for x in clothes if x[0] != "gown"]
+    order = [layers[0], layers[1], ("shoes", shoes)] + gown + clothes + \
+        [layers[2], layers[3]] + cap_ + [("ears", her_ears(des))] + pom
+    out = composite(order, DH, ("face", "skin", "hairfront", "hairback"),
+                    DTOP)
+    return on_background(out, bg) if bg else out
 
 
 ART = {
@@ -3730,7 +4194,7 @@ TITLE = "Some Assembly Required"  # the window's title
 BANNER = "SOME ASSEMBLY REQUIRED"  # over the map (TITLE if not set)
 BANNER_FONT = ("Helvetica", 15, "bold")  # the banner's font
 MENU_SELECT = "#3a3a20"     # behind the chosen line of a menu
-BOXED = ("sheet", "journal", "phone")  # shown in a box, not paged
+BOXED = ("sheet", "her", "journal", "phone")  # shown in a box, not paged
 
 PANEL = "#1c1e26"
 LOG_BG = "#12141a"
@@ -9090,7 +9554,7 @@ class Game(tilerpg.game.Game):
     def show_her(self):
         if self.busy or self.talk:
             return
-        if self.overlay == "sheet":
+        if self.overlay in ("sheet", "her"):
             self.close_overlay()
             return
         d = self.d
@@ -9133,9 +9597,17 @@ class Game(tilerpg.game.Game):
         wrapped = []
         for ln in lines:
             wrapped += wrap(ln, 66) or [""]
-        self.overlay = "sheet"
+        self.overlay = "her"
         self.overlay_text = "\n".join(wrapped)
         self.render()
+
+    def draw_text_box(self, text, color=None):
+        """Her page has her on it, drawn from her design, in what she has
+        on."""
+        if self.overlay != "her" or not self.d:
+            return super().draw_text_box(text, color)
+        self.draw_text_box_beside(text, her_doll(self.d, bg="#2a2e3a"),
+                                  color)
 
     def wait_until(self):
         if not self.ready():
@@ -9396,6 +9868,17 @@ def an(s):
 
 def selftest():
     """Build every map and tune of a few weeks, without a window."""
+    # her page's doll: every face, ears, style and outfit draws, and shows
+    des = Game.random_design(random.Random(1))
+    looks = set()
+    for i, wr in enumerate([None] + list(CLOTHES)):
+        des.update(face=FACES[i % 4][0], ears=EARS[i % 7],
+                   style=HAIRSTYLES[i % 6], build=BUILDS[i % 4][0],
+                   frame=FRAMES[i % 2][0])
+        img = her_doll({"design": des, "wearing": wr}, bg="#000000")
+        assert len(img) == DH and all(len(r) == DW for r in img)
+        looks.add(tuple(map(tuple, img)))
+    assert len(looks) == len(CLOTHES) + 1
     for seed in range(40):
         w = generate_world(seed)
         flags = set()
