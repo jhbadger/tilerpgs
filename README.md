@@ -2520,7 +2520,9 @@ running records and onigiri feuds, Aya's fashion verdicts, and Mika's
 pudding updates. Out after ten at night, Mika texts to ask where you
 ARE. On a rainy day with no umbrella, someone tells you to get one.
 Each line comes once, in the log as it arrives and on the phone
-(**P**, or Phone in the menu) afterwards, newest first.
+(**P**, the **Phone** button, or Phone in the menu) afterwards, newest
+first. The button counts the texts you haven't read ("Phone 3"), and
+says "Phone !" when there's an invitation waiting for an answer.
 
 Someone with 20 hearts or more may **invite** you instead: their
 favourite outing, an hour or two from now. Answer on the phone. Say yes

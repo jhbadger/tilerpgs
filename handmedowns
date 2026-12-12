@@ -5790,7 +5790,7 @@ MUSIC = {
 TITLE = "Hand-Me-Downs"
 BANNER = "HAND-ME-DOWNS"
 BANNER_FONT = ("Helvetica", 16, "bold")
-BUTTON_WIDTH = 6
+BUTTON_WIDTH = 7        # ("Phone 3": the phone button counts your texts)
 MENU_SELECT = "#5a2a48"
 BOXED = ()
 
@@ -5981,6 +5981,7 @@ class Game(tilerpg.game.Game):
             ("use", "Use", self.use_menu),
             ("you", "You", self.show_sheet),
             ("diary", "Diary", self.journal),
+            ("phone", "Phone", self.show_phone),
             ("map", "Map", self.toggle_map),
             ("menu", "Menu", self.action_menu))
 
@@ -7020,6 +7021,7 @@ class Game(tilerpg.game.Game):
         phone.append([self.turn, role, msg, kind])
         del phone[:-40]
         st["unread"] = st.get("unread", 0) + 1
+        self.phone_badge()
         self.say("Your phone buzzes. %s: %s  (P: phone)" % (
             FIXED_NAMES[role], msg), "phone")
         self.sound.play("gold")
@@ -11440,7 +11442,26 @@ class Game(tilerpg.game.Game):
     def you_tile(self):
         return "you"
 
+    def phone_badge(self):
+        """The Phone button says how many texts you haven't read, or !
+        for an invitation to answer."""
+        st = getattr(self, "st", None) or {}
+        inv = st.get("invite")
+        n = st.get("unread", 0)
+        label = "Phone !" if inv and inv["yes"] is None else \
+            "Phone %d" % min(n, 9) if n else "Phone"
+        btns = getattr(self.shell, "btn", None)    # (a shell with no
+        b = btns.get("phone") if isinstance(btns, dict) else None  # buttons)
+        if b is None or label == getattr(self, "badge", None):
+            return
+        self.badge = label
+        if hasattr(b, "configure"):
+            b.configure(text=label)         # Tk
+        else:
+            b.text = label                  # Kivy
+
     def render(self):
+        self.phone_badge()
         page = (self.overlay, self.overlay_text, getattr(self, "text_page",
                                                          0)) \
             if self.overlay in PAGED else None
@@ -12957,6 +12978,13 @@ def phone_tests():
     assert len(g.st["phone"]) == 1 and "phone buzzes" in g.shell.log[-1]
     r, msg = g.st["phone"][0][1:3]
     assert msg in TEXTS[r] and not g.st.get("invite")
+    assert [b for b in g.buttons() if b[0] == "phone"][0][2] == g.show_phone
+    shell, g.shell = g.shell, type("S", (), {})()    # a shell with buttons
+    g.shell.btn = {"phone": type("B", (), {"text": "Phone"})()}
+    g.badge = None
+    g.phone_badge()
+    assert g.shell.btn["phone"].text == "Phone 1"
+    btn, g.shell = g.shell.btn["phone"], shell
     g.show_phone()
     assert g.overlay == "phone" and msg[:20] in g.overlay_text
     assert "12:30" in g.overlay_text
