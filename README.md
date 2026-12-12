@@ -23,6 +23,7 @@ code, so there are no image or sound files.
 | [Wishful Thinking](#wishful-thinking) | Hoshimizu, a Japanese seaside town, the week before Tanabata | its own: d20 under Nerve, Smarts or Style, and a genie who takes you literally |
 | [Hand-Me-Downs](#hand-me-downs) | Sakuragaoka, a Japanese university town, three weeks of cherry blossom | its own: d20 under Nerve, Smarts or Style, and what you wear |
 | [Ghost Gambit](#ghost-gambit) | Sosnovka, a small town in the Republic of Lesovia, one tournament season in October | its own: real games of Gardner's 5x5 minichess, and what your parents think of you |
+| [Kalokairi](#kalokairi) | Glaronisi, a small Greek island, a summer with your grandparents | its own: a first course in Modern Greek, with less and less English |
 
 ## Running a game
 
@@ -88,6 +89,10 @@ The games need only Python 3 with Tk; there is nothing to install.
 ./ghostgambit
 ```
 
+```bash
+./kalokairi
+```
+
 If Python reports `No module named '_tkinter'`, install your Python's Tk
 package (for example `brew install python-tk` on macOS with Homebrew Python,
 or `sudo apt install python3-tk` on Debian and Ubuntu).
@@ -131,8 +136,10 @@ Every game has a few things in common:
   witch's hat over a paw print, under a full moon, Wishful
   Thinking a blue bottle with lilac smoke curling out of it, under the
   stars, Hand-Me-Downs a pink sundress on a hanger, with a red
-  ribbon at its waist and cherry petals falling, and Ghost
-  Gambit a white knight with a ghost behind it. It is the window icon on every system, and the app icon on macOS.
+  ribbon at its waist and cherry petals falling, Ghost
+  Gambit a white knight with a ghost behind it, and Kalokairi a white
+  house with a blue dome, by the sea. It is the window icon on every
+  system, and the app icon on macOS.
 - **Self-test:** `./<game> --selftest` builds every map, room, level and
   tune of several generated games without opening a window.
 
@@ -2741,6 +2748,98 @@ in a Kivy window, and `./ghostgambit --build-android` makes
 - `~/.ghostgambit.json`: the saved game
 - `~/.cache/ghostgambit/`: cached music and tiles
 - `ghostgambit-android/`: made by `--build-android` (not kept in git)
+
+---
+
+## Kalokairi
+
+*A summer on a Greek island, and twenty-four letters.* Καλοκαίρι:
+summer. An original story, and a first course in Modern Greek.
+
+You're eleven, and Greek, in the sense that your grandparents are. The
+ferry leaves you on Glaronisi (Gull Island) for six weeks, with a hat, a
+bag and one word of the language. Pappous spent thirty years on cargo
+ships and speaks English. Yiayia doesn't, and neither does nearly anybody
+else. They'll teach you: the baker and Nikos, the baker's son; the
+grocer, the fisherman and Katerina from the boats; the teacher, the
+doctor, the priest, the postman, the goatherd and a goat called Bemba,
+who eats hats.
+
+You choose a boy or a girl, a name at home and the Greek one you were
+baptised with, where home is, hair, style, eyes, skin and shirt. (The
+Greek knows about all of these: a girl is καλή and a boy καλός.)
+
+### The twelve days
+
+Each day has a story and four things to do, for anyone with a yellow
+**!** beside them. Most have a lesson, then something to go and do with
+it: find the thing with that name, pick four tomatoes, buy the bread,
+take the letter to the right door. When they're done, walk into your bed.
+
+It covers greetings and names, the alphabet, the house, numbers and
+shopping, likes and food, the family, directions, the time and the days,
+what hurts, the present, past and future of the commonest verbs, and the
+three genders and their articles: some two hundred words and phrases, and
+a page of grammar for most days.
+
+### Less and less English
+
+| Days | With the Greek there is |
+| --- | --- |
+| 1 to 3 | the Roman alphabet, how to say it, and what it means |
+| 4 and 5 | how to say it, and what it means |
+| 6 and 7 | what it means |
+| 8 and 9 | hints, for the new words only |
+| 10 to 12 | nothing: Greek |
+
+The menus, dates and notebook turn to Greek as well. Καλημέρα is
+*Kaliméra* in Roman letters and *kah-lee-MEH-rah* in the guide, which
+goes by English spelling, with the loud part in capitals; the program
+works both out from the Greek, for any word. **X** (Τι; "What?") shows
+all of it, for anything, on any day. The menu can also keep the help on
+all summer, or turn it off from the start.
+
+If the computer has a Greek voice the lines are spoken, and some
+questions are by ear: on macOS that's `say` with the Melina voice, and on
+Linux `espeak-ng`. Without one the game is complete, but silent in Greek.
+
+### Besides the lessons
+
+- Walk into anything, a lemon tree or the fridge, to hear what it's called
+- Twenty-four pebbles are lying about, each with a letter painted on it
+- Shops sell treats, if you ask in Greek; everyone has a favourite
+- The words you get wrong come round again, in the lesson and when you
+  practise (**P**, or ask Sofia, the teacher)
+
+### Keys
+
+| Key | Does |
+| --- | --- |
+| Arrows, WASD | move; walk into people and things to talk to and name them |
+| X | Τι; the last thing said again, with all the help |
+| T | talk to whoever's beside you |
+| J, K, G | your notebook, with what to do next; your words; the grammar |
+| P | practise the words you know least |
+| U, E | your bag; who's near you |
+| I, M | you; the map |
+| O | the Greek voice, on or off |
+| V, B, N, ? | sound, music, new game, help |
+
+In a lesson, Space goes on, 1 to 9 or the arrows and Return answer,
+Backspace takes back a word, L says it again and Escape leaves. A mouse
+or a finger does all of it too.
+
+Like the others, `./kalokairi --kivy` (or `KALOKAIRI_UI=kivy`) plays in a
+Kivy window, and `./kalokairi --build-android` makes `kalokairi-android/`
+for Buildozer.
+
+### Files
+
+- `kalokairi`: the game
+- `tilerpg/`: the engine, shared with the other games
+- `~/.kalokairi.json`: the saved game
+- `~/.cache/kalokairi/`: cached music and tiles
+- `kalokairi-android/`: made by `--build-android` (not kept in git)
 
 ---
 

@@ -28,6 +28,7 @@ class TkScreen:
         self.c = canvas
         self.cells = []
         self.fx = self.missile = None
+        self.map_imgs = []          # pictures on the overlay
 
     def size(self):
         return self.c.winfo_width(), self.c.winfo_height()
@@ -108,6 +109,7 @@ class TkScreen:
 
     def clear_overlay(self):
         self.c.delete("overlay")
+        self.map_imgs = []
 
     def rect(self, x0, y0, x1, y1, fill="", outline="", width=1):
         self.c.create_rectangle(x0, y0, x1, y1, fill=fill, outline=outline,
@@ -132,9 +134,9 @@ class TkScreen:
         """A picture of rows of "#rrggbb" colours, each pixel z square."""
         img = tk.PhotoImage(width=len(rows[0]), height=len(rows))
         img.put(" ".join("{" + " ".join(r) + "}" for r in rows))
-        self.map_img = img.zoom(z)
-        self.c.create_image(x, y, image=self.map_img, anchor="nw",
-                            tags="overlay")
+        img = img.zoom(z)
+        self.map_imgs.append(img)       # Tk doesn't keep them itself
+        self.c.create_image(x, y, image=img, anchor="nw", tags="overlay")
 
 
 # The form for ask_form, the dialogs that make a character (and the like):
