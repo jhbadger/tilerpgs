@@ -498,6 +498,8 @@ CLOTHES = {
                  ("#f4a0b0", "#fff4a0"), "floral", 2, 2500),
     "d_black": ("top", "little black dress", ("elegant", "bold"),
                 ("#1e1a22", "#5a4a62"), "lbd", 3, 9000),
+    "d_red": ("top", "red satin slip dress", ("bold", "elegant"),
+              ("#c8102e", "#f04a5a"), "lbd", 3, 8800),
     "d_lolita": ("top", "frilly lavender dress", ("cute",), ("#c8a8f0",
                  "#ffffff"), "frilly", 3, 7500),
     "d_maid": ("top", "maid uniform (Ribbon Café's)", ("cute",),
@@ -581,6 +583,10 @@ CLOTHES = {
                     2, 3600),
     "x_kneeboot": ("shoes", "brown knee-high boots", ("cool", "elegant"),
                    ("#6a3a22", "#8a5a3a"), "kneeboot", 3, 6500),
+    "x_runners": ("shoes", "proper running shoes, red and white",
+                  ("sporty",), ("#e8303a", "#f8f8f8"), "sneakers", 2, 4200),
+    "x_hightops": ("shoes", "black canvas high-tops", ("cool", "casual"),
+                   ("#1e1c24", "#f4f4f4"), "hightops", 2, 4800),
     # hair
     "h_ribbon": ("hair", "big red ribbon", ("cute",), ("#e03a4a",
                  "#ff8a9a"), "ribbon", 1, 0),
@@ -592,6 +598,9 @@ CLOTHES = {
                     ("#c8a0f0", "#f4e8ff"), "scrunchie", 1, 500),
     "h_headband": ("hair", "black velvet headband", ("elegant",),
                    ("#26222c", "#5a5a66"), "headband", 1, 900),
+    "h_sweatband": ("hair", "white terry sweatband with a red stripe",
+                    ("sporty",), ("#f4f4f0", "#e8303a"), "sweatband", 1,
+                    500),
     "h_flower": ("hair", "cherry-blossom hairpin", ("cute", "elegant"),
                  ("#ffc0d8", "#ffffff"), "flower", 2, 1200),
     "h_cap": ("hair", "baseball cap, backwards", ("sporty", "boyish"),
@@ -612,6 +621,9 @@ CLOTHES = {
               ("#f890b8", "#e03a6a"), "neckbow", 1, 900),
     "j_beads": ("jewel", "rainbow bead bracelet", ("casual", "cute"),
                 ("#f04a4a", "#4ab0f0"), "bracelet", 1, 600),
+    "j_pearlstrand": ("jewel", "a single strand of pearls (real-ish)",
+                      ("elegant",), ("#fff8f0", "#d8ccc0"), "pearlstrand",
+                      2, 6800),
     # earrings (all clip-ons and magnets: your ears aren't pierced)
     "e_sakura": ("ears", "tiny cherry-blossom studs", ("cute",),
                  ("#ffb8d0", "#f8e070"), "studs", 1, 1200),
@@ -621,6 +633,9 @@ CLOTHES = {
                 ("#f8e040", "#c8c8d0"), "stars", 1, 1600),
     "e_drops": ("ears", "crystal drop earrings", ("elegant",),
                 ("#c8ecff", "#e0e4f0"), "drops", 2, 3800),
+    "e_ruby": ("ears", "ruby-red drop earrings (glass; nobody needs to "
+               "know)", ("bold",), ("#d0102a", "#f0c840"), "drops", 2,
+               3200),
     "e_cherries": ("ears", "cherry earrings, slightly silly",
                    ("cute", "casual"), ("#e0303a", "#4aa040"), "cherries",
                    1, 700),
@@ -668,7 +683,8 @@ YUKATA = {k for k, v in CLOTHES.items() if v[4] == "yukata"}
 POCKETED = {"jeans", "track", "hoodie", "crophoodie", "jacket", "blazer"}
 HOOKED = {"b_white", "b_pink", "b_black", "b_bralette", "b_kitty"}  # hooks!
 LIGHT = {"s_white", "d_sundress", "p_white", "s_micro_pleat", "d_healer"}    # where a stain would show
-NEEDS_BRA = {"t_crop", "t_silk", "t_offshoulder", "d_black", "t_tank",
+NEEDS_BRA = {"t_crop", "t_silk", "t_offshoulder", "d_black", "d_red",
+             "t_tank",
              "d_sundress", "t_blouse", "t_keyhole", "t_croptee"}
 # Mika's old things, and yours, in the dresser on the first morning
 FIRST_WARDROBE = ["p_white", "p_bow", "p_stripes", "p_boyshorts",
@@ -685,9 +701,17 @@ CROPPED = {"crop", "croptank", "crophoodie", "cropstripe", "bandeau",
 # Better together: the pieces, and the Style they're worth as a set
 SETS = (({"t_plaid_blazer", "s_plaid_mini"}, 1),
         ({"t_croptee", "s_skater_heart", "e_hearts"}, 2),
-        ({"t_bandeau_pink", "s_bow", "h_bow", "j_bow"}, 3))
+        ({"t_bandeau_pink", "s_bow", "h_bow", "j_bow"}, 3),
+        ({"d_black", "j_pearlstrand", "j_pearls", "x_pumps"}, 3),
+        ({"d_red", "x_stiletto", "e_ruby", "k_boldlip"}, 3),
+        ({"t_tank", "s_track", "x_runners", "h_sweatband"}, 3),
+        ({"t_jacket", "s_micro_denim", "x_hightops", "e_black"}, 3))
 HEART_SET = SETS[1][0]
 BOW_SET = SETS[2][0]
+PEARL_SET = SETS[3][0]      # elegant
+RED_SET = SETS[4][0]        # bold (Aya's red lip is part of it)
+TEAM_SET = SETS[5][0]       # sporty
+DENIM_SET = SETS[6][0]      # cool
 # A bra and knickers that match: nobody knows but you (Nerve +1).
 MATCHING = {("b_white", "p_white"), ("b_pink", "p_bow"),
             ("b_black", "p_lace_black"), ("b_bralette", "p_lace_lav"),
@@ -1282,6 +1306,9 @@ def garment(it, peek=None, wrong=False):
     elif kind == "headband":
         fill({(x, y) for x in range(12, 28) for y in (4, 5)
               if y == 5 or 14 <= x < 26})
+    elif kind == "sweatband":             # low, across the forehead
+        fill({(x, y) for x in range(12, 28) for y in (7, 8, 9)})
+        fill({(x, 8) for x in range(12, 28)}, c2)
     elif kind == "flower":
         for cx, cy in ((14, 6), (12, 6), (13, 5), (13, 7)):
             px[(cx, cy)] = c1
@@ -1295,6 +1322,10 @@ def garment(it, peek=None, wrong=False):
         fill({(x, 23) for x in range(17, 23)} | {(16, 22), (23, 22)})
         fill({(19, 24), (20, 24), (19, 25), (20, 25), (18, 24), (21, 24)},
              c2)
+    elif kind == "pearlstrand":           # a strand of pearls, dipping
+        for i, q in enumerate(((16, 22), (17, 23), (18, 24), (19, 24),
+                               (20, 24), (21, 24), (22, 23), (23, 22))):
+            px[q] = c1 if i % 2 == 0 else c2
     elif kind == "tiara":
         fill({(x, 4) for x in range(15, 25)} | {(16, 3), (18, 3), (21, 3),
                                                   (23, 3), (19, 2),
@@ -1391,6 +1422,16 @@ def shoe_pixels(kind, c1, c2):
             px[(17, 59)] = px[(22, 59)] = "#ffffff"
         else:
             px[(15, 59)] = px[(24, 59)] = c2
+    elif kind == "hightops":
+        leg(56, 58, c1, 1)                  # up over the ankle
+        for y in (59, 60, 61):
+            foot(y, c1)
+        foot(62, "#e8e8ec")                 # the white rubber sole
+        for q in ((14, 61), (15, 61), (24, 61), (25, 61)):
+            px[q] = "#e8e8ec"               # toe caps
+        for y in (56, 58):                  # laces
+            px[(17, y)] = px[(22, y)] = c2
+        px[(16, 57)] = px[(23, 57)] = "#e8e8ec"    # the ankle patch
     elif kind == "maryjane":
         leg(55, 58, c2, 0)                  # socks
         foot(59, c2, 3)
@@ -3134,14 +3175,15 @@ WEAR_SHOP = {
                 "s_long", "s_leather", "f_vanilla", "x_pumps", "x_stiletto",
                 "x_fluffy", "x_kneeboot", "t_plaid_blazer", "s_plaid_mini",
                 "s_micro_black", "t_bandeau_black", "t_crop_stripe",
-                "t_keyhole", "f_haze"),
+                "t_keyhole", "f_haze", "j_pearlstrand", "d_red"),
     "goro": ("s_bow", "s_skater_heart", "e_cherries", "e_black", "g_backpack", "d_princess", "d_healer", "d_magical", "t_cardigan", "t_tank", "t_jacket", "d_floral", "s_black",
              "s_track", "h_cap", "x_maryjane_red", "x_platform",
              "x_ankleboot", "s_micro_denim", "s_micro_pleat",
              "t_crop_white", "t_crop_hoodie", "t_bandeau_pink",
              "t_bandeau_floral", "t_tee_bunny", "t_tee_berry", "t_tee_cat",
-             "t_tee_sakura", "t_croptee"),
-    "kiki": ("h_bow", "j_bow", "b_kitty", "p_kitty", "e_hearts", "e_sakura", "e_hoops", "e_stars", "g_cross", "g_clutch", "x_strappy", "h_tiara", "h_catears", "h_star", "h_scrunchie", "h_headband", "h_flower", "j_heart",
+             "t_tee_sakura", "t_croptee", "x_runners", "h_sweatband",
+             "x_hightops"),
+    "kiki": ("e_ruby", "h_bow", "j_bow", "b_kitty", "p_kitty", "e_hearts", "e_sakura", "e_hoops", "e_stars", "g_cross", "g_clutch", "x_strappy", "h_tiara", "h_catears", "h_star", "h_scrunchie", "h_headband", "h_flower", "j_heart",
              "j_pearls", "j_choker", "j_beads", "f_sakura"),
     "sato": ("p_period", "f_citrus"),
 }
@@ -4353,6 +4395,18 @@ ACCOMPLISHMENTS = [
     ("hearts", "Heart Eyes", "Wear the heart set: the tee, the skirt and "
      "the earrings.", lambda g: g.p["dressed"] and HEART_SET <= set(
          g.p["wear"].values())),
+    ("pearls", "Opera Night", "Wear the pearl set: the little black dress, "
+     "a strand of pearls, pearl earrings and black pumps.",
+     lambda g: g.p["dressed"] and PEARL_SET <= set(g.p["wear"].values())),
+    ("red", "Red Alert", "Wear the red set: the red satin slip dress, red "
+     "stilettos, ruby drops and Aya's bold red lip.",
+     lambda g: g.p["dressed"] and RED_SET <= set(g.p["wear"].values())),
+    ("team", "Personal Best", "Wear the team set: the red track tank, track "
+     "pants, running shoes and a sweatband.",
+     lambda g: g.p["dressed"] and TEAM_SET <= set(g.p["wear"].values())),
+    ("denim", "Double Denim", "Wear the denim set: the denim jacket, the "
+     "denim microskirt, black high-tops and black studs.",
+     lambda g: g.p["dressed"] and DENIM_SET <= set(g.p["wear"].values())),
     ("bows", "Gift-Wrapped", "Wear the bow set: the pink bow bandeau, "
      "the bow skirt, a bow in your hair and one round your neck.",
      lambda g: g.p["dressed"] and BOW_SET <= set(g.p["wear"].values())),
@@ -4746,11 +4800,78 @@ HEART_REACT = {
     "aya": "Babe. A theme. Head to toe. THIS is what I've been trying to "
            "teach you. I could cry.",
 }
+PEARL_REACT = {
+    "ren": "Ren stops halfway through a sentence. 'Black dress. Pearls.' He "
+           "swallows. 'That's not fair. You know that's not fair.'",
+    "aya": "Pearls with the little black dress. Babe. That's not an "
+           "outfit, that's a STATEMENT. A quiet one. The best kind.",
+    "yui": "You look like the heroine on the cover of a book I'd buy "
+           "twice. One to read and one to keep nice.",
+    "kenji": "You look like... like a spy. In a good way. A classy spy. "
+             "Who could definitely beat me up.",
+    "natsuki": "Pearls? PEARLS? Who are you, someone's rich aunt? ...It "
+               "looks really good. Shut up.",
+    "mika": "Mum's going to see a photo of this and faint. Classy! My "
+            "sister is CLASSY!",
+}
+RED_REACT = {
+    "aya": "Red dress, red heels, red lip, rubies. Babe. Babe. You "
+           "listened. You actually LISTENED. Nobody listens.",
+    "ren": "Ren looks at you for a long moment. 'Somebody,' he says, "
+           "'is going to have a very good evening.' He doesn't say who.",
+    "kenji": "Kenji opens his mouth. Nothing comes out. He closes it. He "
+             "gives you a thumbs up, very slowly, and walks into a door.",
+    "yui": "Oh. Oh my. You look like a movie star. A dangerous one. I "
+           "need to sit down.",
+    "natsuki": "Okay. Okay. Red. Everywhere. You're like a fire alarm. "
+               "...Nobody's going to miss you, that's for sure.",
+    "mika": "RED! All the red! Where are you GOING? Can I come? No. Don't "
+            "tell me. Just have fun!",
+}
+TEAM_REACT = {
+    "natsuki": "Natsuki looks you up and down. Tank, track pants, proper "
+               "running shoes, sweatband. 'Okay,' she says, and her voice "
+               "does something odd. 'Okay. You're on my team now.'",
+    "kenji": "You look like you're about to win a race. Or a fight. Are "
+             "you going to fight someone? Please don't fight me.",
+    "ren": "Matching kit. Nice. Want a game sometime? I'll go easy on "
+           "you. I won't.",
+    "yui": "You look so healthy! I'm going to eat a pudding about it.",
+    "aya": "Sporty. Head to toe. It's not MY thing, but babe, you're "
+           "doing it properly, and properly is always hot.",
+    "mika": "Are you going running? You? On purpose? Who even ARE you? "
+            "...You look great, though!",
+}
+DENIM_REACT = {
+    "kenji": "Denim jacket, denim skirt, high-tops. That's... that's so "
+             "cool. You look like the main character in a band anime. "
+             "I'd watch it. I'd watch all of it.",
+    "ren": "Double denim. Brave. Usually a crime. On you, it's a style.",
+    "aya": "Double denim with black studs and high-tops. Okay, I see "
+           "you. That's a look and you KNOW it's a look.",
+    "yui": "You look like you'd know all the good cafés. And all the "
+           "good bands. I don't know any bands.",
+    "natsuki": "Okay, that's actually cool. Like, actually. Don't let it "
+               "go to your head.",
+    "mika": "Double denim! Very brave! Very cool! Very 'big sister wants "
+            "to borrow that jacket'!",
+}
 SET_TALK = (    # a whole set, the first time somebody sees you in it
     ("hearts", HEART_SET, HEART_REACT, "All those hearts! Somebody's in a "
      "good mood."),
     ("bows", BOW_SET, BOW_REACT, "So many bows! Is it your birthday?"),
+    ("pearls", PEARL_SET, PEARL_REACT, "Pearls and a black dress. Very "
+     "elegant!"),
+    ("red", RED_SET, RED_REACT, "Wow. That's a lot of red. In the best "
+     "way."),
+    ("team", TEAM_SET, TEAM_REACT, "All matching! Off for a run?"),
+    ("denim", DENIM_SET, DENIM_REACT, "Double denim! That's a brave look. "
+     "It works."),
 )
+# Whose favourite each set is: more hearts from them, the first time.
+SET_FAVE = {"hearts": "yui", "bows": "mika", "pearls": "ren", "red": "aya",
+            "team": "natsuki", "denim": "kenji"}
+SET_LOVE, SET_FAVE_LOVE = 2, 5
 ITEM_LOVE = {("kenji", "d_princess"): 6, ("kenji", "d_healer"): 5,
              ("kenji", "h_tiara"): 2, ("yui", "d_magical"): 6,
              ("ren", "k_boldlip"): 2, ("ren", "k_glam"): 2,
@@ -9946,7 +10067,8 @@ class Game(tilerpg.game.Game):
                     self.once(key + ":" + role):  # (even if seen today)
                 self.npc_say(mob, fill(lines.get(role, other), self.world))
                 if role in self.st["aff"]:
-                    self.love(role, 2)
+                    self.love(role, SET_FAVE_LOVE if SET_FAVE.get(key) ==
+                              role else SET_LOVE)
         if role not in REACT or not self.p["dressed"] or \
                 not self.today("react:" + role):
             return
@@ -11950,6 +12072,7 @@ def selftest():
         makeup_tests()
         rain_tests()
         phone_tests()
+        set_tests()
         play_tests()
     finally:
         SAVE_FILE = keep
@@ -13093,6 +13216,43 @@ def phone_tests():
     g.phone_tick()
     assert g.st["phone"][-1][2] == MIKA_LATE
     print("phone ok")
+
+
+def set_tests():
+    """The elegant, bold, sporty and cool sets: Style, a line from
+    everyone the first time, more from whoever loves it, and an
+    accomplishment each."""
+    sold = {it for stock in WEAR_SHOP.values() for it in stock}
+    for key, pieces, lines, other in SET_TALK:
+        for it in pieces:
+            assert it in CLOTHES and (it in sold or CLOTHES[it][6] <= 0 or
+                                      it in FIRST_WARDROBE or
+                                      CLOTHES[it][0] == "face"), it
+        assert key in SET_FAVE and SET_FAVE[key] in lines, key
+        assert key in {a[0] for a in ACCOMPLISHMENTS}, key
+    for st, bonus in SETS:
+        wear = {CLOTHES[it][0]: it for it in st}
+        assert outfit_style(wear) >= sum(CLOTHES[it][5] for it in st) + \
+            bonus - 1, st                   # (less a clash, at most)
+    g = headless_game(8)
+    clear(g)
+    for key, pieces in (("pearls", PEARL_SET), ("red", RED_SET),
+                        ("team", TEAM_SET), ("denim", DENIM_SET)):
+        for it in pieces:
+            if it not in g.p["wardrobe"]:
+                g.p["wardrobe"].append(it)
+        dress(g, {CLOTHES[it][0]: it for it in pieces})
+        fave = SET_FAVE[key]
+        g.st["aff"][fave] = 20
+        g.st["today"] = []
+        g.outfit_react(type("M", (), {"role": fave, "known": True})())
+        lines = dict((k, v) for k, p_, v, o in SET_TALK)[key]
+        assert lines[fave][:30] in " ".join(g.shell.log[-6:]), key
+        assert g.st["aff"][fave] >= 20 + SET_FAVE_LOVE, (key, g.st["aff"])
+        g.check_feats()
+        assert key in g.feats, key
+        clear(g)
+    print("sets ok")
 
 
 def past_night(g):

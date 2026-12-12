@@ -2222,7 +2222,25 @@ each thing on as you choose it:
   the pink bandeau with a little bow, the bow skirt, Twinkle's pink
   satin hair bow, and a matching bow tied round your neck (it counts as
   your necklace)
-- **Shoes**: your old sneakers (too big), canvas sneakers, Mary Janes
+- **Sets for the other styles**, each worth three Style, a line from
+  everyone the first time they see it, and an accomplishment. The first
+  time, the person it's made for gives five hearts instead of two:
+  - **elegant, the pearl set** (Ren's favourite): the little black dress,
+    a strand of pearls (new, ¥6,800 at Petal Boutique), pearl earrings
+    and black court shoes. Accomplishment: **Opera Night**
+  - **bold, the red set** (Aya's): a red satin slip dress (new, ¥8,800
+    at Petal Boutique), red stilettos, ruby-red drop earrings (new,
+    ¥3,200 at Twinkle) and Aya's bold red lip. **Red Alert**
+  - **sporty, the team set** (Natsuki's): the red track tank, track
+    pants, proper running shoes and a terry sweatband (both new, at
+    Second Chance). **Personal Best**
+  - **cool, double denim** (Kenji's): the denim jacket, the denim
+    microskirt, black canvas high-tops (new, Second Chance) and black
+    studs. **Double Denim**
+
+  The heart set is Yui's favourite and the bow set Mika's.
+- **Shoes**: your old sneakers (too big), canvas sneakers, running
+  shoes, black high-tops, Mary Janes
   with socks; heels (court shoes, red stilettos, gold strappy sandals,
   pink platforms); and boots (fluffy white, pink ankle boots with bows,
   brown knee-highs)
@@ -2539,11 +2557,12 @@ invites you in the middle of a shift, a lecture or an outing.
 
 ### Accomplishments
 
-Thirty-five of them, each a title and what you did to earn it: **Wrong Door**
+Thirty-nine of them, each a title and what you did to earn it: **Wrong Door**
 (walk into the men's room out of habit), **Unhooked**, **Shark Week**,
 **Moe Moe Kyun**, **Not Today** (get the creepy regular banned),
 **Peer Reviewed**, **Hello, Mum**, **Seren Supreme**, **Heart Eyes**,
-**Gift-Wrapped** (the whole bow set), **Dressed to Kill** (dress the
+**Gift-Wrapped** (the whole bow set), **Opera Night**, **Red Alert**,
+**Personal Best** and **Double Denim** (the other sets), **Dressed to Kill** (dress the
 way three different people want, on a date with each), **Drowned
 Rat**, **Borrowed Warmth** (wear somebody's jacket home in the rain,
 and give it back),
