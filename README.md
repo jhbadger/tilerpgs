@@ -24,6 +24,7 @@ code, so there are no image or sound files.
 | [Hand-Me-Downs](#hand-me-downs) | Sakuragaoka, a Japanese university town, three weeks of cherry blossom | its own: d20 under Nerve, Smarts or Style, and what you wear |
 | [Ghost Gambit](#ghost-gambit) | Sosnovka, a small town in the Republic of Lesovia, one tournament season in October | its own: real games of Gardner's 5x5 minichess, and what your parents think of you |
 | [Kalokairi](#kalokairi) | Glaronisi, a small Greek island, a summer with your grandparents | its own: a first course in Modern Greek, with less and less English |
+| [The Same Tuesday](#the-same-tuesday) | Saltmarsh Regis, an English seaside town, Tuesday the 14th of October, 1958, over and over | its own: no dice, six people's timetables, and what you remember |
 
 ## Running a game
 
@@ -93,6 +94,10 @@ The games need only Python 3 with Tk; there is nothing to install.
 ./kalokairi
 ```
 
+```bash
+./sametuesday
+```
+
 If Python reports `No module named '_tkinter'`, install your Python's Tk
 package (for example `brew install python-tk` on macOS with Homebrew Python,
 or `sudo apt install python3-tk` on Debian and Ubuntu).
@@ -137,8 +142,9 @@ Every game has a few things in common:
   Thinking a blue bottle with lilac smoke curling out of it, under the
   stars, Hand-Me-Downs a pink sundress on a hanger, with a red
   ribbon at its waist and cherry petals falling, Ghost
-  Gambit a white knight with a ghost behind it, and Kalokairi a white
-  house with a blue dome, by the sea. It is the window icon on every
+  Gambit a white knight with a ghost behind it, Kalokairi a white
+  house with a blue dome, by the sea, and The Same Tuesday a clock at
+  eight minutes to twelve, over flames. It is the window icon on every
   system, and the app icon on macOS.
 - **Self-test:** `./<game> --selftest` builds every map, room, level and
   tune of several generated games without opening a window.
@@ -2866,6 +2872,77 @@ for Buildozer.
 - `~/.kalokairi.json`: the saved game
 - `~/.cache/kalokairi/`: cached music and tiles
 - `kalokairi-android/`: made by `--build-android` (not kept in git)
+
+---
+
+## The Same Tuesday
+
+*Everyone in town has done this before. Only you've noticed.* An original
+story.
+
+Saltmarsh Regis, Tuesday the 14th of October, 1958. You get off the 7:10
+train, meaning to change. There's a grey sea, a tea room, and a pier with
+a clock on the end of it. At eight minutes to midnight the pier burns, the
+clock stops, and you get off the 7:10 train.
+
+This is the first version: one town, six people and one mystery, which is
+the same every game (but for the number of a safe).
+
+### The day
+
+A step takes half a minute and a question a whole one, and the day runs
+from ten past seven in the morning till midnight. The six go about it by
+timetable, walking every square of the way, and do just what they did
+yesterday, at the same minute, except for what you do about it. So follow
+them; be in the room; stand where you can hear.
+
+Talking to somebody makes them late, and whatever was waiting on them goes
+another way.
+
+### What you keep
+
+Your pockets empty every morning. Your notebook (**J**) doesn't:
+
+- **What you know**, and what you've still to find out
+- **The words** you've learned, which you can say to anybody from the start
+  of the next day. Choose them from the menu, or type them; you can't say
+  what you've no way of knowing
+- **A timetable** of who you've seen where, hour by hour, and, in small
+  letters, where they told you they'd be. An `!` is where those don't agree
+- **How each Tuesday ended**
+
+There's more than one way to stop what happens, and stopping it isn't
+always enough. There's also a train at twenty to ten. If you're stuck, put
+your penny in Madame Zara, in the arcade.
+
+### Keys
+
+| Key | Does |
+| --- | --- |
+| Arrows, WASD | move; walk into people to talk, and into things to look at them |
+| Space | wait a minute |
+| Z | wait longer, or until a time |
+| T | talk to whoever's beside you |
+| E | look at what's beside you |
+| J | your notebook |
+| I, M | your pockets; the map |
+| V, B, N, ? | sound, music, new game, help |
+
+Like the others, `./sametuesday --kivy` (or `SAMETUESDAY_UI=kivy`) plays in
+a Kivy window, and `./sametuesday --build-android` makes
+`sametuesday-android/` for Buildozer.
+
+`./sametuesday --selftest` also lets the day run by itself, and plays it
+through to each of its ends, once by somebody who begins by knowing
+nothing.
+
+### Files
+
+- `sametuesday`: the game
+- `tilerpg/`: the engine, shared with the other games
+- `~/.sametuesday.json`: the saved game
+- `~/.cache/sametuesday/`: cached music and tiles
+- `sametuesday-android/`: made by `--build-android` (not kept in git)
 
 ---
 

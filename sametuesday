@@ -1,0 +1,3839 @@
+#!/usr/bin/env python3
+"""The Same Tuesday: a seaside town that has the same day over and over, and
+the one person who's noticed, in Python, with Tk or Kivy.
+
+Standard library only.  The engine is the one the other tilerpgs share.
+There are no dice: what you know is all you have.
+
+Saltmarsh Regis, Tuesday the 14th of October, 1958.  You get off the 7:10
+train, meaning to change.  At eight minutes to midnight the pier burns,
+its clock stops, and you get off the 7:10 train.  Nobody else remembers.
+
+Six people go about the day by timetable (PLANS), walking every square of
+it, and it comes out the same every time, except for what you do.  Hold
+somebody up and they're late, and whatever waited on them goes another way.
+Your pockets empty every morning; your notebook doesn't.  It keeps what
+you've found out (FACTS), the words you can say to people, and who you've
+seen where and when.
+
+This is the first version: one mystery, always the same one.  The game is
+saved to ~/.sametuesday.json whenever you change place and when you quit,
+and resumed next time.
+
+Keys
+
+  Arrows / WASD move (walk into people to talk, and into things to look at
+  them); Space waits a minute, Z waits longer; T talks to whoever's beside
+  you; E looks at what's beside you; J the notebook; I your pockets; M the
+  map; ? help.
+
+The tiles are drawn by the code below.  --selftest builds every map and
+tune, lets the day run by itself, and plays it through to each of its
+ends, without opening a window.
+
+The engine it shares with the other tilerpgs is in tilerpg/, beside
+this script (copy the two together); what's here is the game's own.
+"""
+
+import datetime
+import math
+import os
+import random
+import re
+import sys
+from collections import deque
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import tilerpg                                  # noqa: E402
+from tilerpg.core import (                        # noqa: E402
+    ANDROID, blank, cap, DIRS, HOME_DIR, pack_bits, unpack_bits)
+from tilerpg.art import (                         # noqa: E402
+    art_pixels, bookshelf, disc, grid_of, planks, rect, roof, shade,
+    speckle, stone_blocks)
+from tilerpg.ui import F, MONO                    # noqa: E402
+from tilerpg.build import icon_mix, main          # noqa: E402
+from tilerpg.game import keys                     # noqa: E402
+
+tilerpg.use(globals())     # the engine reads the game's settings from here
+
+
+SAVE_FILE = os.path.join(HOME_DIR, ".sametuesday.json")
+
+# ── Time ─────────────────────────────────────────────────────────────────────
+#
+# A turn is a minute, and a step half of one, yours or anybody's.  Times in
+# the tables are written as the clock has them ("16:00") and kept as minutes
+# after midnight.
+
+START = datetime.datetime(1958, 10, 14, 7, 10)      # a Tuesday
+WEEKDAYS = ("Tuesday",) * 7
+
+
+def hm(s):
+    h, m = s.split(":")
+    return int(h) * 60 + int(m)
+
+
+def clock_text(m):
+    return "%d:%02d" % (m // 60 % 24, m % 60)
+
+
+T0 = hm("7:10")
+GATE_HOURS = (hm("9:00"), hm("17:00"))      # when the pier's open
+LOW_TIDE = hm("21:30")                      # the sand's bare from then
+DARK = hm("18:00")
+LIGHT_IT, LIGHT_IT_LATE = hm("23:40"), hm("23:46")
+STOPS = hm("23:52")                         # the clock, if the pier burns
+MIDNIGHT = 24 * 60
+TRAINS = (hm("8:05"), hm("12:40"), hm("17:15"), hm("21:40"))
+TRAIN_WAITS = 5                             # minutes it stands there
+
+# ── Terrain ──────────────────────────────────────────────────────────────────
+
+CITY_GROUND = {"road", "pavement", "prom", "grass", "path", "flowers", "lamp",
+               "sand", "wetsand", "deck", "ladder", "gate_open", "steps"}
+INSIDE_FLOOR = {"boards", "carpet", "lino", "flags", "platform", "mat"}
+WALKABLE = CITY_GROUND | INSIDE_FLOOR | {"exit"}
+OPAQUE = {"city": {"brick", "stucco", "stone", "glass", "roof_r", "roof_s",
+                   "roof_g", "roof_b", "tree", "door", "shelter", "white",
+                   "clockface", "hut", "hut7"} | {
+                       "sign_" + s for s in (
+                           "station", "police", "post", "cottage", "office",
+                           "tea", "hall", "arcade")},
+          "inside": {"wall", "window", "bookcase"}}
+SPRITES = set()                 # filled in when the art is drawn
+
+# ── The people, drawn ────────────────────────────────────────────────────────
+#
+# M a man and F a woman, O an old lady, P a constable in his helmet.  h hair,
+# y hair at the sides, k skin, e eyes, c coat, w collar, t tie or hat, p
+# trousers or skirt, s shoes.
+
+PERSON_SHAPES = {
+    "M": ("................", "......hhhh......", ".....hhhhhh.....",
+          "....hhhhhhhh....", ".....ykkkky.....", "......ekke......",
+          "......kkkk......", ".....ccwwcc.....", "....cccttccc....",
+          "...ccccttcccc...", "...ccccttcccc...", "...kcccccccck...",
+          ".....pppppp.....", ".....pp..pp.....", ".....pp..pp.....",
+          "....sss..sss...."),
+    "F": ("................", "................", "......hhhh......",
+          ".....hhhhhh.....", "....hhhhhhhh....", "....hykkkkyh....",
+          "....h.ekke.h....", "......kkkk......", ".....cccccc.....",
+          "....kcccccck....", "....kcccccck....", ".....cccccc.....",
+          "....pppppppp....", "...pppppppppp...", "...pppppppppp...",
+          "....sss..sss...."),
+    "O": ("................", "......hhh.......", ".....hhhhh......",
+          ".....hhhhhh.....", "....hhhhhhhh....", ".....ykkkky.....",
+          "......ekke......", "......kkkk......", ".....cwwwwc.....",
+          "....kccccccck...", "....kcccccc.t...", ".....cccccc.t...",
+          "....pppppppp....", "...pppppppppp...", "....pppppppp....",
+          ".....ss..ss....."),
+    "P": ("......tttt......", ".....tttttt.....", ".....tttttt.....",
+          "....tttttttt....", ".....ykkkky.....", "......ekke......",
+          "......kkkk......", ".....ccwwcc.....", "....cccwwccc....",
+          "...cccccccccc...", "...cccccccccc...", "...kcccccccck...",
+          ".....pppppp.....", ".....pp..pp.....", ".....pp..pp.....",
+          "....sss..sss...."),
+    # a flat cap, and a moustache
+    "A": ("................", "......tttt......", "....tttttttt....",
+          "....ttttttttt...", ".....ykkkky.....", "......ekke......",
+          "......hhhh......", ".....ccwwcc.....", "....cccwwccc....",
+          "...cccccccccc...", "...cccccccccc...", "...kcccccccck...",
+          ".....pppppp.....", ".....pp..pp.....", ".....pp..pp.....",
+          "....sss..sss...."),
+}
+
+
+def person(shape, hair, coat, pants="#3a3a44", shoes="#2a2420",
+           skin="#f0c8a0", tie=None, collar=None):
+    return (shape, {"h": hair, "y": hair, "k": skin, "e": "#1a1a1a",
+                    "c": coat, "w": collar or coat, "t": tie or coat,
+                    "p": pants, "s": shoes})
+
+
+PEOPLE = {
+    "you_m": person("M", "#4a3020", "#b8ac90", "#4a4a54", tie="#8a2a2a",
+                    collar="#f0ece0"),
+    "you_f": person("F", "#4a3020", "#c83a3a", "#8a2028"),
+    "arthur": person("A", "#d8d4cc", "#2a3a5a", "#2a2e3a", tie="#1e2a44",
+                     collar="#e8e4d8"),
+    "rose": person("F", "#a0522a", "#e8e0c8", "#4a7a6a"),
+    "edith": person("O", "#c8c4c0", "#3a5a8a", "#2a3a5a", tie="#8a5a2a",
+                    collar="#f0f0e8"),
+    "vera": person("F", "#1e1a1c", "#6a2a5a", "#3a1a34", skin="#f4d8bc"),
+    "dennis": person("M", "#2a2018", "#8a6a3a", "#3a4a6a", tie="#c8b890",
+                     collar="#c8b890"),
+    "frank": person("P", "#6a4a2a", "#1e2a50", "#1a2444", tie="#1a2040",
+                    collar="#c0c0c8"),
+}
+
+# ── Terrain, drawn ───────────────────────────────────────────────────────────
+
+
+def gravel(rng, base):
+    g = grid_of(base)
+    speckle(g, rng, [shade(base, 0.92), shade(base, 1.06)], 0.35)
+    return g
+
+
+SIGNS = {"station": ("#2a5a3a", "engine"), "police": ("#1a2a5a", "lamp"),
+         "post": ("#b02020", "letter"), "cottage": ("#4a6a7a", "house"),
+         "office": ("#5a2a4a", "coins"), "tea": ("#4a8a7a", "cup"),
+         "hall": ("#5a5a4a", "card"), "arcade": ("#d08a20", "star")}
+
+
+def draw_sign(sid):
+    bg, glyph = SIGNS[sid]
+    g = draw_terrain("white" if sid == "arcade" else "brick")
+    rect(g, 1, 2, 14, 13, "#2a2a2a")
+    rect(g, 2, 3, 13, 12, bg)
+    ink = "#f4f0e0"
+    if glyph == "engine":
+        rect(g, 4, 7, 11, 9, ink)
+        rect(g, 9, 5, 11, 6, ink)
+        rect(g, 5, 5, 5, 6, ink)
+        for x in (5, 8, 10):
+            g[10][x] = "#d0b050"
+    elif glyph == "lamp":
+        rect(g, 6, 4, 9, 9, "#4080e0")
+        rect(g, 7, 10, 8, 11, ink)
+    elif glyph == "letter":
+        rect(g, 4, 5, 11, 10, ink)
+        for i in range(4):
+            g[5 + i][4 + i] = g[5 + i][11 - i] = "#8a7a6a"
+    elif glyph == "house":
+        for i in range(4):
+            rect(g, 7 - i, 4 + i, 8 + i, 4 + i, ink)
+        rect(g, 5, 8, 10, 11, ink)
+        rect(g, 7, 9, 8, 11, bg)
+    elif glyph == "coins":
+        disc(g, 6, 8.5, 2.2, "#e0b840")
+        disc(g, 9.5, 6.5, 2.2, "#f0d060")
+    elif glyph == "cup":
+        rect(g, 4, 6, 9, 10, ink)
+        rect(g, 10, 7, 11, 7, ink)
+        rect(g, 11, 8, 11, 8, ink)
+        rect(g, 10, 9, 11, 9, ink)
+        rect(g, 3, 11, 10, 11, ink)
+        g[4][6] = g[5][7] = "#c0d8d0"
+    elif glyph == "card":
+        rect(g, 5, 4, 10, 11, ink)
+        for x, y in ((7, 6), (8, 6), (6, 7), (9, 7), (7, 7), (8, 7), (7, 8),
+                     (8, 8), (7, 9)):
+            g[y][x] = "#c02020"
+    elif glyph == "star":
+        for x, y in ((7, 4), (8, 4), (7, 5), (8, 5), (4, 6), (11, 6), (5, 7),
+                     (10, 7), (6, 6), (7, 6), (8, 6), (9, 6), (6, 7), (7, 7),
+                     (8, 7), (9, 7), (6, 8), (9, 8), (7, 8), (8, 8), (5, 10),
+                     (10, 10), (6, 9), (9, 9)):
+            g[y][x] = ink
+    return g
+
+
+def papered(base, stripe, dado="#5a4a3a"):
+    g = grid_of(base)
+    for x in range(0, 16, 4):
+        rect(g, x, 0, x, 11, stripe)
+    rect(g, 0, 12, 15, 12, shade(dado, 1.3))
+    rect(g, 0, 13, 15, 15, dado)
+    return g
+
+
+def clock_face(g, cx=7.5, cy=7.5, r=6):
+    """A clock at eight minutes to twelve."""
+    disc(g, cx, cy, r, "#3a3a3a")
+    disc(g, cx, cy, r - 1, "#f4f0dc")
+    for i in range(int(r) - 1):
+        g[int(cy - i * 0.9)][int(cx - i * 0.65)] = "#1a1a1a"     # minute
+    for i in range(int(r) - 3):
+        g[int(cy - i)][int(cx)] = "#1a1a1a"                      # hour
+    return g
+
+
+def draw_terrain(name, frame=0):
+    """The pixels of a terrain tile (a list of 16 rows of colours)."""
+    rng = random.Random(name + str(frame))
+    if name.startswith("sign_"):
+        return draw_sign(name[5:])
+    # ── the town ──
+    if name == "road":
+        return gravel(rng, "#5a5c62")
+    if name == "pavement":
+        g = gravel(rng, "#bcbab4")
+        rect(g, 0, 7, 15, 7, "#9c9a94")
+        rect(g, 7, 0, 7, 15, "#9c9a94")
+        return g
+    if name == "prom":
+        g = gravel(rng, "#d0c0a8")
+        for y in (0, 8):
+            rect(g, 0, y, 15, y, "#b4a48c")
+        return g
+    if name == "path":
+        return gravel(rng, "#c4b8a0")
+    if name in ("grass", "flowers", "tree"):
+        g = grid_of("#6a9460")
+        speckle(g, rng, ["#5c8454", "#78a26a", "#64905a"], 0.4)
+        if name == "flowers":
+            for _ in range(7):
+                x, y = rng.randrange(1, 15), rng.randrange(1, 15)
+                g[y][x] = rng.choice(("#e0a040", "#c04a4a", "#e8e0d0",
+                                      "#9a70b0"))
+        if name == "tree":
+            rect(g, 6, 10, 9, 15, "#5a4028")
+            disc(g, 7.5, 6, 6, "#a0702a")       # it's October
+            disc(g, 5.5, 5, 3, "#c08a36")
+            disc(g, 10, 8, 2, "#8a5a24")
+        return g
+    if name == "rails":
+        g = gravel(rng, "#6a645c")
+        for x in range(1, 16, 5):
+            rect(g, x, 2, x + 2, 13, "#4a3626")
+        rect(g, 0, 4, 15, 4, "#b0b4bc")
+        rect(g, 0, 11, 15, 11, "#b0b4bc")
+        return g
+    if name == "train":
+        g = draw_terrain("rails")
+        rect(g, 0, 1, 15, 14, "#5a2028")
+        rect(g, 0, 3, 15, 3, "#d8b860")
+        rect(g, 2, 5, 13, 9, "#f0e0a0" if not frame else "#e8d490")
+        rect(g, 7, 5, 8, 9, "#5a2028")
+        return g
+    if name == "lamp":
+        g = draw_terrain("prom")
+        rect(g, 7, 4, 8, 15, "#2a4a40")
+        disc(g, 7.5, 3, 2.5, "#f8f0b0" if frame else "#f0e490")
+        return g
+    if name == "brick":
+        return stone_blocks(rng, "#96584a", "#6a4038", 5, 3)
+    if name == "stone":
+        return stone_blocks(rng, "#a8a498", "#74706a", 6, 4)
+    if name == "stucco":
+        g = grid_of("#e4dccc")
+        speckle(g, rng, ["#d8d0c0", "#ece6d8"], 0.4)
+        return g
+    if name == "white":
+        g = grid_of("#f0ece4")
+        for x in range(0, 16, 4):
+            rect(g, x, 0, x, 15, "#cfd8d8")
+        return g
+    if name.startswith("roof_"):
+        return roof(rng, {"roof_r": "#a05040", "roof_s": "#5c6474",
+                          "roof_g": "#4a7a72", "roof_b": "#7a5a44"}[name])
+    if name == "glass":
+        g = grid_of("#f0ece4")
+        rect(g, 1, 1, 14, 14, "#88b0c4" if not frame else "#94bccc")
+        rect(g, 7, 1, 8, 14, "#f0ece4")
+        for i in range(4):
+            g[3 + i][3 + i] = "#dcf0f8"
+        return g
+    if name == "door":
+        g = grid_of("#3a3028")
+        rect(g, 2, 0, 13, 15, "#2a5a5a")
+        rect(g, 4, 2, 11, 7, "#88b0c4")
+        g[9][11] = "#f0d040"
+        return g
+    if name == "clockface":
+        return clock_face(draw_terrain("white"))
+    if name == "railing":
+        g = draw_terrain("prom")
+        rect(g, 0, 4, 15, 5, "#3a6a64")
+        rect(g, 0, 10, 15, 10, "#3a6a64")
+        for x in range(1, 16, 4):
+            rect(g, x, 4, x, 14, "#4a7a74")
+        return g
+    if name == "steps":
+        g = grid_of("#c8b89c")
+        for y in range(0, 16, 4):
+            rect(g, 0, y, 15, y, "#8a7a64")
+        return g
+    if name == "sand":
+        g = grid_of("#dcc890")
+        speckle(g, rng, ["#ccb880", "#e8d6a0", "#c0aa74"], 0.3)
+        return g
+    if name == "wetsand":
+        g = grid_of("#a8946c")
+        speckle(g, rng, ["#9a8860", "#b4a078", "#8a9a98"], 0.3)
+        return g
+    if name == "sea":
+        g = grid_of("#3c6a80")
+        for y in range(1 + frame, 16, 4):
+            for x in range((y * 3) % 5, 16, 6):
+                rect(g, x, y, min(15, x + 2), y, "#6a98a8")
+        return g
+    if name == "deck":
+        return planks(rng, "#a08a6c", "#6c5a44")
+    if name == "pierrail":
+        g = draw_terrain("sea")
+        rect(g, 5, 0, 10, 15, "#8a745a")
+        rect(g, 7, 0, 8, 15, "#e8e4dc")
+        for y in range(1, 16, 5):
+            rect(g, 5, y, 10, y + 1, "#e8e4dc")
+        return g
+    if name == "ladder":
+        g = draw_terrain("deck")
+        rect(g, 3, 0, 4, 15, "#4a4e54")
+        rect(g, 11, 0, 12, 15, "#4a4e54")
+        for y in range(1, 16, 3):
+            rect(g, 4, y, 11, y, "#6a7078")
+        return g
+    if name in ("gate_open", "gate_shut"):
+        g = draw_terrain("deck")
+        rect(g, 0, 0, 1, 15, "#2a4a40")
+        rect(g, 14, 0, 15, 15, "#2a4a40")
+        if name == "gate_shut":
+            for x in range(2, 14, 2):
+                rect(g, x, 1, x, 14, "#2a4a40")
+            rect(g, 2, 7, 13, 8, "#2a4a40")
+            rect(g, 7, 7, 8, 10, "#d0b040")
+        return g
+    if name == "shelter":
+        g = draw_terrain("prom")
+        rect(g, 0, 2, 15, 13, "#2f6a60")
+        rect(g, 0, 2, 15, 4, "#e8e4dc")
+        rect(g, 2, 6, 6, 10, "#7aa0a4")
+        rect(g, 9, 6, 13, 10, "#7aa0a4")
+        return g
+    if name in ("bench", "lilybench"):
+        g = draw_terrain("prom")
+        rect(g, 1, 6, 14, 8, "#8a5a2a")
+        rect(g, 1, 4, 14, 4, "#6a4a2a")
+        rect(g, 2, 9, 2, 12, "#3a3a3a")
+        rect(g, 13, 9, 13, 12, "#3a3a3a")
+        if name == "lilybench":
+            rect(g, 6, 4, 9, 5, "#e0c050")
+        return g
+    if name == "tideboard":
+        g = draw_terrain("prom")
+        rect(g, 2, 1, 13, 10, "#2a4a40")
+        rect(g, 3, 2, 12, 9, "#f0ecd8")
+        for y in (3, 5, 7):
+            rect(g, 4, y, 11, y, "#6a7a8a")
+        rect(g, 7, 11, 8, 15, "#2a4a40")
+        return g
+    if name in ("hut", "hut7"):
+        g = draw_terrain("sand")
+        c = rng.choice(("#5a8ab0", "#c86a5a", "#d8b050", "#6aa080")) \
+            if name == "hut" else "#b04a4a"
+        for x in range(1, 15):
+            rect(g, x, 3, x, 15, c if x % 3 else shade(c, 1.25))
+        for i in range(4):
+            rect(g, 6 - 2 * i, i, 9 + 2 * i, i, "#f0ece4")
+        rect(g, 5, 7, 10, 15, "#f0ece4")
+        if name == "hut7":
+            rect(g, 6, 9, 9, 9, "#3a3a3a")
+            for i in range(4):
+                g[10 + i][9 - i // 2] = "#3a3a3a"
+        return g
+    if name == "fire":
+        g = draw_terrain("deck")
+        for x in range(16):
+            h = rng.randrange(6, 16)
+            for y in range(16 - h, 16):
+                k = (y - (16 - h)) / h
+                g[y][x] = "#f8e070" if k > 0.7 else "#f09020" if k > 0.35 \
+                    else "#d04018"
+        return g
+    # ── indoors ──
+    if name == "boards":
+        return planks(rng, "#b08c62", "#84643e")
+    if name == "carpet":
+        g = grid_of("#6a3a4e")
+        speckle(g, rng, ["#5c3042", "#784658"], 0.3)
+        return g
+    if name == "lino":
+        g = grid_of("#ccd0c4")
+        for y in range(16):
+            for x in range(16):
+                if (x // 8 + y // 8) % 2:
+                    g[y][x] = "#b4c4b8"
+        return g
+    if name == "flags":
+        return stone_blocks(rng, "#8a867c", "#66625a", 8, 8)
+    if name == "platform":
+        g = gravel(rng, "#a8a49a")
+        rect(g, 0, 0, 15, 0, "#8a867c")
+        return g
+    if name in ("mat", "mat_letter"):
+        g = draw_terrain("lino")
+        rect(g, 1, 4, 14, 14, "#7a5c34")
+        speckle(g, rng, ["#7a5c34"], 0.02)
+        if name == "mat_letter":
+            rect(g, 4, 6, 11, 11, "#f4f0e0")
+            rect(g, 9, 7, 10, 8, "#b02020")
+        return g
+    if name == "wall":
+        return papered("#d4ccb0", "#c4bca0")
+    if name == "window":
+        g = draw_terrain("wall")
+        rect(g, 2, 1, 13, 10, "#f4f4f4")
+        rect(g, 3, 2, 12, 9, "#98bccc")
+        rect(g, 7, 2, 8, 9, "#f4f4f4")
+        return g
+    if name == "exit":
+        g = draw_terrain("boards")
+        rect(g, 2, 0, 13, 15, "#2a5a5a")
+        rect(g, 4, 2, 11, 8, "#98bccc")
+        return g
+    if name == "counter":
+        g = grid_of("#6a4632")
+        rect(g, 0, 0, 15, 4, "#c8b494")
+        rect(g, 0, 5, 15, 5, "#4a2e20")
+        return g
+    if name == "urn":
+        g = draw_terrain("counter")
+        rect(g, 4, 1, 11, 11, "#b8bcc4")
+        rect(g, 5, 0, 10, 0, "#8a8e96")
+        rect(g, 7, 9, 8, 13, "#6a6e76")
+        rect(g, 5, 2, 5, 9, "#e8ecf0")
+        return g
+    if name == "stove":
+        g = grid_of("#2e2e32")
+        rect(g, 1, 1, 14, 14, "#3e3e44")
+        for cx in (4.5, 11):
+            disc(g, cx, 4.5, 2.5, "#1e1e20")
+        rect(g, 3, 9, 12, 13, "#e07020" if frame else "#c85a18")
+        return g
+    if name == "bookcase":
+        return bookshelf(rng)
+    if name == "pigeonholes":
+        g = grid_of("#6a4a30")
+        for y in range(1, 16, 5):
+            for x in range(1, 16, 5):
+                rect(g, x, y, x + 3, y + 3, "#3a2618")
+                if rng.random() < 0.6:
+                    rect(g, x, y + 1, x + 2, y + 3, "#e8e0cc")
+        return g
+    if name == "table":
+        g = draw_terrain("boards")
+        rect(g, 1, 3, 14, 12, "#f0ece0")
+        for x in range(1, 15):
+            for y in range(3, 13):
+                if (x // 2 + y // 2) % 2:
+                    g[y][x] = "#c85a5a"
+        return g
+    if name == "cardtable":
+        g = draw_terrain("boards")
+        rect(g, 1, 3, 14, 12, "#2e6a48")
+        for x, y in ((3, 5), (8, 4), (10, 8), (5, 9)):
+            rect(g, x, y, x + 1, y + 2, "#f4f0e8")
+        return g
+    if name == "chair":
+        g = draw_terrain("boards")
+        rect(g, 4, 3, 11, 5, "#6a3a1a")
+        rect(g, 4, 6, 11, 11, "#8a5a2a")
+        return g
+    if name == "seat":
+        g = draw_terrain("platform")
+        rect(g, 1, 4, 14, 5, "#2a5a3a")
+        rect(g, 1, 7, 14, 9, "#3a6a48")
+        rect(g, 2, 10, 2, 13, "#3a3a3a")
+        rect(g, 13, 10, 13, 13, "#3a3a3a")
+        return g
+    if name == "armchair":
+        g = draw_terrain("carpet")
+        rect(g, 2, 2, 13, 14, "#4a6a5a")
+        rect(g, 4, 6, 11, 12, "#5c7c6a")
+        return g
+    if name == "bed":
+        g = draw_terrain("boards")
+        rect(g, 1, 1, 14, 14, "#f0ece4")
+        rect(g, 1, 6, 14, 14, "#4a6a8a")
+        rect(g, 2, 2, 7, 4, "#ffffff")
+        return g
+    if name == "desk":
+        g = draw_terrain("boards")
+        rect(g, 0, 3, 15, 11, "#6a4a2a")
+        rect(g, 3, 4, 7, 8, "#f0ecd8")
+        rect(g, 10, 4, 12, 7, "#2a2a2a")
+        return g
+    if name == "plant":
+        g = draw_terrain("boards")
+        rect(g, 5, 10, 10, 15, "#a0603a")
+        disc(g, 7.5, 6, 4.5, "#4a7a4a")
+        disc(g, 6, 5, 2, "#62945a")
+        return g
+    if name == "safe":
+        g = draw_terrain("wall")
+        rect(g, 1, 1, 14, 15, "#3a4440")
+        rect(g, 2, 2, 13, 14, "#4e5a54")
+        disc(g, 7.5, 8, 3, "#c8ccc4")
+        disc(g, 7.5, 8, 1, "#3a4440")
+        return g
+    if name == "noticeboard":
+        g = draw_terrain("wall")
+        rect(g, 1, 1, 14, 11, "#a07a4a")
+        for x, y in ((2, 2), (8, 2), (5, 6)):
+            rect(g, x, y, x + 5, y + 4, "#f4f0e0")
+            rect(g, x + 2, y + 1, x + 3, y + 2, "#3a3a3a")
+        return g
+    if name == "photo":
+        g = draw_terrain("wall")
+        rect(g, 3, 1, 12, 10, "#8a6a3a")
+        rect(g, 4, 2, 11, 9, "#d8ccb0")
+        for x, c in ((5, "#4a4034"), (7, "#8a7a60"), (9, "#5a5040")):
+            rect(g, x, 4, x + 1, 5, "#f0e4cc")
+            rect(g, x, 6, x + 1, 9, c)
+        return g
+    if name in ("zara", "machine"):
+        g = draw_terrain("boards")
+        c = "#8a2a4a" if name == "zara" else "#2a5a7a"
+        rect(g, 2, 0, 13, 15, c)
+        rect(g, 3, 1, 12, 8, "#f0d890" if not frame else "#f8e8b0")
+        if name == "zara":
+            rect(g, 5, 2, 10, 3, "#6a3a9a")
+            rect(g, 6, 4, 9, 6, "#e0b890")
+            g[5][6] = g[5][9] = "#1a1a1a"
+            rect(g, 4, 7, 11, 8, "#6a3a9a")
+        else:
+            disc(g, 7.5, 4.5, 2.5, "#c04030")
+        rect(g, 7, 11, 8, 11, "#d0b040")
+        return g
+    if name == "works":
+        g = grid_of("#4a4038")
+        for cx, cy, r in ((5, 5, 4), (11, 9, 3.6), (4, 12, 2.6)):
+            disc(g, cx, cy, r, "#c09a40")
+            disc(g, cx, cy, r - 1.6, "#8a6c28")
+        if frame:
+            g[2][11] = g[3][12] = "#f0d880"
+        rect(g, 13, 0, 14, 6 + 2 * frame, "#b0b4bc")
+        return g
+    if name == "oillamp":
+        g = draw_terrain("boards")
+        rect(g, 4, 10, 11, 15, "#6a4a2a")
+        disc(g, 7.5, 6, 3.5, "#f8e8a0" if frame else "#f0d880")
+        rect(g, 6, 9, 9, 10, "#c09a40")
+        return g
+    if name == "piano":
+        g = draw_terrain("boards")
+        rect(g, 0, 1, 15, 13, "#3a2418")
+        rect(g, 1, 8, 14, 10, "#f4f0e8")
+        for x in range(2, 15, 3):
+            g[8][x] = "#1a1a1a"
+        return g
+    raise KeyError(name)
+
+
+TERRAIN = ["road", "pavement", "prom", "path", "grass", "flowers", "tree",
+           "rails", "train", "lamp", "brick", "stone", "stucco", "white",
+           "roof_r", "roof_s", "roof_g", "roof_b", "glass", "door",
+           "clockface", "railing", "steps", "sand", "wetsand", "sea", "deck",
+           "pierrail", "ladder", "gate_open", "gate_shut", "shelter", "bench",
+           "lilybench", "tideboard", "hut", "hut7", "fire", "boards",
+           "carpet", "lino", "flags", "platform", "mat", "mat_letter", "wall",
+           "window", "exit", "counter", "urn", "stove", "bookcase",
+           "pigeonholes", "table", "cardtable", "chair", "seat", "armchair", "bed",
+           "desk", "plant", "safe", "noticeboard", "photo", "zara", "machine",
+           "works", "oillamp", "piano"] + ["sign_" + s for s in SIGNS]
+ANIMATED_TERRAIN = {"train", "lamp", "glass", "sea", "fire", "stove", "zara",
+                    "machine", "works", "oillamp"}
+
+
+def all_tiles():
+    """name -> pixel rows, for every tile and animation frame."""
+    tiles = {}
+    for name in TERRAIN:
+        tiles[name] = draw_terrain(name)
+        if name in ANIMATED_TERRAIN:
+            tiles[name + "@1"] = draw_terrain(name, 1)
+    for name, (shape, pal) in PEOPLE.items():
+        px = art_pixels(pal, PERSON_SHAPES[shape])
+        tiles[name] = px
+        tiles[name + "@1"] = px[1:] + [[None] * 16]     # a bob: up a pixel
+        SPRITES.add(name)
+    return tiles
+
+
+# ── Areas ────────────────────────────────────────────────────────────────────
+
+
+class Area:
+    """A map: the town, or a building in it."""
+
+    def __init__(self, kind, key, grid, name, edge=None):
+        self.kind, self.key, self.grid, self.name = kind, key, grid, name
+        self.h, self.w = len(grid), len(grid[0])
+        self.edge = edge
+        self.dark = False
+        self.mobs = []
+        self.items = {}
+        self.links = {}         # (x, y) of a door -> ("bld", site)
+        self.labels = {}        # (x, y) -> what it is
+        self.skin = {}
+        self.seen = bytearray(self.w * self.h)
+        self.opaque = OPAQUE[kind]
+        self.start = (0, 0)
+        self.site = None
+        self.spots = {}         # role -> where they stand
+        self.lit = set()
+
+    def inside(self, x, y):
+        return 0 <= x < self.w and 0 <= y < self.h
+
+    def mob_at(self, x, y):
+        for m in self.mobs:
+            if m.x == x and m.y == y:
+                return m
+        return None
+
+
+class Mob:
+    """One of the six.  Where they stand is worked out from the clock every
+    turn (Game.settle)."""
+    hostile = False
+    boss = False
+    ally = False
+    roam = None
+
+    def __init__(self, role, x, y):
+        self.role = self.tile = role
+        self.name = NAMES[role]
+        self.x, self.y = x, y
+
+
+# ── Saltmarsh Regis ──────────────────────────────────────────────────────────
+#
+# The High Street runs along the top, with the railway behind it; a street
+# leads down from it to the promenade and the pier, which goes out south
+# into the sea: the arcade in the middle, the clock-house at the end.
+
+CITY_W, CITY_H = 60, 42
+SITES = {   # site: name, x0, x1 (its frontage), front row, back row, wall, roof
+    "station": ("the railway station", 3, 11, 8, 3, "brick", "roof_s"),
+    "police": ("the police house", 15, 21, 8, 3, "brick", "roof_s"),
+    "post": ("the post office", 25, 31, 8, 3, "stucco", "roof_r"),
+    "cottage": ("Arthur Pell's cottage", 43, 48, 8, 3, "stone", "roof_s"),
+    "office": ("the Pier Company office", 5, 11, 13, 17, "stone", "roof_b"),
+    "tea": ("Rose's Tea Rooms", 17, 24, 13, 17, "stucco", "roof_g"),
+    "hall": ("the Mission Hall", 36, 43, 13, 17, "brick", "roof_b"),
+    "arcade": ("the Penny Arcade", 28, 32, 27, 31, "white", "roof_r"),
+    "clock": ("the clock-house", 28, 32, 36, 40, "white", "roof_g"),
+}
+HOUSES = ((34, 40, 8, 3, "stucco", "roof_g"), (52, 57, 8, 3, "stucco",
+                                               "roof_r"),
+          (49, 56, 13, 17, "brick", "roof_s"))      # nobody's in, to you
+PIER_X = (26, 34)
+GATE = (30, 22)
+LADDER = (34, 33)
+LILY = (22, 19)
+TIDEBOARD = (34, 20)
+HUTS = range(46, 56)
+HUT7 = (52, 23)
+SHELTER = range(8, 14)
+WET = (range(35, 44), range(26, 38))
+
+
+def make_city():
+    g = blank(CITY_W, CITY_H, "grass")
+    rng = random.Random(1958)
+    for x in range(CITY_W):
+        g[0][x] = "tree" if x % 4 else "grass"
+        g[1][x] = "rails"
+        g[2][x] = "path"
+        for y in (9, 12):
+            g[y][x] = "pavement"
+        for y in (10, 11):
+            g[y][x] = "road"
+        g[18][x] = "flowers" if rng.random() < 0.3 else "grass"
+        for y in (19, 20, 21):
+            g[y][x] = "prom"
+        g[22][x] = "railing"
+        for y in (23, 24, 25):
+            g[y][x] = "sand"
+        for y in range(26, CITY_H):
+            g[y][x] = "sea"
+    for y in range(3, 18):
+        g[y][0] = g[y][CITY_W - 1] = "tree"
+    for x in (2, 14, 33, 48, 58):
+        g[9][x] = "lamp"
+    for x in (3, 16, 27, 36, 47, 57):
+        g[21][x] = "lamp"
+    for cols in ((1, 2, 3), (13, 14, 15), range(26, 35), (45, 46, 47)):
+        for x in cols:
+            for y in range(13, 19):
+                g[y][x] = "path"
+    g[14][28] = g[16][32] = "tree"
+    area = Area("city", ("city",), g, "Saltmarsh Regis", edge="sea")
+    # the pier
+    for y in range(22, CITY_H):
+        for x in range(PIER_X[0], PIER_X[1] + 1):
+            g[y][x] = "pierrail" if x in PIER_X or y == CITY_H - 1 else \
+                "deck"
+    for x in range(PIER_X[0], PIER_X[1] + 1):
+        g[22][x] = "white"
+    g[GATE[1]][GATE[0]] = "gate_shut"
+    g[LADDER[1]][LADDER[0]] = "ladder"
+    blocks = [(sid,) + s for sid, s in SITES.items()] + \
+        [(None, None) + h for h in HOUSES]
+    for sid, name, x0, x1, front, back, wall, rf in blocks:
+        for y in range(min(front, back), max(front, back) + 1):
+            for x in range(x0, x1 + 1):
+                g[y][x] = wall if y in (front, back) else rf
+        dx = (x0 + x1) // 2
+        for x in range(x0, x1 + 1):
+            if x not in (dx, dx + 1) and (x - x0) % 2:
+                g[front][x] = "glass"
+        g[front][dx] = "door"
+        if not sid:
+            continue
+        g[front][dx + 1] = "sign_" + sid if sid in SIGNS else "clockface"
+        area.links[(dx, front)] = ("bld", sid)
+        area.labels[(dx, front)] = name
+    for x in (20, 42):
+        g[22][x] = "steps"
+    for x in SHELTER:
+        g[20][x] = "shelter"
+    g[LILY[1]][LILY[0]] = "lilybench"
+    g[19][39] = g[19][53] = "bench"
+    g[TIDEBOARD[1]][TIDEBOARD[0]] = "tideboard"
+    for x in HUTS:
+        g[23][x] = "hut"
+    g[HUT7[1]][HUT7[0]] = "hut7"
+    area.labels[(SHELTER[2], 20)] = "the shelter"
+    area.labels[LILY] = "a bench"
+    area.labels[HUT7] = "the beach huts"
+    area.labels[GATE] = "the pier"
+    area.start = (7, 9)
+    area.lit = {(x + dx, y + dy) for y in range(area.h)
+                for x in range(area.w) if g[y][x] == "lamp"
+                for dx in range(-4, 5) for dy in range(-4, 5)
+                if abs(dx) + abs(dy) <= 5}
+    area.lit |= {(x, y) for x in range(27, 34) for y in range(33, 37)}
+    return area
+
+
+# ── Inside ───────────────────────────────────────────────────────────────────
+#
+# Rooms as pictures.  E is the front door, and 1 to 6 where each of the six
+# stands there: Arthur, Rose, Edith, Vera, Dennis, Frank.
+
+ROLES = ("arthur", "rose", "edith", "vera", "dennis", "frank")
+ROOM_TILES = {"W": "wall", "w": "window", "E": "exit", ",": "boards",
+              "_": "carpet", ".": "lino", ":": "flags", "r": "rails",
+              "p": "platform", "=": "counter", "b": "bookcase",
+              "h": "pigeonholes", "u": "urn", "S": "stove", "T": "table",
+              "c": "chair", "e": "seat", "a": "armchair", "B": "bed", "d": "desk",
+              "P": "plant", "X": "safe", "N": "noticeboard", "F": "photo",
+              "Z": "zara", "m": "machine", "K": "works", "L": "oillamp",
+              "k": "cardtable", "I": "piano", "M": "mat"}
+ROOMS = {
+    "station": ("platform", ("rrrrrrrrrrrrrrrr",
+                             "pppppppppppppppp",
+                             "pepp6ppp23ppeppp",
+                             "pppppppppppppppp",
+                             "WWNWWWW:WWwWwWWW",
+                             "Wb:::::::::::::W",
+                             "Wb:::::::::=:::W",
+                             "WWWWWWWEWWWWWWWW")),
+    "post": ("lino", ("WWWWWWWWWWWW",
+                      "Whhh.3...hhW",
+                      "W=======...W",
+                      "W..........W",
+                      "WP.6....N.PW",
+                      "WWWWWEWWWWWW")),
+    "police": ("lino", ("WWWWWWWWWWWW",
+                        "WN.bb..bb..W",
+                        "W...d6..5..W",
+                        "W..........W",
+                        "Wc.c..3..4PW",
+                        "WWWWWEWWWWWW")),
+    "cottage": ("boards", ("WWWFWWWWWWWW",
+                           "WB,,,,__a_SW",
+                           "W,,,,,_1__,W",
+                           "W,Tc,,____,W",
+                           "Wb,,,,,,,,PW",
+                           "WWWWWEWWWWWW")),
+    "tea": ("lino", ("WWWWWWWWWWWWWW",
+                     "WS......2..bPW",
+                     "W.=====u====.W",
+                     "W............W",
+                     "W.T3..T4..T5.W",
+                     "W............W",
+                     "WP....M.....PW",
+                     "WWwWwWEWwWwWWW")),
+    "office": ("boards", ("WWWWWWXWWWWW",
+                          "Wb,,,4,,,,bW",
+                          "Wb,,dd,,,,bW",
+                          "W,,,,,,,,,,W",
+                          "WN,,3,,,,c,W",
+                          "WP,,,,,,,,PW",
+                          "WWWwWEWwWWWW")),
+    "hall": ("boards", ("WWWWWWWWWWWWWWWW",
+                        "WI,,,,,,,,==2,SW",
+                        "W,,,,,,,,,,,,,,W",
+                        "W,ck3,,4kc,,ck,W",
+                        "W,,,,,,,,,,,,,,W",
+                        "W,ckc,,ckc6,c5,W",
+                        "WN,,,,,,,,,,,,PW",
+                        "WWWwWwWEWwWwWWWW")),
+    "arcade": ("boards", ("WwWWWWWWWWWwW",
+                          "W,m,m,m,m,m,W",
+                          "W,,,,,,,,,,,W",
+                          "WZ,,,5,,4,,mW",
+                          "W,,,,,,,6,,,W",
+                          "W,m,m,,m,m,,W",
+                          "WWWWWWEWWWWWW")),
+    "clock": ("boards", ("WWWWWKKWWWWW",
+                         "W,,,,,,,,,,W",
+                         "WL,1,,2,,,cW",
+                         "W,,,,,,,,,,W",
+                         "WWwWWEWWwWWW")),
+}
+
+
+def make_interior(sid):
+    floor, rows = ROOMS[sid]
+    w, h = len(rows[0]), len(rows)
+    g = blank(w, h, floor)
+    area = Area("inside", ("bld", sid), g, SITES[sid][0])
+    area.site = sid
+    for y, row in enumerate(rows):
+        if len(row) != w:
+            raise ValueError("%s row %d" % (sid, y))
+        for x, ch in enumerate(row):
+            if ch.isdigit():
+                area.spots[ROLES[int(ch) - 1]] = (x, y)
+                continue
+            g[y][x] = ROOM_TILES[ch]
+            if ch == "E":
+                area.start = (x, y - 1)
+    return area
+
+
+# ── The day ──────────────────────────────────────────────────────────────────
+#
+# Where each of them sets off for, and when.  They walk there, square by
+# square, at your own pace.  A time with a + after it is kept whatever
+# happens; the others slip if somebody's held up before them.
+
+PLACES = {  # place: a building, or squares of the town; its two letters
+    "station": ("bld", "ST"), "post": ("bld", "PO"), "police": ("bld", "PS"),
+    "cottage": ("bld", "CO"), "tea": ("bld", "TR"), "office": ("bld", "OF"),
+    "hall": ("bld", "MH"), "arcade": ("bld", "AR"), "clock": ("bld", "CH"),
+    "gate": ({"arthur": (31, 21), "edith": (29, 21), "frank": (29, 20)},
+             "PG"),
+    "bench": ({"arthur": (22, 20)}, "BE"),
+    "shelter": ({"vera": (10, 21), "dennis": (11, 21)}, "SH"),
+    "hut": ({"dennis": (52, 24)}, "HU"),
+    "home_v": ((54, 9), "--"), "home_d": ((52, 12), "--"),
+    "home_e": ((28, 9), "--"),
+}
+PLACE_NAMES = (("ST", "station"), ("PO", "post office"),
+               ("PS", "police house"), ("CO", "Arthur's cottage"),
+               ("TR", "tea rooms"), ("OF", "Pier Company office"),
+               ("MH", "Mission Hall"), ("AR", "arcade"),
+               ("CH", "clock-house"), ("PG", "pier gate"), ("BE", "bench"),
+               ("SH", "shelter"), ("HU", "beach huts"), ("..", "walking"))
+PLANS = {
+    "arthur": "cottage, 8:30 gate, 13:00+ bench, 13:35+ gate, 17:00+ clock, "
+              "18:00+ cottage, 20:45+ clock",
+    "rose": "tea, 9:10+ station, 9:28+ tea, 18:30+ hall, 22:30+ tea",
+    "edith": "station, 7:20 post, 8:25 tea, 8:40 office, 8:55 police, "
+             "9:08 gate, 9:25 post, 13:00+ tea, 13:40+ post, 17:45+ home_e, "
+             "18:45+ hall, 23:05+ home_e",
+    "vera": "home_v, 8:20+ office, 12:30+ tea, 13:30+ office, 15:35+ "
+            "shelter, 16:20+ office, 17:45+ home_v, 18:40+ hall",
+    "dennis": "home_d, 7:55+ tea, 8:50+ arcade, 15:35+ shelter, 16:20+ hut, "
+              "16:55+ tea, 18:00+ home_d, 22:35+ hut, 23:20+ arcade",
+    "frank": "station, 7:30+ police, 10:00+ gate, 10:40+ police, 14:00+ "
+             "post, 14:30+ police, 18:45+ hall, 21:00+ station, 21:50+ "
+             "police",
+}
+
+
+def day_plan(role):
+    """[[minute, place, kept], ...], the first where they begin."""
+    stops = [s.split() for s in PLANS[role].split(",")]
+    out = [[0, stops[0][0], 1]]
+    for when, place in stops[1:]:
+        out.append([hm(when.rstrip("+")), place, int(when.endswith("+"))])
+    return out
+
+
+NAMES = {"arthur": "Arthur Pell", "rose": "Rose Tully",
+         "edith": "Edith Noakes", "vera": "Vera Lomax",
+         "dennis": "Dennis Crake", "frank": "Constable Bright"}
+FIRST = {"arthur": "Arthur", "rose": "Rose", "edith": "Edith",
+         "vera": "Vera", "dennis": "Dennis", "frank": "Frank"}
+JOBS = {"arthur": "the keeper of the pier", "rose": "who runs the tea rooms",
+        "edith": "the postmistress", "vera": "who owns the pier",
+        "dennis": "who mends the machines in the arcade",
+        "frank": "the constable"}
+
+
+def generate_world(seed):
+    """A new Tuesday.  (One mystery so far; only the safe's number is
+    dealt.)"""
+    rng = random.Random(seed)
+    return {"seed": seed, "number": "%d-%d-%d" % (
+        rng.randrange(10, 40), rng.randrange(40, 70), rng.randrange(70, 99))}
+
+
+# ── What there is to know ────────────────────────────────────────────────────
+#
+# Each is a line in the notebook, for good.  Some are also a word you can say
+# to people, from then on.
+
+FACTS = {
+    "fire": ("FIRE", "The pier burns, late at night. At eight minutes to "
+             "midnight its clock stops, and I'm on the platform, and it's "
+             "ten past seven in the morning. Nobody else remembers."),
+    "lamp": ("", "There was a lamp lit in the clock-house window when it "
+             "burned. Somebody's in there."),
+    "daughter": ("", "Rose Tully, at the tea rooms, is Arthur Pell's "
+                 "daughter. They haven't spoken in nine years."),
+    "lily": ("LILY", "Lily Pell, Arthur's wife and Rose's mother, died in "
+             "October 1949. There's a bench to her on the promenade: SHE "
+             "LIKED TO HEAR IT STRIKE."),
+    "blame": ("", "Arthur was out on the pier winding the clock when Lily "
+              "died. Rose has never forgiven him."),
+    "strike": ("STRIKE", "Lily SENT him. The clock had run down, and she "
+               "wanted to hear it strike once more. She heard it. Rose "
+               "doesn't know: he never told her."),
+    "letter": ("LETTER", "Edith brings Rose a letter in Arthur's hand with "
+               "the morning post. Rose puts it in her apron, unopened, and "
+               "at six it goes in the stove."),
+    "waiting": ("WAITING", "Arthur will be in the clock-house till midnight, "
+                "waiting for Rose. That's what the letter says. Nobody else "
+                "knows he's up there: they think he goes home at nine."),
+    "wound": ("", "Arthur winds the clock at midnight, every night. He's "
+              "never missed."),
+    "unwound": ("", "No fire, and it made no difference. Rose didn't come, "
+                "and Arthur let the clock run down. If nobody winds it at "
+                "midnight, Tuesday doesn't end."),
+    "burnt": ("", "Rose got him out, and the clock burned without them. "
+              "With no clock to wind, Tuesday doesn't end."),
+    "thick": ("SHELTER", "Edith says Vera Lomax and Dennis Crake meet in "
+              "the shelter on the promenade, Tuesdays at four."),
+    "hush": ("", "Vera and Dennis stop talking if they can see me. But the "
+             "shelter has two sides."),
+    "plan": ("PLAN", "Vera is paying Dennis a hundred pounds to burn the "
+             "pier tonight. He lights it at twenty to twelve. They both "
+             "think it'll be empty."),
+    "can": ("PARAFFIN", "The paraffin goes into beach hut number 7 at "
+            "about half past four, and Dennis fetches it at ten to eleven."),
+    "vera_too": ("", "Get rid of the paraffin and Dennis goes and tells "
+                 "Vera, and Vera uses the lamp oil and does it herself."),
+    "number": ("", "Vera's safe opens to %(number)s. She opens it at five "
+               "past ten, and doesn't care who's in the room."),
+    "latch": ("", "Vera has her lunch at the tea rooms from half past "
+              "twelve, and leaves the office on the latch."),
+    "policy": ("POLICY", "The pier's insured for £12,000, and the policy "
+               "runs out tonight, at midnight. It's in Vera's safe, with a "
+               "receipt: D. CRAKE, £50 ON ACCOUNT, £50 WEDNESDAY."),
+    "tide": ("", "Low tide from half past nine tonight. East of the pier "
+             "you can walk out on the sand to the ladder, when the gate's "
+             "shut."),
+    "delay": ("", "Get Edith gossiping before her round and she's three "
+              "quarters of an hour late with it. Rose is out from ten past "
+              "nine till half past, fetching the flour."),
+}
+FACT_WORDS = {w: f for f, (w, _) in FACTS.items() if w}
+
+# Words anybody might say in CAPITALS, which you can then say yourself.
+WORDS = ("TODAY", "TONIGHT", "PIER", "CLOCK", "ARTHUR", "ROSE", "EDITH",
+         "VERA", "DENNIS", "FRANK", "GOSSIP", "TIDE", "WHIST", "MONEY",
+         "TRAIN") + tuple(FACT_WORDS) + ("PAPERS",)
+FIRST_WORDS = ("TODAY", "TONIGHT", "PIER")
+
+# ── What people say ──────────────────────────────────────────────────────────
+#
+# role: word: [(when, text, what follows)], the first that's so.  When is a
+# function of the game, or None.  What follows: "fact:x" you learn x,
+# "flag:x" x is so for today, "do:x" the game's do_x() happens.
+
+
+def has(*facts):
+    return lambda g: all(f in g.facts for f in facts)
+
+
+def flag(*flags):
+    return lambda g: all(f in g.st["flags"] for f in flags)
+
+
+def at(role, *places):
+    return lambda g: g.place_of(role) in places
+
+
+def after(t):
+    return lambda g: g.clock() >= hm(t)
+
+
+def both(*conds):
+    return lambda g: all(c(g) for c in conds)
+
+
+GREET = {
+    "arthur": [
+        (both(at("arthur", "clock"), flag("comes"), at("rose", "clock")),
+         "(He has his cap off. He looks about thirty.) Come in, come in. "
+         "Have you met my daughter?"),
+        (both(at("arthur", "clock"), after("20:00")),
+         "(He's half out of his chair before he sees it's you.) Oh. No, "
+         "that's all right. I thought you were somebody else."),
+        (at("arthur", "bench"), "Sit down if you like. She never minded "
+         "company."),
+        (at("arthur", "cottage"), "It's open! It's always open. What can I "
+         "do for you?"),
+        (None, "Morning. Pier's threepence, and you can stop as long as you "
+         "like, till five. Arthur Pell. I keep it, and I keep the CLOCK.")],
+    "rose": [
+        (both(at("rose", "clock"), flag("comes")),
+         "I brought him a flask. Nine years, and I brought him a FLASK."),
+        (at("rose", "hall"), "Tea's a penny, biscuit's a ha'penny, and "
+         "you're not allowed to look at anybody's hand."),
+        (at("rose", "tea"), "Sit anywhere, love. Rose Tully. There's tea, "
+         "there's toast, and there's tea."),
+        (None, "Can't stop, love.")],
+    "edith": [
+        (at("edith", "station"), "Off the train? Nobody gets off the train. "
+         "Not in October. Edith Noakes, Post Office. I don't GOSSIP, so "
+         "don't ask me to."),
+        (at("edith", "hall"), "Shh. Hearts are trumps. ... Well, go on, "
+         "quickly."),
+        (None, "Edith Noakes, Post Office. I don't GOSSIP, so don't ask me "
+         "to.")],
+    "vera": [
+        (flag("arrested"), "I have nothing to say to you. I have nothing to "
+         "say to anybody until Mr. Harbottle comes from Lewes."),
+        (at("vera", "hall"), "Are you playing? No? Then you're standing in "
+         "my light."),
+        (None, "Vera Lomax. The Pier Company. If it's about a refund, "
+         "write.")],
+    "dennis": [
+        (flag("confess"), "I told him. I told him all of it. ... I feel "
+         "better. Is that daft?"),
+        (at("dennis", "arcade"), "Mind that one, it bites. Dennis. I keep "
+         "this lot going, God help me. Have a go on Madame Zara: she's the "
+         "only one that works."),
+        (both(at("dennis", "hut"), after("22:00")),
+         "Jesus! What are you, the ghost of the beach? Go home."),
+        (None, "All right? Dennis Crake.")],
+    "frank": [
+        (at("frank", "station"), "Morning, {sir}. Constable Bright. Staying "
+         "long in Saltmarsh Regis? No. Nobody does."),
+        (both(at("frank", "arcade"), flag("police")),
+         "(In a whisper, from behind the Laughing Sailor.) Get DOWN, "
+         "{sir}."),
+        (None, "Constable Bright, {sir}. What can I do for you?")],
+}
+
+ARTHUR_OUT = "I wouldn't leave now if the King came and asked me. The " \
+    "Queen. If she walks up that pier and there's no lamp in the window, " \
+    "that's that, isn't it? That's nine years and then that's that."
+
+ANSWERS = {
+    "arthur": {
+        "TODAY": [
+            (both(after("20:00"), has("waiting")),
+             "Same as any day. I say that. It isn't, is it?", ()),
+            (None, "Here till one, and then I have my sandwich on the bench "
+             "along the promenade. Back here till five. Home by nine, bed "
+             "by ten. Same as any day.", ("told:arthur",))],
+        "TONIGHT": [
+            (both(at("arthur", "clock"), after("20:00")),
+             "I'm WAITING. I wrote to Rose. My daughter. I said, I'll be in "
+             "the clock-house till midnight, with the lamp lit, and if "
+             "you'll come I'll tell you a thing I should have told you nine "
+             "years ago. ... She'll be busy. There's the whist.",
+             ("fact:waiting", "fact:daughter")),
+            (None, "Tonight? I'll be at home. (He looks at the end of the "
+             "pier when he says it.) Bed by ten.", ("told:arthur",))],
+        "PIER": [
+            (None, "Eighteen ninety-two, and she'll see me out. There's "
+             "folk say she's finished. VERA says it, and she owns her. Dry "
+             "as a biscuit, mind, after that summer. I don't let them smoke "
+             "past the arcade.", ())],
+        "CLOCK": [
+            (None, "Ah. Now. Eight-day clock, it was built, but it only "
+             "goes the one since the war. So I wind her at midnight, every "
+             "night, thirty-one years. Never missed. You can't let a clock "
+             "like that stop. I don't know what'd happen.",
+             ("fact:wound",))],
+        "ROSE": [
+            (flag("comes"), "(He just shakes his head, and smiles, and "
+             "blows his nose.)", ()),
+            (None, "She does a lovely tea, I'm told. ... She's my daughter. "
+             "We don't speak. It's her that doesn't, and she's a right to "
+             "it.", ("fact:daughter",))],
+        "LILY": [
+            (lambda g: not (at("arthur", "bench")(g) or
+                            at("arthur", "cottage")(g) or
+                            both(at("arthur", "clock"),
+                                 after("20:00"))(g)),
+             "(His face shuts.) Not while I'm working. I have my dinner "
+             "with her at one o'clock. On the bench.",
+             ("fact:lily",)),
+            (None, "Nine years on Sunday. Rose'll have told you I was out "
+             "winding the clock when she went. So I was. But it was LILY "
+             "sent me. It had run down, with me sitting up with her, and "
+             "she says, Arthur, I can't hear it. Go and make it STRIKE. So "
+             "I ran. And I wound it, and it struck twelve, and the doctor "
+             "says she smiled. ... I never told Rose. She'd got the one "
+             "parent left to be angry with. I thought, let her.",
+             ("fact:strike", "fact:lily", "fact:blame", "fact:daughter"))],
+        "STRIKE": [
+            (None, "You'd tell her that? ... I can't. I've tried it in "
+             "front of the glass. If you can, if you can find the moment, "
+             "I'd be obliged to you.", ())],
+        "LETTER": [
+            (flag("comes"), "She read it. She's coming. Is she? She said "
+             "so?", ()),
+            (None, "How do you know about that? (He takes his cap off and "
+             "puts it on again.) Has she opened it? ... No. Well. It says "
+             "where I'll be, if she wants me.", ())],
+        "WAITING": [
+            (None, "Who told you that? ... Don't you say anything to "
+             "anybody. They'd only be kind about it.", ())],
+        "FIRE": [
+            (both(at("arthur", "clock"), after("20:00")), ARTHUR_OUT, ()),
+            (None, "Fire? On my pier? (He looks at the sky, and the sea, "
+             "and you.) You want to get some breakfast inside you.", ())],
+        "PLAN": [
+            (both(at("arthur", "clock"), after("20:00")),
+             "VERA would? ... She would, too. Then you want Frank Bright, "
+             "not me. " + ARTHUR_OUT, ()),
+            (None, "Burn it? Miss Lomax? No. Her grandfather built it. You "
+             "tell FRANK, if you think so. He'll want to see it written "
+             "down.", ())],
+        "VERA": [
+            (None, "Miss Lomax. She's not a bad woman. She's a woman with a "
+             "bad pier.", ())],
+        "DENNIS": [
+            (None, "Good hands. Can't keep money in them. He's all right, "
+             "Dennis. He sees me off at nine, some nights, and locks up.",
+             ())],
+        "EDITH": [(None, "She'll tell you she doesn't GOSSIP. Don't stop "
+                   "her before her round, or nobody gets a letter till "
+                   "dinner time.", ())],
+        "FRANK": [(None, "Frank? He was in my Sunday school class. He "
+                   "cried at Jonah.", ())],
+        "TIDE": [(None, "It goes right out tonight, half past nine on. You "
+                  "could walk round to the landing-stage ladder and not get "
+                  "your socks wet. We used to, courting.",
+                  ("fact:tide",))],
+        "WHIST": [(None, "Not for me. Rose does the teas.", ())],
+        "TRAIN": [(None, "Last one's twenty to ten. If you're going.", ())],
+    },
+    "rose": {
+        "TODAY": [
+            (None, "Here. I'm always here. I nip up to the station for the "
+             "flour at ten past nine, and then I shut at six and do the "
+             "teas at the WHIST.", ("told:rose",))],
+        "TONIGHT": [
+            (flag("comes"), "I'm going up the PIER. Half past ten, when "
+             "I've washed up. I've still got my key, isn't that stupid? "
+             "Nine years in the button box.", ()),
+            (None, "Teas at the Mission Hall till half past ten, and then "
+             "bed.", ("told:rose",))],
+        "PIER": [
+            (None, "I don't go on it.", ())],
+        "CLOCK": [
+            (flag("soft"), "I hear it every night, you know. I put the "
+             "pillow over my head. She was LISTENING for it.", ()),
+            (None, "You can hear it all over town, worse luck. There's one "
+             "thing that man never missed in his life, and it wasn't us.",
+             ())],
+        "ARTHUR": [
+            (flag("soft"), "Dad. ... I haven't said that out loud in nine "
+             "years. It sounds like somebody else's word.", ()),
+            (has("daughter"), "Yes, he's my father. No, I don't. My mother "
+             "was asking for him, and he was out on that pier winding his "
+             "precious CLOCK. He came back and she'd gone. That's all. "
+             "There's jam or there's marmalade.",
+             ("fact:blame",)),
+            (None, "Keeps the pier. Did you want jam with that?", ())],
+        "LILY": [
+            (flag("soft"), "She'd have knocked our heads together.", ()),
+            (None, "That's my mother's name. (She puts the teapot down.) "
+             "He was out winding the CLOCK. She died, and he was winding "
+             "the clock. They put it on the bench like a joke.",
+             ("fact:blame", "fact:daughter"))],
+        "LETTER": [
+            (lambda g: g.st["letter"] == "read", "(She touches her apron "
+             "pocket. It's open, now, and it's been folded and unfolded a "
+             "good few times.)", ()),
+            (lambda g: g.st["letter"] == "burnt", "It went in the stove. "
+             "They all go in the stove. ... Why? What did it say?", ()),
+            (lambda g: g.st["letter"] in (None, "mat"), "What letter? "
+             "Edith's not been.", ()),
+            (None, "He sends one every October. I know the writing. It goes "
+             "in the stove at six o'clock, with the others.",
+             ("fact:letter", "fact:daughter"))],
+        "STRIKE": [
+            (flag("comes"), "I know. I know. You told me. Tell me again.",
+             ()),
+            (lambda g: g.st["letter"] in ("pocket", "mat"),
+             "She SENT him? (She doesn't say anything for so long that the "
+             "kettle boils dry.) She said it to me, too. 'I can't hear it, "
+             "Rosie.' I thought she was wandering. I never told him that. I "
+             "never told him. (She takes the letter out of her apron, and "
+             "opens it with a butter knife, and reads it.) ... He'll be up "
+             "there till midnight, the silly old fool. With his chest. I'll "
+             "go when I've done the teas.",
+             ("flag:soft", "do:rose_comes", "fact:waiting",
+              "fact:letter")),
+            (None, "She SENT him? (She sits down, on the wrong side of the "
+             "counter.) 'I can't hear it, Rosie.' She said it to me, too. I "
+             "thought she was wandering. ... And he's never said. What do I "
+             "do? I don't even know where he'd be.",
+             ("flag:soft",))],
+        "WAITING": [
+            (flag("comes"), "I'll be there. Half past ten.", ()),
+            (flag("soft"), "Till midnight? In the clock-house? With his "
+             "chest? (She's already looking for her coat.) I'll go when "
+             "I've done the teas. No: when I can. I'll go.",
+             ("do:rose_comes",)),
+            (None, "Then he can wait. He knows how that clock works; he can "
+             "watch it. (But she's stopped drying the cup.)", ())],
+        "FIRE": [(None, "On the pier? Good. ... No. I don't mean that.",
+                  ())],
+        "PLAN": [(None, "VERA Lomax? She has the poached egg, every day, "
+                  "half past twelve to half past one, and she's never once "
+                  "left a tip. I'd believe anything.", ("fact:latch",))],
+        "VERA": [(None, "In here half past twelve on the dot, for an hour. "
+                  "Poached egg. She's so sure of herself she leaves her "
+                  "office on the latch.", ("fact:latch",))],
+        "DENNIS": [(None, "Breakfast and his tea, and he's had neither on "
+                    "the slate till this month. Horses. He's a nice boy. "
+                    "He'd give you his coat, if it was paid for.", ())],
+        "EDITH": [(None, "Brings the post at half past eight. If she's "
+                   "late, somebody's got her started.", ())],
+        "FRANK": [(None, "He asked me to the pictures once. In 1946. He's "
+                   "waiting for me to think it over.", ())],
+        "WHIST": [(None, "Mission Hall, seven till eleven. VERA plays, "
+                   "EDITH cheats, and FRANK pretends not to see.", ())],
+    },
+    "edith": {
+        "TODAY": [
+            (None, "Sort at the Post Office, out on my round at twenty-five "
+             "past eight, Rose's first and the pier last. Then I'm behind "
+             "my counter till a quarter to six, and it's the WHIST at "
+             "seven.", ("told:edith",))],
+        "TONIGHT": [(None, "The WHIST drive, at the Mission Hall. It's all "
+                     "there is. VERA Lomax always stays to the end. She "
+                     "likes to be SEEN.", ())],
+        "GOSSIP": [
+            (flag("gossiped"), "I've said too much already.", ()),
+            (None, "Well! (She puts the bag down.) I don't. But. VERA Lomax "
+             "has had four letters from the insurance, and one with a red "
+             "stripe. And she and DENNIS Crake are in that SHELTER on the "
+             "promenade every Tuesday at four, and it's not romance, dear, "
+             "because he comes out looking sick. And ROSE at the tea rooms "
+             "is ARTHUR Pell's own daughter, and nine years they've not "
+             "spoken, since poor LILY. He writes to her. Every October. I "
+             "carry it myself. She burns it. I could weep. ... Is that the "
+             "TIME?",
+             ("flag:gossiped", "fact:thick", "fact:daughter", "fact:lily",
+              "fact:letter", "do:gossip"))],
+        "PIER": [(None, "It loses MONEY. It's always lost money. It was "
+                  "built to lose money, in a nice way, for people to walk "
+                  "up and down on.", ())],
+        "CLOCK": [(None, "I set my watch by it. Everyone does. ARTHUR winds "
+                   "it at midnight. If it stopped I don't believe we'd know "
+                   "what day it was.", ("fact:wound",))],
+        "ARTHUR": [(None, "A saint, and a fool, and I was at school with "
+                    "him. Ask ROSE why they don't speak. No, don't. It was "
+                    "when LILY died. ... That's all you'll get. I don't "
+                    "GOSSIP.", ("fact:daughter",))],
+        "ROSE": [(None, "ARTHUR Pell's girl. You'd not know it, to see them "
+                  "cross the road.", ("fact:daughter",))],
+        "LILY": [(None, "Lily Pell. She used to sing. There's a bench.",
+                  ("fact:lily",))],
+        "LETTER": [
+            (lambda g: g.st["letter"] is None, "For ROSE? It's in my bag, "
+             "in ARTHUR's writing, and it's none of your business, and how "
+             "did you know?", ()),
+            (None, "I delivered it. What she does with it is her own "
+             "affair.", ())],
+        "WAITING": [(None, "Till MIDNIGHT? Up there? Oh, the poor man. "
+                     "Somebody ought to tell Rose. Not me.", ())],
+        "STRIKE": [(None, "(Edith Noakes, for once in her life, says "
+                    "nothing at all.)", ())],
+        "VERA": [(None, "A policy here, a policy there. Four letters from "
+                  "the insurance since August. I only see the envelopes, "
+                  "dear. I can't help it if they're thin.", ())],
+        "DENNIS": [(None, "Postal orders. To a turf accountant in Brighton. "
+                    "I only see the envelopes.", ())],
+        "FRANK": [(None, "He does his rounds like a clockwork mouse. He'd "
+                   "not notice a murder unless it had been filled in "
+                   "properly.", ())],
+        "SHELTER": [(None, "Tuesdays at four. I can see it from the sorting "
+                     "room, if I stand on the stool. Not that I'd HEAR "
+                     "anything. You'd have to be right round the back of "
+                     "it.", ("fact:thick",))],
+        "MONEY": [(None, "VERA hasn't any. She's got a pier.", ())],
+        "FIRE": [(None, "Don't say that! With this dry wood?", ())],
+        "POLICY": [(None, "I KNEW it was thin.", ())],
+        "PLAN": [(None, "I must sit down. I must tell somebody. I must tell "
+                  "EVERYBODY. (She won't, though: it's the one thing she's "
+                  "ever been too frightened to repeat.)", ())],
+        "WHIST": [(None, "Seven till eleven. I've a system.", ())],
+        "TIDE": [(None, "It's on the board, by the pier.", ())],
+    },
+    "vera": {
+        "TODAY": [
+            (None, "I am at my desk all day, as you see, with an hour for "
+             "lunch. And at the WHIST this evening, until the very end. "
+             "Anyone will tell you so.", ("told:vera",))],
+        "TONIGHT": [(None, "The WHIST drive. Until the very end. Do ask "
+                     "anybody.", ("told:vera",))],
+        "PIER": [(None, "My grandfather built it, my father painted it, and "
+                  "I shall have the privilege of paying for it until I die. "
+                  "Or it does.", ())],
+        "CLOCK": [(None, "Four shillings a week, to have a man wind a "
+                   "clock.", ())],
+        "ARTHUR": [(None, "He goes home at nine. Every night. You could set "
+                    "the clock by it. (It's an odd thing to say twice: but "
+                    "she does.) Nine.", ())],
+        "ROSE": [(None, "Her eggs are reliable.", ())],
+        "DENNIS": [(None, "Mr. Crake maintains the machines. I hardly know "
+                    "the man.", ())],
+        "EDITH": [(None, "That woman steams things.", ())],
+        "FRANK": [(None, "Constable Bright? I partner him at the WHIST. He "
+                   "trusts me completely.", ())],
+        "MONEY": [(None, "I beg your pardon?", ())],
+        "SHELTER": [(None, "At four o'clock? I was in my office. I'm always "
+                     "in my office. (She writes something down. It looks "
+                     "like a description of you.)", ())],
+        "POLICY": [(None, "(She goes quite still.) I don't know who you've "
+                    "been talking to. All businesses are insured. Good "
+                    "day.", ())],
+        "PLAN": [(None, "What an extraordinary thing to say. Do you know "
+                  "what they'd call you, if you said it to anyone who "
+                  "mattered? I'd start with 'stranger'. ... Good day.",
+                  ())],
+        "WAITING": [(None, "(For a moment you think it's gone in.) Then Mr. "
+                     "Pell is where he's no business to be. He goes home at "
+                     "NINE. (She looks at the sea until you go away.)", ())],
+        "FIRE": [(None, "It would be a great loss to the town.", ())],
+        "WHIST": [(None, "Seven o'clock. I never leave before the end.",
+                   ())],
+    },
+    "dennis": {
+        "TODAY": [
+            (None, "Up to my elbows in the Laughing Sailor till five, then "
+             "tea at Rose's, then an early night. Why, who's asking?",
+             ("told:dennis",))],
+        "TONIGHT": [(None, "Early night. I said. (He's tapping his foot "
+                     "like a sewing machine.)", ("told:dennis",))],
+        "PIER": [(None, "She's had it. The wiring's older than me. One "
+                  "spark and ... well. One of these days. It'd be a "
+                  "kindness.", ())],
+        "CLOCK": [(None, "That's ARTHUR's. I'm not let touch it.", ())],
+        "ARTHUR": [(None, "Salt of the earth. Taught me to solder. He's "
+                    "home by nine, every night, regular as you like. I "
+                    "CHECKED. I mean, I've seen him.", ())],
+        "ROSE": [(None, "She lets me have it on the slate. I'm going to pay "
+                  "her. Wednesday.", ())],
+        "EDITH": [(None, "She counts my postal orders.", ())],
+        "FRANK": [(None, "What's he want?", ())],
+        "VERA": [(None, "Miss Lomax? She pays my wages. When she pays "
+                  "them.", ())],
+        "MONEY": [(None, "I'm all right for money. I will be. Wednesday.",
+                   ())],
+        "SHELTER": [(None, "I like the view.", ())],
+        "FIRE": [(None, "What fire? Who said fire? (He's dropped his "
+                  "screwdriver.)", ())],
+        "PARAFFIN": [(None, "It's for the heater. I've got a heater.", ())],
+        "POLICY": [(None, "I don't know about any policy. That's HER side "
+                    "of it. I mean.", ())],
+        "PLAN": [
+            (flag("confess"), "I've told FRANK. It's all right.", ()),
+            (None, "(He's gone grey.) Keep your voice down. It's an empty "
+             "pier. It's planks! Nobody's on it, ARTHUR's home by nine, I "
+             "wouldn't, I'd never, if there was anybody ON it. I owe people, "
+             "all right? You don't know them.", ())],
+        "WAITING": [
+            (flag("confess"), "Don't. I keep thinking about it.", ()),
+            (None, "He's WHAT? Till midnight? Tonight? (He sits down on the "
+             "nearest thing.) I'd have ... He taught me to solder. I'd have "
+             "shut the gate behind me and gone home to bed. She said it was "
+             "EMPTY. A hundred quid, she said, light it at twenty to twelve "
+             "and it's an empty pier. ... I'm going to see FRANK Bright. "
+             "Now. Before I think about it.",
+             ("fact:plan", "do:confess"))],
+        "WHIST": [(None, "Cards for biscuits? No thanks.", ())],
+    },
+    "frank": {
+        "TODAY": [
+            (None, "Police house, mostly. I look in at the pier at ten and "
+             "the Post Office at two. The WHIST at seven, and then I see "
+             "the last TRAIN off.", ("told:frank",))],
+        "TONIGHT": [
+            (flag("police"), "I'll be in that arcade from eleven o'clock, "
+             "{sir}, behind the Laughing Sailor. You go home to bed.", ()),
+            (None, "Quiet night. They're all quiet nights.", ())],
+        "PIER": [(None, "Nothing ever happens on it, {sir}. It's what it's "
+                  "for.", ())],
+        "CLOCK": [(None, "Never wrong. ARTHUR sees to that.", ())],
+        "ARTHUR": [(None, "Taught me my Scripture. He and his ROSE don't "
+                    "speak, and it's a crying shame, and it's not a police "
+                    "matter.", ("fact:daughter",))],
+        "ROSE": [(None, "(He goes red to the helmet.) Mrs. Tully keeps a "
+                  "very clean establishment.", ())],
+        "EDITH": [(None, "If it's happened, she's told me. If it hasn't, "
+                   "she's told me anyway.", ())],
+        "VERA": [(None, "Miss Lomax is a very good whist player, {sir}. "
+                  "Never shows you a thing.", ())],
+        "DENNIS": [(None, "He's not a bad lad. He owes some that are.",
+                    ())],
+        "SHELTER": [(None, "It's not against the law to sit in a shelter, "
+                     "{sir}. We'd have nobody left.", ())],
+        "FIRE": [
+            (flag("police"), "Not tonight, {sir}.", ()),
+            (None, "A fire. Tonight. And how would {sir} know that? (He's "
+             "got his notebook out, and he's writing, and you can see it "
+             "isn't about the fire.)", ())],
+        "PLAN": [
+            (lambda g: "confess" in g.st["flags"] or
+             "police" in g.st["flags"],
+             "It's all in hand, {sir}.", ()),
+            (None, "Miss LOMAX? That's a very serious thing to say about a "
+             "lady, {sir}. I couldn't go near it without something in "
+             "writing. Something I could hold.", ())],
+        "POLICY": [(None, "Is that so? Then I'd want to SEE it, {sir}. In "
+                    "my hand.", ())],
+        "PAPERS": [
+            (flag("confess"), "Dennis told me there'd be a receipt. She "
+             "kept a RECEIPT. Thank you, {sir}.", ()),
+            (flag("police"), "I've got them safe, {sir}.", ()),
+            (None, "(He reads the policy. He reads the receipt. He reads "
+             "the policy again, with his finger under the date.) Twelve "
+             "thousand pounds. Midnight TONIGHT. And she's been my whist "
+             "partner for six years. ... I won't ask how you came by "
+             "these, {sir}. I'll be in that arcade at eleven o'clock, in "
+             "the dark. Not a word.",
+             ("do:police",))],
+        "PARAFFIN": [(None, "It's not a crime to own paraffin, {sir}.",
+                      ())],
+        "WAITING": [(None, "He's the keeper, {sir}. He can keep it as late "
+                     "as he likes.", ())],
+        "STRIKE": [(None, "Then somebody ought to tell ROSE. Not me. I'd "
+                    "only drop something.", ())],
+        "LILY": [(None, "Mrs. Pell. Half the town walked behind her.", ())],
+        "WHIST": [(None, "MISS LOMAX and I are undefeated since Easter.",
+                   ())],
+        "TRAIN": [(None, "Five past eight, twenty to one, quarter past "
+                   "five, and the last at twenty to ten. If you're wise, "
+                   "{sir}, you'll be on one.", ())],
+    },
+}
+NAME_WORDS = {"LOMAX": "VERA", "PELL": "ARTHUR", "TULLY": "ROSE",
+              "CRAKE": "DENNIS", "NOAKES": "EDITH", "BRIGHT": "FRANK"}
+SHRUGS = {
+    "arthur": ("Couldn't tell you.", "Not that I've noticed."),
+    "rose": ("Search me, love.", "Couldn't say. More tea?"),
+    "edith": ("I wouldn't know. And if I wouldn't know...", "First I've "
+              "heard of it, and I'm always the first."),
+    "vera": ("I'm a busy woman.", "I really couldn't say."),
+    "dennis": ("Dunno.", "Never heard of it."),
+    "frank": ("I couldn't comment, {sir}.", "Not to my knowledge, {sir}."),
+}
+BYES = {"arthur": "Mind how you go.", "rose": "Ta-ta, love.",
+        "edith": "I never said a word.", "vera": "Good day.",
+        "dennis": "See you.", "frank": "Mind how you go, {sir}."}
+
+# What each says they'll be doing, hour by hour, for the notebook.
+TOLD = {
+    "arthur": {9: "PG", 10: "PG", 11: "PG", 13: "BE", 14: "PG", 15: "PG",
+               16: "PG", 21: "CO", 22: "CO", 23: "CO"},
+    "rose": {7: "TR", 8: "TR", 10: "TR", 11: "TR", 12: "TR", 13: "TR",
+             14: "TR", 15: "TR", 16: "TR", 17: "TR", 19: "MH", 20: "MH",
+             21: "MH"},
+    "edith": {7: "PO", 10: "PO", 11: "PO", 12: "PO", 14: "PO", 15: "PO",
+              16: "PO", 19: "MH", 20: "MH", 21: "MH", 22: "MH"},
+    "vera": {9: "OF", 10: "OF", 11: "OF", 14: "OF", 15: "OF", 16: "OF",
+             19: "MH", 20: "MH", 21: "MH", 22: "MH", 23: "MH"},
+    "dennis": {9: "AR", 10: "AR", 11: "AR", 12: "AR", 13: "AR", 14: "AR",
+               15: "AR", 16: "AR", 17: "TR", 22: "--", 23: "--"},
+    "frank": {9: "PS", 11: "PS", 12: "PS", 13: "PS", 15: "PS", 16: "PS",
+              17: "PS", 19: "MH", 20: "MH", 21: "ST"},
+}
+
+# ── Music ────────────────────────────────────────────────────────────────────
+
+MUSIC_CACHE = os.path.join(HOME_DIR, ".cache", "sametuesday")
+
+MUSIC = {
+    "day": {        # a seaside waltz, out of season
+        "tempo": 132, "bar": 6,
+        "chords": "F C7 F Bb  F C7 F C7",
+        "lead": ("triangle", 0.5, 0.09),
+        "melody": """
+            A4 - C5 - F5 - | E5 - - - C5 - |
+            A4 - C5 - A5 - | G5 - F5 - D5 - |
+            C5 - - - A4 - | Bb4 - G4 - E4 - |
+            F4 - A4 - C5 - | Bb4 - - - . .""",
+        "voices": [("triangle", 0.5, 0.18, "R2 - . . . ."),
+                   ("square", 0.25, 0.02, ". . T4 . F4 .")],
+        "drums": "k . h . h .",
+    },
+    "night": {      # the same waltz, after dark
+        "tempo": 92, "bar": 6,
+        "chords": "Dm A7 Dm Gm  Dm A7 Dm A7",
+        "lead": ("triangle", 0.5, 0.08),
+        "melody": """
+            F4 - A4 - D5 - | C#5 - - - A4 - |
+            F4 - A4 - F5 - | E5 - D5 - Bb4 - |
+            A4 - - - F4 - | G4 - E4 - C#4 - |
+            D4 - F4 - A4 - | C#5 - - - . .""",
+        "voices": [("triangle", 0.5, 0.18, "R2 - . . F2 .")],
+        "drums": "h . . h . .",
+    },
+    "fire": {       # twenty to twelve
+        "tempo": 168, "bar": 8,
+        "chords": "Dm Dm Bb A7  Gm Dm E7 A7",
+        "lead": ("square", 0.25, 0.04),
+        "melody": """
+            D5 . D5 E5 F5 . D5 . | A5 . G5 F5 E5 . D5 . |
+            Bb5 . A5 G5 F5 . D5 . | E5 - C#5 - A4 - - - |
+            G5 . G5 A5 Bb5 . G5 . | F5 . E5 D5 A4 . D5 . |
+            E5 . D5 C5 B4 . G#4 . | A4 - - - C#5 - E5 -""",
+        "voices": [("triangle", 0.5, 0.2, "R2 . R2 F2 R2 . F2 .")],
+        "drums": "k h s h k h s h",
+    },
+    "wednesday": {  # it is
+        "tempo": 126, "bar": 6,
+        "chords": "F Bb C7 F  Dm Gm C7 F",
+        "lead": ("triangle", 0.5, 0.1),
+        "melody": """
+            C5 - F5 - A5 - | Bb5 - A5 - G5 - |
+            E5 - G5 - C6 - | A5 - - - F5 - |
+            D5 - F5 - A5 - | G5 - Bb5 - D6 - |
+            C6 - G5 - E5 - | F5 - - - - -""",
+        "voices": [("triangle", 0.5, 0.18, "R2 - . . . ."),
+                   ("square", 0.25, 0.025, ". . T4 . F4 .")],
+        "drums": "k . h . h .",
+    },
+}
+
+# ── UI ───────────────────────────────────────────────────────────────────────
+
+TITLE = "The Same Tuesday"
+BANNER = "THE SAME TUESDAY"
+BANNER_FONT = ("Helvetica", 16, "bold")
+BUTTON_WIDTH = 8
+MENU_SELECT = "#1e4a50"
+BOXED = ("sheet",)
+
+PANEL = "#16282e"
+LOG_BG = "#0e1c20"
+INK = "#eef0e6"
+INK_DIM = "#94aab0"
+ACCENT = "#f0c878"
+GOOD = "#98d8a0"
+BAD = "#f08868"
+TALK = "#a8d8e0"
+LOG_TAGS = {"info": INK_DIM, "talk": TALK, "you": ACCENT, "bad": BAD,
+            "good": GOOD, "quest": ACCENT}
+
+PAGED = ("help", "journal", "story")
+HELP = """THE SAME TUESDAY
+
+Arrow keys / WASD   move; walk into people to
+                    talk, and into things to
+                    look at them
+Space  wait a minute
+Z      wait longer, or until a time
+T      talk to whoever's beside you
+E      look at what's beside you
+J      your notebook
+I      what's in your pockets
+M      map          V / B  sound / music on and off
++ / -  zoom         N  new game
+
+It's Tuesday. When it's over, it's Tuesday again, and
+everybody does just what they did before, at the same
+minute: except for whatever you do about it.
+
+A step takes half a minute. A question takes a whole
+one. Talking to somebody who's on their way somewhere
+makes them late.
+
+Your pockets empty every morning. Your notebook
+doesn't. It keeps what you've found out, and the words
+you've learned, which you can say to anybody from the
+start of the next day. It keeps a timetable, too: who
+you've seen where, and (in small letters) where they
+told you they'd be. An ! is where those don't agree.
+
+Follow people. Be in the room. If you've no idea what
+to do, put your penny in Madame Zara, in the arcade.
+
+Gamepad: d-pad moves, A waits or chooses, B backs
+out, X talks, Y the notebook, LB looks, RB waits
+longer, View map, Start menu.
+
+Escape closes this; Space, Return or a tap turns
+the page.
+"""
+
+HOURS = range(7, 24)
+
+# ── The story ────────────────────────────────────────────────────────────────
+
+ARRIVE_1 = (
+    "Saltmarsh Regis. Tuesday, ten past seven in the morning.",
+    "You only meant to change trains. There's a grey sea at the bottom of "
+    "the street, a pier with a clock on the end of it, and nothing going "
+    "your way until five past eight. It seems a pity not to look.")
+ARRIVE_N = (
+    "Saltmarsh Regis. Tuesday, ten past seven in the morning.",
+    "The same guard slams the same door. The same gull. 'Off the train?' "
+    "says Edith Noakes to nobody in particular, because you haven't got to "
+    "that bit yet.")
+END_TEXT = {
+    "clock": "The smoke comes up through the boards before the light does. "
+             "Arthur gets to the door, and looks at it, and comes back and "
+             "puts himself between you and the window. 'I'm sorry,' he says. "
+             "'I'm ever so sorry. You shouldn't have been here.' Over your "
+             "heads the clock is still going. You listen to it.",
+    "near": "By ten to twelve it's the brightest thing you've ever seen. "
+            "The arcade goes first, and then the deck, plank by plank, like "
+            "somebody running a thumb along a piano. There's a smell of "
+            "paraffin. Out at the very end, in the clock-house window, "
+            "there's a lamp. As you watch, somebody moves in front of it.",
+    "far": "You hear the bell first, and then the shouting, and then you're "
+           "at the window with everybody else. The pier's alight from the "
+           "arcade to the sea. Right out at the end, in the clock-house, "
+           "there's a lamp in the window. 'It's only the reflection,' "
+           "somebody says. It isn't.",
+    "saved": "They come down the landing-stage ladder with the sparks "
+             "falling round them, Rose first, and then Arthur, in his good "
+             "cap, with a lamp in his hand that he's forgotten to put down. "
+             "They stand on the sand, holding on to each other, and watch "
+             "the pier go. Nobody's hurt. Nobody's hurt! You're actually "
+             "laughing. Then Arthur looks up at the clock-house, and says, "
+             "very quietly: 'But who's going to wind it?'",
+    "unwound": "Nothing burns. Ten to twelve, five to, and there's the pier "
+               "in the dark with one lamp on the end of it, as it ought to "
+               "be. You did it. You wait for midnight like a child on "
+               "Christmas Eve. But nobody comes along the pier. And at a "
+               "minute to twelve Arthur Pell looks at the door, and then at "
+               "the winding-handle, and he sits down again. 'What for?' he "
+               "says. The clock ticks, and ticks, and doesn't.",
+}
+STOP_TEXT = ("The clock stops.\n\nThere's a jolt, and a long squeal of "
+             "brakes, and somebody slams a door.")
+LEAVE_PAGES = (
+    "The train pulls out. You get a corner seat, and watch the lights of "
+    "Saltmarsh Regis go behind the hill, one at a time, with the clock last "
+    "of all.",
+    "You wake up at Lewes, and it's Wednesday. It really is. You buy a "
+    "paper to make sure.\n\nThere's nothing in it about a fire. There's "
+    "nothing in it about a pier. You ask at the window for a train back to "
+    "Saltmarsh Regis, and the clerk runs a finger down the page, and then "
+    "down the next.\n\n'Where?' says the clerk.",
+    "You got away. They didn't. It's still Tuesday there. As far as you can "
+    "tell, it always will be.\n\nUnless you were to fall asleep on that "
+    "train again.")
+WON_PAGES = {
+    "start": "It's a minute to midnight, and there isn't a light on the "
+             "pier but the one that should be there. In the clock-house "
+             "Arthur Pell takes off his jacket, and folds it, and gets hold "
+             "of the winding-handle. 'It's stiff,' he says. 'It wants two, "
+             "really. Your mother used to.'\n\nAnd Rose puts down the flask, "
+             "and takes the other side.",
+    "strike": "It strikes twelve. You count them. You've never heard the "
+              "last one before.\n\nAnd then, all over Saltmarsh Regis, with "
+              "nobody taking the slightest notice, it's Wednesday.",
+    "confess": "Dennis Crake told the magistrate all of it, and Arthur and "
+               "Rose sat in the front row, and he got six months, and they "
+               "kept his place for him. Rose let him off the slate. Vera "
+               "Lomax got four years. Her receipt was Exhibit A.",
+    "police": "Constable Bright stepped out from behind the Laughing Sailor "
+              "with his lantern, and said the words, and got them in the "
+              "right order. Dennis Crake got three years. He wouldn't look "
+              "at Arthur. Vera Lomax got five. 'She never showed me a "
+              "thing,' said Frank, for the rest of his life.",
+    "expired": "The policy ran out at midnight, with a full can of paraffin "
+               "and nobody to see the joke. Vera Lomax sold the pier to the "
+               "council in the spring, for a pound. Dennis Crake never did "
+               "say what he'd been going to do that night, but he went to "
+               "see Arthur every Sunday, and nobody could get him to touch "
+               "a horse.",
+    "end": "The pier's still there. So is the clock. It takes two to wind "
+           "it, these days.\n\nAnd you got off at Saltmarsh Regis to change "
+           "trains, and you did. It took %s. The five past eight was on "
+           "time.",
+}
+ZARA = {
+    "fire": "THE FLAMES REVEAL WHAT THE DAY CONCEALS. STAY UP LATE.",
+    "lamp": "A LIGHT BURNS WHERE NONE SHOULD BE. WHO KEEPS THE CLOCK?",
+    "tide": "THE GATE IS SHUT AT NIGHT. THE SEA IS NOT. READ THE BOARD BY "
+            "THE PIER.",
+    "waiting": "VISIT THE KEEPER OF THE HOURS AFTER NINE AT NIGHT, AND ASK "
+               "HIM ABOUT TONIGHT. GO BY THE SAND.",
+    "lily": "SOMEBODY WHO IS GONE LIKED TO HEAR IT STRIKE. SIT BY THE SEA "
+            "AND READ.",
+    "strike": "ASK AN OLD MAN ABOUT LILY. NOT AT HIS WORK. AT ONE O'CLOCK "
+              "HE DINES WITH HER.",
+    "thick": "ONE WHO DOES NOT GOSSIP KNOWS ALL. SHE HAS AN HOUR BEFORE HER "
+             "ROUND.",
+    "plan": "AT FOUR, TWO SIT LOOKING AT THE SEA. STAND BEHIND THEM. WHAT "
+            "YOU CANNOT SEE CANNOT SEE YOU.",
+    "both": "YOU HAVE ALL YOU NEED. ONE MUST BE TOLD WHO IS WAITING. ONE "
+            "MUST BE TOLD WHO SENT HIM. BOTH BEFORE SIX.",
+}
+
+
+# ── The game ─────────────────────────────────────────────────────────────────
+
+class Game(tilerpg.game.Game):
+    """The Same Tuesday itself, on the engine's Game (tilerpg/game.py)."""
+
+    MENU_ENDINGS = ("won",)
+
+    def buttons(self):
+        return (
+            ("wait", "Wait", self.wait_menu),
+            ("talk", "Talk", self.talk_near),
+            ("look", "Look", self.search),
+            ("journal", "Notebook", self.journal),
+            ("map", "Map", self.toggle_map),
+            ("menu", "Menu", self.action_menu))
+
+    def init_state(self, saved):
+        self.spent = 0
+        self.paths = {}
+        self.after_story = None
+        self.interrupt = False
+
+    def pad_actions(self):
+        return dict(super().pad_actions(), x=self.talk_near, y=self.journal,
+                    lb=self.search, rb=self.wait_menu)
+
+    def key_actions(self):
+        return dict(super().key_actions(), **keys({
+            "z Z": self.wait_menu,
+            "t T": self.talk_near,
+        }))
+
+    # ── Beginning, again and again ──
+
+    def new_game(self, who=None):
+        if who is None:
+            if getattr(self, "headless", False):
+                who = "m"
+            else:
+                self.reset_view()
+                self.p = {"who": "m"}
+                if not getattr(self, "area", None):     # something to see
+                    self.turn = self.half = 0
+                    self.setup_world(1)
+                    self.forget()
+                    self.st = self.fresh_day()
+                    self.area = self.get_area(("bld", "station"))
+                    self.pos = [7, 1]
+                    self.layout()
+                self.open_menu("Who gets off the 7:10 train?", [
+                    ("A man in a fawn mackintosh",
+                     lambda: self.new_game("m")),
+                    ("A woman in a red coat",
+                     lambda: self.new_game("f"))])
+                self.menu["locked"] = True
+                return
+        self.setup_world(random.randrange(1 << 31))
+        self.p = {"who": who}
+        self.forget()
+        self.shell.log_clear()
+        self.begin_day()
+        self.say("Walk into people to talk to them. ? is help, and J is "
+                 "your notebook.", "info")
+
+    def forget(self):
+        """Everything the notebook holds, gone: a new game."""
+        self.loop = 1
+        self.facts = []
+        self.words = list(FIRST_WORDS)
+        self.said = []          # [role, word, which answer] you've had
+        self.seen_at = {}       # role -> {hour: place's letters}
+        self.told = {}
+        self.history = []       # how each Tuesday ended
+        self.city_seen = None
+
+    @staticmethod
+    def fresh_day():
+        """What tomorrow forgets."""
+        return {"flags": [], "items": ["a penny"], "letter": None,
+                "can": None, "lit": None, "ended": None,
+                "plans": {r: day_plan(r) for r in ROLES}}
+
+    def begin_day(self):
+        city = self.cache.get(("city",))
+        if city:
+            self.city_seen = city.seen
+        self.cache = {}
+        self.reset_view()
+        self.turn = self.half = 0
+        self.spent = 0
+        self.city_pos = None
+        self.st = self.fresh_day()
+        self.area = self.get_area(("bld", "station"))
+        self.pos = [7, 1]
+        self.settle()
+        lines = ARRIVE_1 if self.loop == 1 else ARRIVE_N
+        self.say(lines[0], "quest")
+        self.say(lines[1], "info")
+        if self.loop > 1:
+            self.say("(Tuesday number %d. Your pockets are as they were, "
+                     "and there's a penny in one of them. Your notebook "
+                     "isn't as it was: it's all still there.)" % self.loop,
+                     "quest")
+        self.sound.play("stairs")
+        self.layout()
+        self.see_people()
+        self.save()
+
+    def saved_game(self):
+        if self.st["ended"]:            # the notebook, and the next morning
+            return dict(self.notebook(), loop=self.loop + 1,
+                        st=self.fresh_day(), turn=0, half=0,
+                        area=["bld", "station"], pos=[7, 1], city_pos=None)
+        return self.notebook()
+
+    def notebook(self):
+        return {"seed": self.world["seed"], "who": self.p["who"],
+                "loop": self.loop, "facts": self.facts, "words": self.words,
+                "said": self.said, "seen_at": self.seen_at,
+                "told": self.told, "history": self.history, "st": self.st,
+                "turn": self.turn, "half": self.half,
+                "area": list(self.area.key), "pos": self.pos,
+                "city_pos": self.city_pos,
+                "seen": pack_bits(self.get_area(("city",)).seen)}
+
+    def can_save(self):
+        return self.st["ended"] != "won" and not (
+            self.menu and self.menu["title"].startswith("Who gets off"))
+
+    def restore(self, g):
+        self.setup_world(g["seed"])
+        if g["who"] not in ("m", "f"):
+            raise ValueError("who")
+        self.forget()
+        self.loop = int(g["loop"])
+        self.facts = [f for f in g["facts"] if f in FACTS]
+        self.words = [w for w in g["words"] if w in WORDS]
+        self.said = [list(s) for s in g["said"]]
+        # JSON has made strings of the hours
+        self.seen_at = {r: {int(h): c for h, c in d.items()}
+                        for r, d in g["seen_at"].items()}
+        self.told = {r: {int(h): c for h, c in d.items()}
+                     for r, d in g["told"].items()}
+        self.history = list(g["history"])
+        self.st = dict(self.fresh_day(), **g["st"])
+        self.turn, self.half = int(g["turn"]), int(g["half"])
+        self.city_seen = unpack_bits(g["seen"], CITY_W * CITY_H)
+        area = self.get_area(tuple(g["area"]))
+        x, y = g["pos"]
+        if not area.inside(x, y):
+            raise ValueError("pos")
+        self.city_pos = g["city_pos"]
+        self.pos = [x, y]
+        self.p = {"who": g["who"]}
+        self.area = area
+        self.settle()
+        self.say("Saltmarsh Regis. Still Tuesday: %s." %
+                 clock_text(self.clock()), "quest")
+        self.layout()
+
+    def get_area(self, key):
+        key = tuple(key)
+        if key not in self.cache:
+            if key == ("city",):
+                area = make_city()
+                if self.city_seen:
+                    area.seen = self.city_seen
+            elif key[0] == "bld" and key[1] in SITES:
+                area = make_interior(key[1])
+            else:
+                raise ValueError("bad area")
+            self.cache[key] = area
+        return self.cache[key]
+
+    # ── Where everybody is ──
+
+    def front_of(self, sid):
+        x0, x1, front, back = SITES[sid][1:5]
+        return (x0 + x1) // 2, front + (1 if front > back and
+                                        front < 10 else -1)
+
+    def outside(self, role, place):
+        """The square of the town nearest a place."""
+        if place[0] == "@":                     # held up somewhere
+            return tuple(int(v) for v in place[1:].split(","))
+        spot = PLACES[place][0]
+        if spot == "bld":
+            return self.front_of(place)
+        if isinstance(spot, dict):
+            return spot.get(role) or next(iter(spot.values()))
+        return spot
+
+    def path(self, a, b):
+        """The squares from a to b, through the town; a first."""
+        if (a, b) in self.paths:
+            return self.paths[(a, b)]
+        g = self.get_area(("city",)).grid
+        prev, q = {b: None}, deque([b])
+        while q and a not in prev:
+            x, y = q.popleft()
+            for dx, dy in DIRS:
+                n = (x + dx, y + dy)
+                if 0 <= n[0] < CITY_W and 0 <= n[1] < CITY_H and \
+                        n not in prev and g[n[1]][n[0]] in NPC_GROUND:
+                    prev[n] = (x, y)
+                    q.append(n)
+        if a not in prev:
+            raise ValueError("no way from %s to %s" % (a, b))
+        out = [a]
+        while prev[out[-1]]:
+            out.append(prev[out[-1]])
+        self.paths[(a, b)] = out
+        return out
+
+    def locate(self, role):
+        """(place, None) if they're there, or (None, (x, y)) on the way."""
+        plan = self.st["plans"][role]
+        now = 2 * self.clock() + self.half
+        i = max(k for k, s in enumerate(plan) if 2 * s[0] <= now)
+        if i == 0:
+            return plan[0][1], None
+        way = self.path(self.outside(role, plan[i - 1][1]),
+                        self.outside(role, plan[i][1]))
+        gone = now - 2 * plan[i][0]
+        if gone >= len(way) - 1:
+            return plan[i][1], None
+        return None, way[gone]
+
+    def place_of(self, role):
+        return self.locate(role)[0]
+
+    def clock(self):
+        return T0 + self.turn
+
+    def hold_up(self, role, minutes):
+        """They're late, by so much, for whatever isn't a fixed hour; and if
+        they're on their way somewhere, for that too.  They don't set off
+        for anything until you've done."""
+        plan = self.st["plans"][role]
+        now = self.clock()
+        walking = self.locate(role)[1] is not None
+        i = max(k for k, s in enumerate(plan) if s[0] <= now)
+        if walking:
+            plan[i][0] += minutes
+        for k in range(i + 1, len(plan)):
+            if plan[k][2]:
+                break
+            plan[k][0] += minutes
+        for k in range(i + 1, len(plan)):       # nobody walks off mid-word
+            plan[k][0] = max(plan[k][0], now + minutes)
+        for k in range(len(plan) - 2, 0, -1):       # never out of order
+            plan[k][0] = min(plan[k][0], plan[k + 1][0])
+
+    def send(self, role, *stops):
+        """Their day, from now on, is this instead."""
+        place, spot = self.locate(role)
+        self.st["plans"][role] = [[0, place or "@%d,%d" % spot, 1]] + \
+            [[max(t, self.clock()), p, 1] for t, p in stops]
+
+    def settle(self):
+        """Put whoever's here where the clock says they are."""
+        a = self.area
+        a.mobs = []
+        self.town()
+        for role in ROLES:
+            place, spot = self.locate(role)
+            if a.kind == "city":
+                if place and place[0] == "@":
+                    spot = self.outside(role, place)
+                elif place and isinstance(PLACES[place][0], dict):
+                    spot = self.outside(role, place)
+                if not spot:
+                    continue
+            elif place == a.site:
+                spot = a.spots.get(role) or a.start
+            else:
+                continue
+            spot = self.free_by(a, *spot)
+            if spot:
+                a.mobs.append(Mob(role, *spot))
+
+    def free_by(self, a, x, y):
+        """x, y, or the nearest square to it nobody's on."""
+        seen, q = {(x, y)}, deque([(x, y)])
+        while q and len(seen) < 80:
+            c = q.popleft()
+            if not a.mob_at(*c) and list(c) != list(self.pos):
+                return c
+            for dx, dy in DIRS:
+                n = (c[0] + dx, c[1] + dy)
+                if n not in seen and a.inside(*n) and n not in a.links and \
+                        a.grid[n[1]][n[0]] in WALKABLE - {"exit"}:
+                    seen.add(n)
+                    q.append(n)
+        return None
+
+    def town(self):
+        """The gate, the tide, the train, the letter on the mat and the fire,
+        as they are now."""
+        t, a = self.clock(), self.area
+        if a.site == "station":
+            a.grid[0] = ["train" if self.train_in() or self.turn < 3
+                         else "rails"] * a.w
+        if a.site == "tea":
+            for y, row in enumerate(ROOMS["tea"][1]):
+                if "M" in row:
+                    a.grid[y][row.index("M")] = "mat_letter" if \
+                        self.st["letter"] == "mat" else "mat"
+        if a.kind != "city":
+            return
+        g = a.grid
+        g[GATE[1]][GATE[0]] = "gate_open" if self.gate_open() else \
+            "gate_shut"
+        if t >= LOW_TIDE:
+            for x in WET[0]:
+                for y in WET[1]:
+                    g[y][x] = "wetsand"
+        if self.st["lit"]:
+            r = 2 + 1.6 * (t - self.st["lit"])
+            rng = random.Random(1892)
+            for y in range(23, CITY_H - 1):
+                for x in range(PIER_X[0] + 1, PIER_X[1]):
+                    if rng.random() < 0.6 and abs(y - 29) <= r and \
+                            (x, y) not in a.links:
+                        g[y][x] = "fire"
+
+    def gate_open(self):
+        return GATE_HOURS[0] <= self.clock() < GATE_HOURS[1] or \
+            "unlocked" in self.st["flags"]
+
+    def train_in(self):
+        """The departure time of the train that's standing here, or None."""
+        return next((d for d in TRAINS if d - TRAIN_WAITS <= self.clock()
+                     <= d), None)
+
+    def open_to_you(self, sid):
+        """None if you can walk in, or why you can't."""
+        t = self.clock()
+        if sid == "post" and not (hm("7:30") <= t < hm("17:45") and
+                                  self.place_of("edith") == "post"):
+            return "CLOSED, says the card in the Post Office door. Mrs. " \
+                "Noakes is on her round, or at her tea."
+        if sid == "tea" and not t < hm("18:10"):
+            return "The tea rooms are shut. The chairs are on the tables."
+        if sid == "office" and self.place_of("vera") != "office" and not \
+                (hm("12:30") <= t < hm("13:40") and
+                 "arrested" not in self.st["flags"]):
+            return "The Pier Company office is locked."
+        if sid == "hall" and not hm("18:45") <= t < hm("23:59"):
+            return "The Mission Hall's locked. WHIST DRIVE TONIGHT, 7 TILL " \
+                "11, says the board. TEAS."
+        if sid == "arcade" and not self.gate_open():
+            return "The arcade's locked up. Somewhere inside, in the dark, " \
+                "the Laughing Sailor goes off by itself, and stops."
+        return None
+
+    # ── Time ──
+
+    def light_radius(self):
+        if self.area.kind != "city" or self.clock() < DARK:
+            return None
+        return 7 if self.st["lit"] else 5
+
+    def date_text(self):
+        return "Tuesday %s" % clock_text(self.clock())
+
+    def wait(self):
+        if not self.ready():
+            return
+        self.pass_time(1)
+
+    def wait_menu(self):
+        if not self.ready():
+            return
+        now = self.clock()
+        items = [("Ten minutes", lambda: self.wait_until(now + 10))]
+        train = next((d for d in TRAINS if d > now), None)
+        for h in range(now // 60 + 1, 24):
+            items.append(("Until %d:00" % h,
+                          lambda h=h: self.wait_until(h * 60)))
+            if len(items) == 2 and now % 60 < 30:
+                items.insert(1, ("Until %d:30" % (now // 60), lambda:
+                                 self.wait_until(now // 60 * 60 + 30)))
+        if self.area.site == "station" and train:
+            items.append(("For the %s train" % clock_text(train), lambda:
+                          self.wait_until(train - TRAIN_WAITS)))
+        items += [("Until it's over", lambda: self.wait_until(MIDNIGHT)),
+                  ("Never mind", lambda: None)]
+        self.open_menu("It's %s. Wait how long?" % clock_text(now), items)
+
+    def wait_until(self, t):
+        if t > self.clock():
+            self.pass_time(t - self.clock())
+
+    def pass_time(self, minutes):
+        """Minutes going by, till something happens in front of you."""
+        self.interrupt = False
+        loop = self.loop
+        for _ in range(minutes):
+            self.half = 0
+            self.turn += 1
+            self.minute()
+            if self.overlay or self.interrupt or self.loop != loop:
+                break
+        if self.overlay or self.loop != loop:
+            return
+        if minutes > 1:
+            self.say("It's %s." % clock_text(self.clock()), "info")
+        self.render()
+
+    def end_turn(self, cost=0.5):
+        """A step: half a minute."""
+        loop = self.loop
+        self.half += 1
+        if self.half >= 2:
+            self.half = 0
+            self.turn += 1
+            self.minute()
+        else:
+            self.settle()
+        if self.loop == loop and not self.overlay:
+            self.render()
+
+    def here(self, role):
+        return any(m.role == role for m in self.area.mobs)
+
+    def minute(self):
+        """Everything that happens on the minute."""
+        before = {m.role for m in self.area.mobs}
+        area = self.area
+        self.events()
+        if self.overlay:
+            return
+        self.settle()
+        if self.area is area and area.kind == "inside":
+            now = {m.role for m in area.mobs}
+            for role in ROLES:
+                if role in now - before:
+                    self.say("%s comes in." % NAMES[role], "info")
+                    self.interrupt = True
+                elif role in before - now:
+                    self.say("%s goes out." % NAMES[role], "info")
+        self.see_people()
+
+    def tell(self, text, tag="info"):
+        """Something happens, worth stopping for."""
+        self.say(text, tag)
+        self.interrupt = True
+
+    def events(self):
+        t, st, a = self.clock(), self.st, self.area
+        flags = st["flags"]
+        where = {r: self.place_of(r) for r in ROLES}
+        in_tea = a.site == "tea"
+        # ── the letter ──
+        if st["letter"] is None and where["edith"] == "tea" and \
+                t < hm("12:00"):
+            st["letter"] = "pocket" if where["rose"] == "tea" else "mat"
+            if in_tea and st["letter"] == "mat":
+                self.tell("Edith Noakes puts her head in, finds nobody "
+                          "behind the counter, and drops a letter on the "
+                          "mat.", "quest")
+                self.learn("delay")
+            elif in_tea:
+                self.tell("Edith gives Rose a letter. Rose looks at the "
+                          "handwriting, and puts it in her apron pocket, "
+                          "and doesn't open it. 'From Arthur again,' says "
+                          "Edith, to the toast rack.", "quest")
+                self.learn("letter")
+            self.rose_reads(in_tea)
+        if st["letter"] == "mat" and where["rose"] == "tea":
+            st["letter"] = "pocket"
+            if in_tea:
+                self.tell("Rose picks the letter up off the mat, looks at "
+                          "the handwriting, and puts it in her apron.",
+                          "quest")
+            self.rose_reads(in_tea)
+        if st["letter"] == "pocket" and t >= hm("18:00"):
+            st["letter"] = "burnt"
+            if in_tea:
+                self.tell("Six o'clock. Rose opens the stove, takes the "
+                          "letter out of her apron, and puts it in, without "
+                          "opening it. She watches till it's gone.", "quest")
+                self.learn("letter")
+        if in_tea and t == hm("18:10"):
+            self.tell("'I'm shutting, love,' says Rose, and puts you out "
+                      "with the milk bottles.")
+            self.go_outside()
+        # ── the safe ──
+        if t == hm("10:05") and a.site == "office" and \
+                where["vera"] == "office":
+            self.tell("Miss Lomax gets up and opens the safe, in front of "
+                      "you, as if you were furniture. Click, click, click: "
+                      "%s. She looks at something in it, and shuts it "
+                      "again." % self.world["number"], "quest")
+            self.learn("number")
+        if t == hm("12:30") and a.site == "office" and \
+                where["vera"] != "police":
+            self.tell("Miss Lomax puts on her hat and goes to her lunch. "
+                      "She doesn't lock the door.", "quest")
+            self.learn("latch")
+        # ── the shelter ──
+        if where["vera"] == where["dennis"] == "shelter" and \
+                "overheard" not in flags:
+            self.eavesdrop()
+        # ── the paraffin ──
+        if where["dennis"] == "hut" and not st["can"] and t < DARK:
+            st["can"] = "hut"
+            if a.kind == "city" and self.sees("dennis"):
+                self.tell("Dennis Crake takes a can out from under his coat "
+                          "and puts it in beach hut number 7. He feels along "
+                          "the ledge, and leaves the key there.", "quest")
+                self.learn("can")
+        if where["dennis"] == "hut" and t >= hm("22:30"):
+            if st["can"] == "hut":
+                st["can"] = "dennis"
+                if a.kind == "city" and self.sees("dennis"):
+                    self.tell("Dennis comes out of hut number 7 with the "
+                              "can.", "quest")
+                    self.learn("can")
+            elif st["can"] == "gone" and "told_vera" not in flags:
+                flags.append("told_vera")
+                self.send("dennis", (t + 2, "hall"))
+                if a.kind == "city" and self.sees("dennis"):
+                    self.tell("Dennis looks in the hut, and under it, and "
+                              "behind it. Then he sets off for the Mission "
+                              "Hall, nearly running.", "quest")
+        if "told_vera" in flags and where["dennis"] == "hall" and \
+                where["vera"] == "hall" and "vera_goes" not in flags:
+            flags.append("vera_goes")
+            self.send("vera", (t + 3, "arcade"))
+            self.send("dennis", (t + 5, "home_d"))
+            if a.site == "hall":
+                self.tell("Dennis comes in, and says something in Vera "
+                          "Lomax's ear. She lays down her cards. 'I find I "
+                          "have to do it myself,' she says. 'One always "
+                          "does.'", "quest")
+                self.learn("vera_too")
+        # ── confession, and arrest ──
+        if "confess" in flags and where["dennis"] == "police" and \
+                "arrested" not in flags:
+            if where["frank"] != "police":
+                if "fetched" not in flags:
+                    flags.append("fetched")
+                    self.send("frank", (t, "police"))
+            else:
+                flags.append("arrested")
+                self.send("frank", (t, "police"))
+                if where["vera"] != "police":
+                    self.send("vera", (t + 5, "police"))
+                if a.site == "police":
+                    self.tell("Dennis says it all in one breath, to his "
+                              "boots. Frank Bright writes it down, every "
+                              "word, and puts the cap back on his pen. 'You "
+                              "sit there, son,' he says. 'I'll ask Miss "
+                              "Lomax to step round.'", "quest")
+        # ── twenty to twelve ──
+        arsonist = "dennis" if where["dennis"] == "arcade" and \
+            st["can"] == "dennis" else "vera" if where["vera"] == "arcade" \
+            and "vera_goes" in flags else None
+        if arsonist and t > hm("23:00"):
+            if "unlocked" not in flags:
+                flags.append("unlocked")
+            if where["frank"] == "arcade":
+                if "caught" not in flags:
+                    flags += ["caught", "arrested"]
+                    for r in {arsonist, "vera"}:
+                        self.send(r, (t + 1, "police"))
+                    if a.site == "arcade" or (a.kind == "city" and
+                                              self.pos[1] > 22):
+                        self.tell("A lantern. 'That'll do,' says Frank "
+                                  "Bright.", "good")
+            elif not st["lit"] and t >= (LIGHT_IT if arsonist == "dennis"
+                                         else LIGHT_IT_LATE):
+                st["lit"] = t
+                self.send(arsonist, (t, "home_d" if arsonist == "dennis"
+                                     else "hall"))
+                if arsonist == "vera":
+                    self.learn("vera_too")
+                if a.site == "arcade":
+                    self.tell("There's a whoosh, like a big dog getting up, "
+                              "and the whole back wall is alight. You get "
+                              "out with your sleeve over your face.", "bad")
+                    self.go_outside()
+                elif a.kind == "city":
+                    self.tell("There's a light on the pier. It's the wrong "
+                              "colour.", "bad")
+                elif a.site == "clock":
+                    self.tell("Arthur lifts his head. 'Can you smell "
+                              "paraffin?'", "bad")
+                self.sound.play("fire")
+        if st["lit"] and self.area.kind == "city" and self.on_pier() and \
+                abs(self.pos[1] - 29) <= 3 + 1.6 * (t - st["lit"]):
+            if self.pos[1] < 29:
+                self.tell("The heat comes up the deck like a hand, and puts "
+                          "you back through the gate.", "bad")
+                self.put_on_prom()
+            else:
+                self.tell("The heat drives you to the rail, and over it, "
+                          "and down the landing-stage ladder to the sand.",
+                          "bad")
+                self.enter(self.get_area(("city",)), (36, 33))
+        # ── the pier shuts ──
+        if t == GATE_HOURS[1] and self.on_pier():
+            self.tell("'Closing!' calls Arthur, and walks you to the gate, "
+                      "and locks it behind you.")
+            self.put_on_prom()
+        if a.site and a.site != "tea" and self.area is a and t in (
+                hm("17:45"), hm("13:40")) and self.open_to_you(a.site):
+            self.tell("You're shown out, and the door's locked.")
+            self.go_outside()
+        if a.site == "station":
+            if any(t == d - TRAIN_WAITS for d in TRAINS):
+                self.tell("The %s's in. It'll stand here for five minutes. "
+                          "(Walk into it to get on.)" % clock_text(
+                              self.train_in()), "quest")
+                self.sound.play("stairs")
+        if a.kind == "city" and t == LOW_TIDE and self.pos[1] > 18:
+            self.tell("The tide's gone right out. East of the pier there's "
+                      "wet sand all the way to the landing-stage ladder.")
+        # ── the end of it ──
+        if (st["lit"] and t >= max(STOPS, min(st["lit"] + 6, MIDNIGHT))) or \
+                t >= MIDNIGHT:
+            self.day_ends()
+
+    def sees(self, role):
+        m = next((m for m in self.area.mobs if m.role == role), None)
+        return bool(m and (m.x, m.y) in self.visible)
+
+    def rose_reads(self, seen):
+        """If she's been told who sent him, she opens it."""
+        if self.st["letter"] == "pocket" and "soft" in self.st["flags"] \
+                and "comes" not in self.st["flags"]:
+            if seen:
+                self.tell("And then she takes it out again, and gets a "
+                          "butter knife, and opens it. 'In the clock-house,' "
+                          "she says. 'Till midnight, the silly old fool. "
+                          "I'll go when I've done the teas.'", "good")
+                self.learn("waiting")
+            self.do_rose_comes()
+
+    def eavesdrop(self):
+        """Vera and Dennis in the shelter, at four, looking at the sea."""
+        if self.area.kind != "city":
+            return
+        x, y = self.pos
+        near = min(abs(x - sx) + abs(y - 21) for sx in (10, 11))
+        if near > 6:
+            return
+        if y >= 21 or self.sees("vera") or self.sees("dennis"):
+            if "hush" not in self.st["flags"]:
+                self.st["flags"].append("hush")
+                self.tell("Vera Lomax and Dennis Crake are sitting in the "
+                          "shelter, looking at the sea. They stop talking "
+                          "when they see you. 'Turned out nice,' says "
+                          "Dennis. It hasn't.", "quest")
+                self.learn("hush")
+            return
+        if near > 4:
+            return
+        self.st["flags"].append("overheard")
+        self.tell("From the other side of the shelter, as clear as a "
+                  "wireless, Vera Lomax: 'Fifty now, and fifty on "
+                  "Wednesday. You light it at twenty to twelve. I shall be "
+                  "at the Mission Hall with six witnesses.'", "quest")
+        self.say("'And there's nobody on it,' says Dennis. 'You're sure. "
+                 "Arthur's gone home.' 'Arthur goes home at nine. It's "
+                 "planks, Mr. Crake. Where's the paraffin?' 'Going in hut "
+                 "seven. Key's on the ledge.'", "quest")
+        for role in ("vera", "dennis"):
+            self.seen_at.setdefault(role, {})[self.clock() // 60] = "SH"
+        self.learn("plan")
+        self.learn("can")
+
+    def see_people(self):
+        """Note down everybody you can see, for the timetable."""
+        if not self.shown:
+            return
+        self.visible = self.compute_visible()
+        h = self.clock() // 60
+        for m in self.area.mobs:
+            if (m.x, m.y) not in self.visible:
+                continue
+            place = self.place_of(m.role)
+            code = PLACES[place][1] if place and place[0] != "@" else ".."
+            row = self.seen_at.setdefault(m.role, {})
+            if code != ".." or h not in row:
+                row[h] = code
+
+    # ── The end of the day ──
+
+    def day_ends(self):
+        st, t = self.st, self.clock()
+        rose = self.place_of("rose") == "clock"
+        site, outdoors = self.area.site, self.area.kind == "city"
+        if st["lit"]:
+            new = "fire" not in self.facts
+            how = "saved" if rose else "clock" if site == "clock" else \
+                "near" if outdoors and self.pos[1] >= 18 else "far"
+            facts = ["fire"] + (["burnt"] if rose else ["lamp"])
+            note = "the pier burned; Rose got Arthur out" if rose else \
+                "the pier burned, with Arthur in it" \
+                if "waiting" in self.facts or site == "clock" else \
+                "the pier burned"
+        elif rose:
+            self.win()
+            return
+        else:
+            new, how = False, "unwound"
+            facts = ["unwound", "wound"]
+            note = "no fire; but nobody wound the clock"
+        pages = [END_TEXT[how], STOP_TEXT]
+        if new:
+            pages.append("Saltmarsh Regis. Tuesday, ten past seven in the "
+                         "morning.\n\n'Off the train?' says the woman with "
+                         "the mail bag. 'Nobody gets off the train.'\n\nShe "
+                         "said that yesterday. It WAS yesterday.")
+        for f in facts:
+            self.learn(f, quiet=True)
+        self.sound.play("horror" if st["lit"] else "chant")
+        self.finish("again", pages, note, self.next_loop)
+
+    def finish(self, how, pages, note, then):
+        self.st["ended"] = how
+        self.history.append("%s: %s" % (self.ordinal(self.loop), note))
+        self.end_talk()
+        self.menu = None
+        self.walking = None
+        self.after_story = then
+        self.story_pages = pages
+        self.overlay = "story"
+        self.overlay_text = "\n\n".join(pages)
+        self.text_page = 0
+        self.paged_for = "story"
+        self.render()
+        self.save()
+
+    @staticmethod
+    def ordinal(n):
+        return "Tuesday number %d" % n
+
+    def next_loop(self):
+        self.loop += 1
+        self.begin_day()
+
+    def win(self):
+        flags = self.st["flags"]
+        how = "confess" if "confess" in flags else "police" if \
+            "caught" in flags else "expired"
+        n = self.loop
+        pages = [WON_PAGES["start"], WON_PAGES["strike"], WON_PAGES[how],
+                 WON_PAGES["end"] % ("one Tuesday" if n == 1 else
+                                     "%d Tuesdays" % n)]
+        self.sound.play("quest")
+        self.sound.tune = "wednesday"
+
+        def over():
+            self.overlay = "won"
+            self.overlay_text = "THE SAME TUESDAY\n\nWednesday, at last.\n" \
+                "\n(Space for the menu; N for a new game.)"
+            self.render()
+        self.finish("won", pages, "and then it was Wednesday", over)
+
+    def leave(self):
+        self.finish("left", LEAVE_PAGES, "I got on a train, and it was "
+                    "Wednesday; but not there", self.left_menu)
+
+    def left_menu(self):
+        def again():
+            self.overlay = None
+            self.next_loop()
+        self.overlay = None
+        self.open_menu("You got away.", [
+            ("Fall asleep on the train again", again),
+            ("Leave it there (a new game)", self.new_game)])
+        self.menu["locked"] = True
+
+    def text_pages(self, text):
+        if self.overlay == "story":
+            out = []
+            for page in self.story_pages:
+                out += super().text_pages(self.fit_lines(page))
+            return out
+        if self.overlay == "journal":
+            out = []
+            for part in text.split("\f"):
+                out += super().text_pages(self.fit_lines(part))
+            return out
+        return super().text_pages(self.fit_lines(text))
+
+    def fit_lines(self, text):
+        """text, its long lines wrapped to fit the window (at most 60
+        characters), a list item's following lines indented under it."""
+        W = self.screen.size()[0]
+        em = max(1, self.screen.measure(F(*MONO), "M"))
+        width = max(28, min(60, int((W - 80) / em)))
+        out = []
+        for line in text.split("\n"):
+            if len(line) <= width:
+                out.append(line)
+                continue
+            hang = "  " if line[:2] == "- " else ""
+            cur = ""
+            for word in line.split():
+                if cur and len(cur) + 1 + len(word) > width:
+                    out.append(cur)
+                    cur = hang + word
+                else:
+                    cur += (" " if cur else "") + word
+            out.append(cur)
+        return "\n".join(out)
+
+    def next_page(self):
+        if self.overlay == "story" and self.after_story:
+            then, self.after_story = self.after_story, None
+            then()
+            return True
+        return False
+
+    def overlay_key(self, k):
+        if self.overlay == "story" and k == "Escape":
+            k = "space"                         # there's no skipping it
+        super().overlay_key(k)
+
+    def can_open_menu(self):
+        return self.overlay != "story"
+
+    # ── Getting about ──
+
+    def can_stand(self, x, y):
+        return self.area.grid[y][x] in WALKABLE
+
+    def on_pier(self):
+        return self.area.site in ("arcade", "clock") or (
+            self.area.kind == "city" and self.pos[1] > 22 and
+            PIER_X[0] <= self.pos[0] <= PIER_X[1])
+
+    def put_on_prom(self):
+        self.enter(self.get_area(("city",)), (30, 21))
+
+    def enter(self, area, pos, sound="door"):
+        self.area = area
+        self.pos = list(pos)
+        self.settle()
+        self.sound.play(sound)
+        self.layout()
+        self.see_people()
+        self.save()
+
+    def go_outside(self):
+        sid = self.area.site
+        self.enter(self.get_area(("city",)), self.front_of(sid))
+
+    def enter_link(self, link, x, y):
+        sid = link[1]
+        why = self.open_to_you(sid)
+        if why:
+            self.say(why, "info")
+            self.sound.play("bump")
+            return
+        self.city_pos = [x, y]
+        area = self.get_area(link)
+        self.enter(area, area.start)
+        self.say("You go into %s." % SITES[sid][0], "info")
+        if sid == "office" and self.place_of("vera") != "office":
+            self.say("It's on the latch. There's nobody here: a desk, a "
+                     "safe, and a smell of violets.", "quest")
+            self.learn("latch")
+        if sid == "cottage" and self.place_of("arthur") != "cottage":
+            self.say("Nobody's in. It isn't locked: nothing in here is "
+                     "worth locking up, except perhaps the photograph.",
+                     "info")
+        if sid == "clock":
+            self.say("The whole room ticks.", "info")
+
+    def move(self, dx, dy):
+        if not self.ready():
+            return
+        a = self.area
+        x, y = self.pos[0] + dx, self.pos[1] + dy
+        if not a.inside(x, y):
+            self.say("There's nothing that way but more of it.", "info")
+            return
+        mob = a.mob_at(x, y)
+        t = a.grid[y][x]
+        if not mob and t in ("counter", "urn", "desk", "cardtable"):
+            mob = a.mob_at(x + dx, y + dy)      # across the counter
+        if mob:
+            self.start_talk(mob)
+            return
+        if (x, y) in a.links:
+            self.enter_link(a.links[(x, y)], x, y)
+            return
+        if not self.can_stand(x, y):
+            if not self.touch(x, y):
+                self.sound.play("bump")
+            return
+        self.pos = [x, y]
+        if t == "exit":
+            self.half = min(self.half, 1)
+            self.go_outside()
+        elif t == "mat_letter" or (x, y) == LADDER:
+            self.touch(x, y)
+        self.end_turn()
+
+    def search(self):
+        """Look at whatever's beside you."""
+        if not self.ready():
+            return
+        x, y = self.pos
+        found = False
+        for dx, dy in ((0, 0),) + DIRS:
+            if self.area.inside(x + dx, y + dy) and \
+                    self.touch(x + dx, y + dy):
+                found = True
+                if self.menu or self.overlay:
+                    return
+        if not found:
+            self.say("Nothing here you haven't seen before. That's rather "
+                     "the trouble.", "info")
+
+    def use_menu(self):
+        self.search()
+
+    def touch(self, x, y):
+        """Look at, or use, what's at x, y: True if there's anything."""
+        a = self.area
+        t = a.grid[y][x]
+        fn = getattr(self, "touch_" + t, None)
+        if fn:
+            fn(x, y)
+            return True
+        text = LOOK.get((a.site, t)) or LOOK.get(t)
+        if text:
+            self.say(text, "info")
+        return bool(text)
+
+    def touch_lilybench(self, x, y):
+        self.say("A brass plate on the bench, polished thin: LILY PELL, "
+                 "1899 - 1949. SHE LIKED TO HEAR IT STRIKE.", "quest")
+        self.learn("lily")
+
+    def touch_tideboard(self, x, y):
+        self.say("TIDES, TUESDAY 14TH. High 3.20 pm. LOW from 9.30 pm: "
+                 "springs. In pencil, underneath, very old: A + L, round by "
+                 "the ladder.", "quest")
+        self.learn("tide")
+
+    def touch_gate_shut(self, x, y):
+        self.say("The pier gate, shut. 9 TILL 5, ADMISSION 3d. Beyond it "
+                 "the deck goes off into the %s." % (
+                     "dark" if self.clock() >= DARK else "mist"), "info")
+
+    def touch_ladder(self, x, y):
+        if self.clock() < LOW_TIDE:
+            self.say("The landing-stage ladder. It goes down into the sea, "
+                     "which is in the way.", "info")
+        else:
+            self.say("The landing-stage ladder. The sand's bare at the "
+                     "bottom of it.", "info")
+
+    def touch_hut7(self, x, y):
+        if self.st["can"] == "gone":
+            self.say("Beach hut number 7, with nothing in it.", "info")
+        elif self.st["can"] == "hut" and "can" in self.facts:
+            self.say("The key's on the ledge. Inside: two deck chairs, a "
+                     "windmill, and a gallon can of paraffin.", "quest")
+
+            def tip():
+                self.st["can"] = "gone"
+                self.say("You carry it down to the edge and pour it into the "
+                         "English Channel, which has had worse.", "good")
+                self.pass_time(3)
+            self.open_menu("The paraffin", [
+                ("Pour it into the sea", tip),
+                ("Leave it where it is", lambda: None)])
+        elif self.st["can"] == "dennis":
+            self.say("Beach hut number 7. The door's open, and whatever was "
+                     "in it isn't.", "info")
+        else:
+            self.say("Beach hut number 7. Shut up for the winter.", "info")
+
+    def touch_train(self, x, y):
+        d = self.train_in()
+        if not d:
+            self.say("It's the one you came on. It's going the wrong way.",
+                     "info")
+            return
+        self.open_menu("The %s. Get on?" % clock_text(d), [
+            ("Stay", lambda: None), ("Get on, and go", self.leave)])
+
+    def touch_mat_letter(self, x, y):
+        if self.st["letter"] != "mat":
+            return
+
+        def read():
+            self.say("It isn't even stuck down properly. 'Rose. I will be "
+                     "in the clock house tonight till midnight with the "
+                     "lamp lit. There is a thing I should have told you "
+                     "about your mother. If you come I will tell it you. If "
+                     "you don't I will not write again. Dad.'", "quest")
+            self.say("You put it back on the mat, the right way up.",
+                     "info")
+            self.learn("waiting")
+            self.learn("letter")
+            self.learn("daughter")
+            self.render()
+        self.open_menu("A letter for Mrs. R. Tully, in pencil", [
+            ("Read it", read), ("Leave it alone", lambda: None)])
+
+    def touch_safe(self, x, y):
+        if "papers" in self.st["items"]:
+            self.say("You've already had what's in there.", "info")
+        elif self.place_of("vera") == "office":
+            self.say("Not with Vera Lomax sitting in front of it.", "info")
+        elif "number" not in self.facts:
+            self.say("A green safe, with a dial. You try 1-8-92, and your "
+                     "birthday, and feel silly. Somebody would have to show "
+                     "you.", "info")
+        else:
+            self.say("%s. It opens like a breadbin." % self.world["number"],
+                     "good")
+            self.say("An insurance policy on Saltmarsh Regis Pier, for "
+                     "£12,000. It runs out at midnight, tonight. Pinned to "
+                     "it, because Vera Lomax is a careful woman: RECEIVED, "
+                     "£50 ON ACCOUNT, £50 WEDNESDAY. D. CRAKE.", "quest")
+            self.st["items"].append("papers")
+            self.say("You put them in your pocket.", "info")
+            self.learn("policy")
+            self.sound.play("gold")
+
+    def touch_photo(self, x, y):
+        self.say("A wedding group, and a little girl on the end of a pier, "
+                 "squinting, with her hand in her father's. On the back: "
+                 "Arthur, Lily and our Rose, 1931.", "quest")
+        self.learn("daughter")
+
+    def touch_works(self, x, y):
+        self.say("The works of the clock: brass, and oil, and a "
+                 "winding-handle as long as your arm, worn bright. It's "
+                 "got somebody's handkerchief tied round it on the side "
+                 "where nobody stands.", "info")
+
+    def touch_zara(self, x, y):
+        if "a penny" not in self.st["items"]:
+            self.say("Madame Zara looks at you, and at the slot. You've had "
+                     "your penny's worth, till tomorrow. That is: till "
+                     "today.", "info")
+            return
+
+        def play():
+            self.st["items"].remove("a penny")
+            self.say("The eyes light up. The hand goes over the cards. A "
+                     "ticket drops out: %s" % self.fortune(), "quest")
+            self.sound.play("spell")
+            self.render()
+        self.open_menu("MADAME ZARA SEES ALL. 1d.", [
+            ("Put your penny in", play), ("Keep it", lambda: None)])
+
+    def fortune(self):
+        f = self.facts
+        for need, key in (("fire", "fire"), ("tide", "tide"),
+                          ("waiting", "waiting"), ("lily", "lily"),
+                          ("strike", "strike")):
+            if need not in f:
+                return ZARA[key]
+        return ZARA["both"]
+
+    # ── Talking ──
+
+    def fill(self, text):
+        return text.replace("{sir}", "sir" if self.p["who"] == "m"
+                            else "madam")
+
+    def learn(self, fid, quiet=False):
+        if fid in self.facts:
+            return
+        self.facts.append(fid)
+        word = FACTS[fid][0]
+        if word and word not in self.words:
+            self.words.append(word)
+        if not quiet:
+            self.say("(That goes in your notebook%s. J reads it.)" % (
+                ", and you can ask people about %s" % word if word else ""),
+                "quest")
+            self.sound.play("gold")
+
+    def hear(self, text):
+        """Pick up the words people say in capitals."""
+        for w in re.findall(r"[A-Z]{3,}", text):
+            w = NAME_WORDS.get(w, w)
+            if w in WORDS and w not in FACT_WORDS and w != "PAPERS" and \
+                    w not in self.words:
+                self.words.append(w)
+
+    def npc_say(self, mob, text):
+        text = self.fill(text)
+        self.say("%s: %s" % (FIRST[mob.role], text), "talk")
+        self.hear(text)
+
+    def can_say(self):
+        out = list(self.words)
+        if "papers" in self.st["items"]:
+            out.insert(0, "PAPERS")
+        return out
+
+    def answer(self, role, word):
+        """(which, text, what follows) they'd give now, or None."""
+        for i, (when, text, then) in enumerate(ANSWERS[role].get(word, ())):
+            if when is None or when(self):
+                return i, text, then
+        return None
+
+    def talk_near(self):
+        if not self.ready():
+            return
+        x, y = self.pos
+        for reach in (1, 2):
+            for dx, dy in DIRS:
+                mob = self.area.mob_at(x + dx * reach, y + dy * reach)
+                if mob and (reach == 1 or self.area.grid[y + dy][x + dx] in
+                            ("counter", "urn", "desk", "cardtable")):
+                    self.start_talk(mob)
+                    return
+        self.say("There's nobody beside you.", "info")
+
+    def start_talk(self, mob):
+        role = mob.role
+        self.talk = {"mob": mob}
+        self.spent = 0
+        self.shell.show_entry(focus=not ANDROID)
+        self.say("You talk to %s, %s." % (NAMES[role], JOBS[role]), "info")
+        greet = next(text for when, text in GREET[role]
+                     if when is None or when(self))
+        self.npc_say(mob, greet)
+        if not self.said:
+            self.say("(Choose what to ask about with the arrow keys and "
+                     "Return, or type a word. People's words in CAPITALS "
+                     "are worth asking about. A question takes a minute. "
+                     "Escape ends it.)", "info")
+        self.talk_menu()
+
+    def talk_menu(self):
+        t = self.talk
+        if not t:
+            return
+        role = t["mob"].role
+        new, old = [], []
+        for w in self.can_say():
+            ans = self.answer(role, w)
+            if not ans:
+                continue
+            (old if [role, w, ans[0]] in self.said else new).append(w)
+        words = [(w, w) for w in new] + [(w + "  (asked)", w) for w in old]
+        near = abs(t["mob"].x - self.pos[0]) + \
+            abs(t["mob"].y - self.pos[1]) == 1
+        if near:
+            words.append(("(Squeeze past)", "PAST"))
+        self.open_menu("Ask %s about:" % FIRST[role],
+                       [(label, lambda w=w: self.choose_words(w))
+                        for label, w in words + [("Bye", "BYE")]],
+                       lambda: self.choose_words("bye"))
+
+    def converse(self, w):
+        t = self.talk
+        if not t:
+            return
+        mob = t["mob"]
+        role = mob.role
+        word = re.sub(r"[^A-Z]", "", w.upper().split()[0]) if w.split() \
+            else "BYE"
+        if word == "BYE":
+            self.npc_say(mob, BYES[role])
+            self.end_talk()
+            return
+        if word == "PAST":
+            spot = [mob.x, mob.y]
+            self.end_talk()
+            if not self.overlay and self.ready() and \
+                    self.area.grid[spot[1]][spot[0]] in WALKABLE:
+                self.pos = spot
+                self.end_turn()
+            return
+        word = NAME_WORDS.get(word, word)
+        word = next((k for k in ANSWERS[role] if k == word or (
+            len(word) >= 4 and k.startswith(word))), word)
+        self.spent += 1
+        ans = self.answer(role, word)
+        # a thing you've no way of knowing can't be blurted out
+        if not ans or (word in FACT_WORDS and word not in self.words) or \
+                (word == "PAPERS" and "papers" not in self.st["items"]):
+            self.npc_say(mob, random.choice(SHRUGS[role]))
+            return
+        i, text, then = ans
+        if [role, word, i] not in self.said:
+            self.said.append([role, word, i])
+        self.npc_say(mob, text)
+        for act in then:
+            kind, what = act.split(":")
+            if kind == "fact":
+                self.learn(what)
+            elif kind == "flag":
+                if what not in self.st["flags"]:
+                    self.st["flags"].append(what)
+            elif kind == "told":
+                self.told[what] = dict(TOLD[what])
+            else:
+                getattr(self, "do_" + what)()
+        self.render_chrome()
+
+    def end_talk(self):
+        """Goodbye; and the minutes it took, theirs and yours."""
+        t = self.talk
+        super().end_talk()
+        spent, self.spent = self.spent, 0
+        if t and spent and not self.st["ended"]:
+            if "confess" not in self.st["flags"] or \
+                    t["mob"].role != "dennis":
+                self.hold_up(t["mob"].role, spent)
+            self.pass_time(spent)
+
+    def do_gossip(self):
+        self.spent += 44
+        if self.clock() < hm("8:40") and self.st["letter"] is None:
+            self.say("It takes three quarters of an hour, and she's going "
+                     "to be late with the post.", "info")
+            self.learn("delay", quiet=True)
+        else:
+            self.say("It takes three quarters of an hour.", "info")
+
+    def do_rose_comes(self):
+        """She'll go up the pier: when she's done the teas, or now."""
+        self.st["flags"].append("comes")
+        if self.st["letter"] == "pocket":
+            self.st["letter"] = "read"
+        plan = self.st["plans"]["rose"]
+        if self.clock() < plan[-1][0]:
+            plan[-1][1] = "clock"
+        else:
+            self.send("rose", (self.clock() + 1, "clock"))
+        self.sound.play("level")
+
+    def do_confess(self):
+        self.st["flags"].append("confess")
+        if self.st["can"] in ("hut", "dennis"):
+            self.st["can"] = "gone"
+        self.send("dennis", (self.clock(), "police"))
+        self.sound.play("level")
+
+    def do_police(self):
+        self.st["flags"].append("police")
+        self.st["items"].remove("papers")
+        plan = [s for s in self.st["plans"]["frank"]
+                if s[0] < hm("21:50")]
+        plan.append([max(hm("22:35"), self.clock() + 1), "arcade", 1])
+        self.st["plans"]["frank"] = plan
+        self.sound.play("level")
+
+    # ── The notebook ──
+
+    def questions(self):
+        """What you don't know yet, or what's left to do."""
+        f = set(self.facts)
+        out = []
+        if "fire" not in f:
+            return ["Look round Saltmarsh Regis. Talk to people. There's a "
+                    "train at 8:05, and others at %s." % ", ".join(
+                        clock_text(d) for d in TRAINS[1:])]
+        if "waiting" not in f:
+            out.append("Who's in the clock-house at midnight, and why?")
+            if "tide" not in f:
+                out.append("The pier shuts at five. Is there another way on "
+                           "to it?")
+        if "plan" not in f:
+            out.append("Pier fires don't smell of paraffin. Who lit it?")
+            if "thick" in f:
+                out.append("What do Vera and Dennis talk about, in the "
+                           "shelter at four?")
+        elif "waiting" in f:
+            out.append("Dennis thinks the pier's empty. What would he do if "
+                       "he knew who's WAITING up there?")
+        else:
+            out.append("They think the pier will be empty. It isn't.")
+        if "plan" in f and "policy" not in f:
+            out.append("Frank would want something in writing. What's in "
+                       "Vera's safe?")
+        if "policy" in f and "papers" in self.st["items"]:
+            out.append("Frank Bright ought to see these PAPERS.")
+        if "daughter" in f and "strike" not in f:
+            out.append("Why don't Arthur and Rose speak?" if "blame" not in f
+                       else "Is there more to the night Lily died than Rose "
+                       "knows?")
+        if "strike" in f:
+            out.append("Rose ought to know why he went to make it STRIKE, "
+                       "before six, when she burns the letter.")
+        if "unwound" in f or "burnt" in f:
+            out.append("It takes both: no fire, and somebody for Arthur to "
+                       "wind the clock for. On the same day.")
+        return out
+
+    def timetable(self):
+        out = []
+        for hours in (HOURS[:9], HOURS[9:]):
+            out.append("        " + "".join("%-4d" % h for h in hours))
+            for r in ROLES:
+                row = "%-8s" % FIRST[r]
+                for h in hours:
+                    s = self.seen_at.get(r, {}).get(h)
+                    t = self.told.get(r, {}).get(h)
+                    if s and t and s not in (t, "..") and t != s:
+                        cell = s + "!"
+                    else:
+                        cell = s or (t or "").lower()
+                    row += "%-4s" % cell
+                out.append(row.rstrip())
+            out.append("")
+        return "\n".join(out).rstrip()
+
+    def journal(self):
+        if self.busy or self.talk:
+            return
+        fills = {"number": self.world["number"]}
+        parts = ["MY NOTEBOOK: %s, %s" % (self.ordinal(self.loop),
+                                          clock_text(self.clock())),
+                 "TO FIND OUT, OR TO DO"]
+        parts[-1] += "\n" + "\n".join("- " + q for q in self.questions())
+        if self.facts:
+            parts.append("WHAT I KNOW")
+            facts = ["- " + (FACTS[f][1] % fills if "%(" in FACTS[f][1]
+                             else FACTS[f][1]) for f in self.facts]
+            parts[-1] += "\n" + facts[0]
+            parts += facts[1:]
+        table = ["WHO'S WHERE, AND WHEN\n" + self.timetable()]
+        used = {c for d in (self.seen_at, self.told) for r in d.values()
+                for c in r.values()}
+        key = ", ".join("%s %s" % p for p in PLACE_NAMES if p[0] in used)
+        table.append("%s\nsmall letters: only what they told me\n! not where "
+                     "they said they'd be" % (key or "(nobody yet)"))
+        ends = []
+        if self.history:
+            ends.append("HOW IT'S ENDED\n" + "\n".join(
+                "- " + h for h in self.history[-12:]))
+        self.overlay = "journal"
+        self.overlay_text = "\f".join("\n\n".join(p) for p in (
+            parts, table, ends) if p)
+        self.text_page = 0
+        self.render()
+
+    def show_sheet(self):
+        if self.busy or self.talk:
+            return
+        items = []
+        for it in self.st["items"]:
+            items.append({"papers": "Vera's insurance policy, and a receipt "
+                          "signed D. CRAKE"}.get(it, it))
+        self.overlay = "sheet"
+        self.overlay_text = self.fit_lines(
+            "IN YOUR POCKETS\n\n%s\na ticket to somewhere else\nyour "
+            "notebook\n\nWords you know: %s" % (
+                "\n".join(items) or "no penny",
+                ", ".join(self.can_say()).lower()))
+        self.render()
+
+    # ── Menus, the map and the panel ──
+
+    def menu_items(self):
+        return [("Help", self.show_help), ("Map", self.toggle_map),
+                ("Notebook", self.journal), ("Pockets", self.show_sheet),
+                ("Wait...", self.wait_menu)]
+
+    def ask_new_game(self):
+        if self.busy:
+            return
+        if self.overlay == "won":
+            self.new_game()
+            return
+        self.open_menu("Start again from the first Tuesday, with an empty "
+                       "notebook?", [("Yes, a new game", self.new_game),
+                                     ("No, keep playing", lambda: None)])
+
+    def toggle_map(self):
+        if self.busy or self.talk:
+            return
+        city = self.get_area(("city",))
+        if not all(city.seen):
+            city.seen = bytearray(b"\x01" * (city.w * city.h))
+        super().toggle_map()
+
+    def map_colour(self, a, x, y, t):
+        return "#f0d040" if (x, y) in a.links else self.avg[t]
+
+    def map_title(self, a):
+        return "%s   (yellow: doors; any key closes)" % a.name
+
+    def map_you(self, a):
+        if self.area is a:
+            return self.pos
+        return self.city_pos or a.start
+
+    def you_tile(self):
+        return "you_" + self.p["who"]
+
+    def render_chrome(self):
+        a = self.area
+        here = a.name
+        if a.kind == "city":
+            x, y = self.pos
+            here = "the pier" if self.on_pier() else "the beach" if y > 22 \
+                else "the promenade" if y > 18 else "the High Street"
+        self.shell.set_status(cap(here))
+        self.shell.set_clock("Tuesday %s" % clock_text(self.clock()) +
+                             ("   (Tuesday number %d)" % self.loop
+                              if self.loop > 1 else ""))
+        lines = ["HERE"]
+        mobs = [m for m in a.mobs if (m.x, m.y) in self.visible]
+        lines += ["  " + NAMES[m.role] for m in mobs] or ["  nobody"]
+        lines += ["", "POCKETS"] + (["  " + i for i in self.st["items"]] or
+                                    ["  empty"])
+        lines += ["", "NOTEBOOK", "  %d thing%s" % (
+            len(self.facts), "" if len(self.facts) == 1 else "s")]
+        self.show_panel(lines)
+        t = self.clock()
+        cond = []
+        if self.st["lit"]:
+            cond.append("FIRE")
+        elif "fire" in self.facts and t < STOPS:
+            left = STOPS - t
+            cond.append("%dh %02dm TO 11:52" % (left // 60, left % 60))
+        self.shell.set_condition("\n".join(cond))
+        if self.st["ended"] != "won":
+            self.sound.tune = "fire" if self.st["lit"] else "night" \
+                if t >= DARK else "day"
+
+
+NPC_GROUND = CITY_GROUND - {"ladder", "wetsand", "grass", "flowers"} | {
+    "gate_shut"}
+
+# What things are, when you walk into them.  (site, tile), or just the tile.
+LOOK = {
+    ("station", "noticeboard"): "TRAINS. Five past eight, twenty to one, "
+    "quarter past five, and the last at twenty to ten. Somebody's written "
+    "under it: why.",
+    ("post", "noticeboard"): "WANTED: a piano tuner. LOST: one galosh. WHIST "
+    "DRIVE, TUESDAY, MISSION HALL, 7 TILL 11.",
+    ("office", "noticeboard"): "A framed photograph: the opening of the "
+    "pier, 1892. Everybody in it is wearing a hat and looking at a Lomax.",
+    ("police", "noticeboard"): "Colorado beetle: have you seen it? "
+    "Underneath, in Constable Bright's best handwriting: No.",
+    ("hall", "noticeboard"): "WHIST LEADERS: V. Lomax and F. Bright, "
+    "undefeated since Easter.",
+    ("tea", "stove"): "A black stove, with a good fire in it. There's a "
+    "corner of an envelope in the ash pan, quite brown.",
+    ("tea", "counter"): "Nobody's behind the counter.",
+    ("post", "counter"): "Nobody's behind the counter.",
+    ("station", "counter"): "The ticket window. BACK IN 5 MINUTES. It's "
+    "been there since the war.",
+    "pigeonholes": "Pigeonholes, every one with a name on it. PELL has a "
+    "seed catalogue. LOMAX has a thin brown envelope.",
+    "desk": "A desk, very tidy.",
+    "machine": "It wants a penny, and it doesn't deserve one.",
+    "hut": "A beach hut, shut up for the winter.",
+    "shelter": "A seaside shelter, glass and green paint, with a bench on "
+    "each side. You can't see through the salt.",
+    "bench": "A bench, facing the sea.",
+    "urn": "The tea urn. It's the warmest thing in Saltmarsh Regis.",
+    "piano": "Two of the notes work. It's the same note.",
+    "bookcase": "Nothing that'll help.",
+    "sea": "The English Channel, the colour of tea.",
+    "oillamp": "A lamp, trimmed and filled, in the window that faces the "
+    "town.",
+    "bed": "A single bed, made with corners.",
+    "door": "Nobody you know lives here. You knock anyway. You know by now "
+    "there's no one in.",
+    "fire": "You can't. You can't get anywhere near it.",
+    "rails": "The line goes into a tunnel at one end and a tunnel at the "
+    "other.",
+    "cardtable": "A card table, waiting for four.",
+}
+
+
+# ── Self-test ────────────────────────────────────────────────────────────────
+
+class Headless:
+    """Enough of a shell to play the game without a window, for the
+    self-test."""
+    tap_guard = 0
+
+    def __init__(self):
+        self.log = []
+
+    def __getattr__(self, name):
+        return lambda *a, **k: None
+
+    def log_add(self, text, tag=None):
+        self.log.append(text)
+
+    def after(self, ms, fn, *args):
+        return None
+
+
+class HeadlessScreen:
+    def __getattr__(self, name):
+        return lambda *a, **k: None
+
+    def size(self):
+        return 640, 480
+
+    def linespace(self, font):
+        return 16
+
+    def measure(self, font, s):
+        return 8 * len(s)
+
+    def text_size(self, text, font):
+        lines = text.split("\n")
+        return max(len(s) for s in lines) * 8, 16 * len(lines)
+
+
+def headless_game(seed=1):
+    random.seed(seed)
+    g = Game.__new__(Game)
+    g.shell = Headless()
+    g.screen = HeadlessScreen()
+    g.sound = type("Quiet", (), {"__getattr__": lambda s, k:
+                                 (lambda *a, **kw: None)})()
+    g.sound.muted = g.sound.music_off = False
+    g.headless = True
+    g.zoom_d, g.text_k, g.scale, g.tall = 0, 1.0, 2, False
+    g.fit_job = None
+    g.shown, g.frame, g.view, g.fx_token = [], 0, (0, 0), 0
+    g.overlay = g.overlay_text = g.talk = g.aim = g.menu = None
+    g.busy, g.menu_rows, g.walking, g.flights = False, [], None, []
+    g.visible, g.cache = set(), {}
+    g.avg, g.animated, g.tile_names = {}, set(), set()
+    g.init_state({})
+    g.new_game()
+    return g
+
+
+class Bot:
+    """Plays the game by its keys and menus, as you would: it walks every
+    square, and says only what the menu offers."""
+
+    def __init__(self, seed=1):
+        self.g = headless_game(seed)
+
+    def step_to(self, goal, beside=False):
+        g, tries = self.g, 3
+        for _ in range(400):
+            if tuple(g.pos) == goal:
+                return
+            if beside and abs(g.pos[0] - goal[0]) + abs(
+                    g.pos[1] - goal[1]) == 1:
+                return
+            prev, q = {tuple(g.pos): None}, deque([tuple(g.pos)])
+            while q and goal not in prev:
+                x, y = q.popleft()
+                for dx, dy in DIRS:
+                    n = (x + dx, y + dy)
+                    if n not in prev and g.passable(n[0], n[1], goal):
+                        prev[n] = (x, y)
+                        q.append(n)
+            if goal not in prev and tries:          # somebody's in the way
+                tries -= 1
+                g.pass_time(1)
+                continue
+            assert goal in prev, ("no way", g.area.name, g.pos, goal,
+                                  clock_text(g.clock()))
+            n = goal
+            while prev[n] != tuple(g.pos):
+                n = prev[n]
+            area = g.area
+            g.move(n[0] - g.pos[0], n[1] - g.pos[1])
+            if g.talk:
+                g.choose_words("PAST")
+            if g.area is not area:
+                return
+        raise AssertionError("lost on the way to %s" % (goal,))
+
+    def out(self):
+        g = self.g
+        if g.area.kind == "inside":
+            a = g.area
+            self.step_to(next((x, y) for y in range(a.h) for x in range(a.w)
+                              if a.grid[y][x] == "exit"))
+        assert g.area.kind == "city"
+
+    def go(self, sid):
+        g = self.g
+        if g.area.site == sid:
+            return
+        self.out()
+        self.step_to(next(p for p, link in g.area.links.items()
+                          if link[1] == sid))
+        assert g.area.site == sid, (sid, clock_text(g.clock()),
+                                    g.shell.log[-1])
+
+    def at(self, x, y):
+        self.out()
+        self.step_to((x, y))
+
+    def look(self, tile):
+        """Walk up to the nearest of these, and into it."""
+        g, a = self.g, self.g.area
+        spots = [(x, y) for y in range(a.h) for x in range(a.w)
+                 if a.grid[y][x] == tile]
+        spot = min(spots, key=lambda s: abs(s[0] - g.pos[0]) +
+                   abs(s[1] - g.pos[1]))
+        self.step_to(spot, beside=True)
+        g.move(spot[0] - g.pos[0], spot[1] - g.pos[1])
+
+    def pick(self, label):
+        g = self.g
+        assert g.menu, "no menu"
+        i = next((i for i, (t, _) in enumerate(g.menu["items"])
+                  if t.startswith(label)), None)
+        assert i is not None, (label, [t for t, _ in g.menu["items"]])
+        g.menu_pick(i)
+
+    def wait(self, t):
+        g = self.g
+        day = g.loop
+        while g.clock() < hm(t) and not g.overlay and g.loop == day:
+            g.pass_time(hm(t) - g.clock())
+
+    def ask(self, role, *words):
+        g = self.g
+        mob = next((m for m in g.area.mobs if m.role == role), None)
+        assert mob, (role, "isn't in", g.area.name, clock_text(g.clock()),
+                     g.locate(role))
+        for _ in range(60):
+            g.talk_near()
+            if g.talk and g.talk["mob"].role == role:
+                break
+            if g.talk:
+                g.talk = g.menu = None
+            mob = next(m for m in g.area.mobs if m.role == role)
+            # across a counter, or beside them
+            spots = [(mob.x + dx * k, mob.y + dy * k) for k in (1, 2)
+                     for dx, dy in DIRS
+                     if g.area.inside(mob.x + dx * k, mob.y + dy * k) and
+                     g.can_stand(mob.x + dx * k, mob.y + dy * k) and
+                     (k == 1 or g.area.grid[mob.y + dy][mob.x + dx] in
+                      ("counter", "urn", "desk", "cardtable"))]
+            for s in sorted(spots, key=lambda s: abs(s[0] - g.pos[0]) +
+                            abs(s[1] - g.pos[1])):
+                try:
+                    self.step_to(s)
+                    break
+                except AssertionError:
+                    continue
+        assert g.talk and g.talk["mob"].role == role, (role, g.pos)
+        for w in words:
+            self.pick(w)
+        if g.talk:
+            g.choose_words("bye")
+
+    def read_on(self):
+        g = self.g
+        for _ in range(40):
+            if g.overlay != "story":
+                return
+            g.overlay_key("space")
+        raise AssertionError("the story never ends")
+
+
+def selftest():
+    """Every map, tile and tune; the day by itself; and the day played
+    through, by somebody who begins by knowing nothing, to each end."""
+    global SAVE_FILE
+    import json
+    import tempfile
+    tiles = all_tiles()
+    city = make_city()
+    for a in [city] + [make_interior(s) for s in SITES]:
+        assert all(len(r) == a.w for r in a.grid), a.name
+        for row in a.grid:
+            for t in row:
+                assert t in tiles, t
+    for role in ROLES:
+        for _, place, _ in day_plan(role):
+            kind = PLACES[place][0]
+            if kind == "bld":
+                assert role in make_interior(place).spots, (role, place)
+            elif isinstance(kind, dict):
+                assert role in kind, (role, place)
+    for role, table in ANSWERS.items():
+        for word, answers in table.items():
+            assert word in WORDS, (role, word)
+            assert answers[-1][0] is None, (role, word)
+            for _, _, then in answers:
+                for act in then:
+                    kind, what = act.split(":")
+                    assert kind != "fact" or what in FACTS, what
+                    assert kind != "do" or hasattr(Game, "do_" + what), what
+    from tilerpg.sound import render_tune
+    for tune in MUSIC.values():
+        render_tune(tune)
+    keep = SAVE_FILE
+    SAVE_FILE = os.path.join(tempfile.gettempdir(), "sametuesday-test.json")
+    try:
+        test_alone()
+        test_knowing_nothing()
+        test_ends()
+        test_wandering()
+        # and a saved game comes back as it was
+        b = Bot()
+        b.go("tea")
+        b.wait("8:45")
+        b.ask("rose", "TODAY")
+        saved = json.loads(json.dumps(b.g.saved_game()))
+        g = headless_game(2)
+        g.restore(saved)
+        assert json.loads(json.dumps(g.saved_game())) == saved
+        # and one saved on the last page of a day, the morning after
+        b.wait("24:00")
+        assert b.g.overlay == "story"
+        with open(SAVE_FILE) as f:
+            g.restore(json.load(f)["game"])
+        assert g.loop == 2 and "fire" in g.facts and g.clock() == T0
+    finally:
+        if os.path.exists(SAVE_FILE):
+            os.remove(SAVE_FILE)
+        SAVE_FILE = keep
+    print("ok")
+
+
+def test_alone():
+    """Nobody does anything, and it all happens as the tables say."""
+    b = Bot()
+    g = b.g
+    where = {}
+    while not g.overlay:
+        g.pass_time(1)
+        if not g.overlay:
+            for r in ROLES:
+                where[(r, clock_text(g.clock()))] = g.place_of(r)
+    for role, t, place in (
+            ("edith", "8:32", "tea"), ("arthur", "9:30", "gate"),
+            ("rose", "9:20", "station"), ("rose", "9:40", "tea"),
+            ("vera", "10:05", "office"), ("frank", "10:20", "gate"),
+            ("vera", "13:00", "tea"), ("arthur", "13:15", "bench"),
+            ("vera", "16:05", "shelter"), ("dennis", "16:05", "shelter"),
+            ("dennis", "16:50", "hut"), ("arthur", "19:00", "cottage"),
+            ("rose", "19:00", "hall"), ("vera", "19:30", "hall"),
+            ("arthur", "21:15", "clock"), ("dennis", "22:55", "hut"),
+            ("dennis", "23:39", "arcade"), ("vera", "23:50", "hall")):
+        assert where[(role, t)] == place, (role, t, where[(role, t)])
+    assert g.clock() == STOPS and g.st["lit"] == LIGHT_IT
+    assert g.st["letter"] == "burnt" and g.st["can"] == "dennis"
+    b.read_on()
+    assert g.loop == 2 and g.clock() == T0 and "fire" in g.facts
+    assert g.st["letter"] is None and g.area.site == "station"
+
+
+def test_knowing_nothing():
+    """From an empty notebook to Wednesday, in four Tuesdays."""
+    b = Bot()
+    g = b.g
+    # the first: ask about, and watch it burn
+    b.ask("edith", "TODAY", "GOSSIP")
+    b.wait("13:20")
+    b.at(22, 20) if not g.area.mob_at(22, 20) else None
+    b.out()
+    b.look("lilybench")
+    b.look("tideboard")
+    b.wait("23:59")
+    b.read_on()
+    assert g.loop == 2 and {"fire", "lamp", "tide", "lily"} <= set(g.facts)
+    # the second: the shelter at four, and the keeper by the sand
+    b.out()
+    b.wait("13:10")
+    b.ask("arthur", "LILY")
+    assert "strike" in g.facts
+    b.at(10, 19)
+    b.wait("16:15")
+    assert "plan" in g.facts, g.shell.log[-5:]
+    b.wait("21:35")
+    b.at(*LADDER)
+    b.go("clock")
+    b.ask("arthur", "TONIGHT", "FIRE")
+    assert "waiting" in g.facts
+    b.wait("23:59")
+    b.read_on()
+    # the third: the fire's put out before it's lit, and it isn't enough
+    b.wait("8:10")
+    b.go("tea")
+    b.wait("8:20")
+    b.ask("dennis", "WAITING")
+    b.wait("23:59")
+    b.wait("24:00")
+    assert g.clock() == MIDNIGHT and not g.st["lit"]
+    b.read_on()
+    assert "unwound" in g.facts and g.loop == 4
+    # the fourth
+    b.wait("8:10")
+    b.go("tea")
+    b.wait("8:35")
+    b.ask("dennis", "WAITING")
+    b.ask("rose", "STRIKE")
+    b.wait("24:00")
+    assert g.st["ended"] == "won", g.history
+    b.read_on()
+    assert g.overlay == "won"
+
+
+def test_ends():
+    def knowing(*facts):
+        b = Bot()
+        for f in facts:
+            b.g.learn(f, quiet=True)
+        return b, b.g
+
+    # Rose is told; the pier burns anyway
+    b, g = knowing("strike")
+    b.go("tea")
+    b.ask("rose", "STRIKE")             # before the post: she opens it later
+    b.wait("24:00")
+    assert g.st["lit"] and "burnt" in g.facts
+    # told too late for the letter, but told where he is
+    b, g = knowing("strike", "waiting")
+    b.wait("19:30")
+    b.go("hall")
+    assert g.st["letter"] == "burnt"
+    b.ask("rose", "STRIKE", "WAITING")
+    b.wait("24:00")
+    assert g.place_of("rose") == "clock"
+    # the papers: Frank needs them in his hand
+    b, g = knowing("strike")
+    b.wait("9:40")
+    b.go("office")
+    b.wait("10:10")
+    assert "number" in g.facts
+    b.wait("12:35")
+    b.look("safe")
+    assert "papers" in g.st["items"]
+    b.go("police")
+    b.ask("frank", "PAPERS")
+    b.go("tea")
+    b.ask("rose", "STRIKE")
+    b.wait("24:00")
+    assert g.st["ended"] == "won" and "caught" in g.st["flags"]
+    # the paraffin poured away: Vera does it herself
+    b, g = knowing("can")
+    b.wait("17:00")
+    b.out()
+    b.look("hut7")
+    b.pick("Pour")
+    b.wait("22:30")
+    b.go("hall")
+    b.wait("24:00")
+    assert g.st["lit"] == LIGHT_IT_LATE and "vera_too" in g.facts
+    # ... unless Frank's behind the Laughing Sailor
+    b, g = knowing("can", "number", "strike")
+    b.wait("12:35")
+    b.go("office")
+    b.look("safe")
+    b.go("police")
+    b.ask("frank", "PAPERS")
+    b.go("tea")
+    b.ask("rose", "STRIKE")
+    b.wait("17:00")
+    b.out()
+    b.look("hut7")
+    b.pick("Pour")
+    b.wait("24:00")
+    assert g.st["ended"] == "won" and "caught" in g.st["flags"]
+    # Edith, held up: the letter's on the mat, with nobody there
+    b, g = knowing()
+    b.ask("edith", "GOSSIP")
+    b.go("tea")
+    b.wait("9:12")
+    while g.st["letter"] is None:
+        g.pass_time(1)
+    assert g.st["letter"] == "mat", clock_text(g.clock())
+    b.look("mat_letter") if not g.menu else None
+    b.pick("Read")
+    assert "waiting" in g.facts
+    # talked at on the pier till it's too late to light anything
+    b, g = knowing("strike")
+    b.go("tea")
+    b.ask("rose", "STRIKE")
+    b.wait("22:55")
+    b.at(52, 25)
+    while g.clock() < hm("23:56"):
+        b.ask("dennis", *["PIER"] * 12)
+    b.wait("24:00")
+    assert g.st["ended"] == "won" and "confess" not in g.st["flags"], \
+        g.st["lit"]
+    # out on the pier when it goes up, you're driven off it
+    b, g = knowing()
+    b.wait("21:35")
+    b.at(27, 34)
+    b.wait("24:00")
+    assert g.overlay and not g.on_pier()
+    # the last train
+    b, g = knowing()
+    b.wait("21:37")
+    b.look("train")
+    b.pick("Get on")
+    b.read_on()
+    b.pick("Fall asleep")
+    assert g.loop == 2 and g.clock() == T0
+    # and what you don't know, you can't say
+    b, g = knowing()
+    b.go("tea")
+    g.start_talk(next(m for m in g.area.mobs if m.role == "rose"))
+    g.converse("strike")
+    assert "soft" not in g.st["flags"]
+
+
+def test_wandering():
+    """A few Tuesdays of pressing things at random: nothing breaks."""
+    for seed in range(6):
+        g = headless_game(seed)
+        rng = random.Random(seed)
+        for _ in range(6000):
+            if g.st["ended"] == "won" and g.overlay == "won":
+                break
+            if g.overlay:
+                g.overlay_key("space")
+            elif g.talk:
+                if rng.random() < 0.2:
+                    g.end_talk()
+                else:
+                    g.menu_pick(rng.randrange(len(g.menu["items"])))
+            elif g.menu:
+                g.menu_pick(rng.randrange(len(g.menu["items"])))
+            else:
+                r = rng.random()
+                if r < 0.9:
+                    g.move(*rng.choice(DIRS))
+                elif r < 0.93:
+                    g.search()
+                elif r < 0.96:
+                    g.journal()
+                elif r < 0.97:
+                    g.show_sheet()
+                else:
+                    g.wait_menu()
+
+
+# ── The icon ─────────────────────────────────────────────────────────────────
+
+ICON_NAME = "sametuesday"
+
+
+def icon_art(x, y):
+    # a pier clock at eight minutes to twelve, with the fire under it
+    d = math.hypot(x - 0.5, y - 0.44)
+    if d < 0.34:
+        if d > 0.29:
+            return (200, 160, 80)
+        a = math.atan2(x - 0.5, 0.44 - y)           # 0 at twelve
+        for ang, length, w in ((-0.838, 0.24, 0.018), (-0.07, 0.16, 0.026)):
+            along = d * math.cos(a - ang)
+            across = abs(d * math.sin(a - ang))
+            if 0 <= along < length and across < w:
+                return (30, 34, 40)
+        for k in range(12):
+            t = k * math.pi / 6
+            if math.hypot(x - 0.5 - 0.25 * math.sin(t),
+                          y - 0.44 + 0.25 * math.cos(t)) < 0.014:
+                return (90, 80, 60)
+        return (244, 238, 216)
+    flame = 0.82 + 0.06 * math.sin(x * 21) + 0.04 * math.sin(x * 47)
+    if y > flame + 0.07:
+        return (250, 210, 90)
+    if y > flame:
+        return (236, 120, 40)
+    return icon_mix((24, 60, 78), (14, 28, 40), y)
+
+
+# The window icon: icon_render_png(128), stored so startup needn't draw it.
+ICON_PNG = (
+    "iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAQpUlEQVR42u1d+48dVR2fv4Dl"
+    "zQ+0LEWgu/exbXfbfXXf233f7VLb0kporrtVEOxSJLEtkmWLtAaoQSJI2CJBgm3VKJcqVQPI"
+    "RjBgRLQ+CIgJi5GQoMiK4POX4/lMd27nzp1z5szMOWdmbu8kn3aydx7f8/l8zvd858zcuYYh"
+    "cblo/Xg3xSxFgWKeglQhBfNLnILbbiNOCw0ovxRcVSi9AOf5qESvWXLjQlWIyLGwpEWNJvFz"
+    "tMfnFilIFbECNFGXES5qz9VSzFOQKmINaFQrW/wJisUquYkBtJqQJP5YnoJUkUjkw4o/WyUx"
+    "8ZgNJn4b7flt9ABVVALyfsWfqJJWcZgQFH+0lmKRglRRUYCmtSIGmK+SVbGY54p/YetonoJU"
+    "OrIDo6T/42MlwN/OhLZDY4b4IzUUixSkEpChgm7P58juXePk4S9tJEe/vJH8/BtXCQHbYh/s"
+    "i2NkTHOMVAqgcY2bAWaT3LAVXSNUrDFy8NZx8uzchLDYosAxcWycA+dKuAlm3QywkMTGQJD7"
+    "ZselC+4FnBPnTqgBFkrFbxnOU5CkILNhhOz+bE5JTw+SGRALYkoSh9DcboBCUoQ/uG88ctFZ"
+    "QGwJMkLBboBYB7uiczg2PV40IyDmuPNqid8d5yDHt42S418NJ/zvfnALef0nd5I3X3qA/Pnk"
+    "EfLuGz90BT7DNtgW+4Q5J2JG7DE3QbdxYfPQLAWJG1Z0DJH7bg+W7l/98RfIWy9/nfx14Tny"
+    "0fuvhwKOgWPhmIGKRdoGtCWOHEN7GKAQt8BaRoZpD9rou5ejB3/w7q9Di84Cjo1z+M0OaAva"
+    "FEMDFGCA+TgFtX3HqC9yka7ff/ulQII+/f1HTATZF+fEuf3EirbFzADz1ACDJC44uC+nRXjg"
+    "ka/tJ9dc1WEC60GP49cIaGOcODcuXEdXYoCDe3PCqT6M8Bb2791ZNADWwx4PMYkODWhrXHg3"
+    "LqD/RA0R8X/xze1mMSZrPH/h2WNFA2Bd1nERI2IVMUEcuI/cAAcExD/5xA2uvf6tN35mQlXR"
+    "5yk24/yIFTF7tetADExADTBAosKBvWNCYz2rgLN6cNBCLgxEzi9SG4CDKDUwLlhLVyLAzp0j"
+    "nuTgkkvXGK6qhkAbvNoJLqLSIRID9E4MhRIfOPboPUUBsK7bAH7OL2ICcBKRATYQnbi0fcBz"
+    "Tt9LfHshJ7OAC1JIip7fywTgBNzo1kO7AR4+OC5F/CTCywTgRr8BmuiKJuyc4o/7f3z+UMWK"
+    "bwFt5NYDlCOdmlAD9BMdSPfwUz8mUSpdfAu8CSNwBK506aLNALxLPkyceN3Eue22z5OXX/pR"
+    "RRgAbeVNFpmXhpVkgN6Ng9y0h3vxPMJuuulGcslldSYef+xBKSK886dXyHPPfLcI3SZAm7lX"
+    "BZQzPQZopCuK8fCBnO+JHgt337W/KH5YE2zeuqXsWBaiyAS8iSJwpkMbaoA+ohK94wOBU/8f"
+    "fv88UzAMCUk3gNdQAO5U62OcT/9Ria/MsMd+582dV148Tp781v3kL2//qvi34088RtINTa6i"
+    "YWjwQ7hbNtFlALQJbUMbnTePWPyAO9X6KDVAqruf2bhXvj1ZJr41s7Zn+hMln6H4Y5ngk5N5"
+    "czwPawDVdQDaZLXPaQJwweIJHKo1wJpeogq37h4RnvCxT60CTgJhgtb1Xa7iDQ6PCJkgSgPY"
+    "2+acOuZNEIFDlRopNQDruT63sR+3Vad3TpgE3X9oD7Nyh9gsE6Bm4ImA4jEqA6BNaBva6LyF"
+    "zKsFwGEiDZDbPKBkxo9nAgwTvLkCiMwygKzLSxUzhOBSoQF6iAoc2MN+uFPGI132uQFRE/AM"
+    "gOEhSgOAE+bEEOVSlU7G+avpigKw0j+elJFFGssErB4dZwMArKeIzGFAkU5KDJDq6mO6Gd+8"
+    "kUnagw8c8mWCOBsA3DCvBiiniTHAtmvYU78yvq3jp7hzThixtsPlZNQGADcs3sCpIgN0E9k4"
+    "sGeEWf2rIk90wohlAMwSxuFGEetqAJyq0Mo4fxVdkYyj9+QiueUrMmHE+jwuBmDdKganKrRS"
+    "YgBd4z/LBLwJI948QhwMwKsDFBmgi8hEqrOH2YB3Xv2eFhJ5cwU8xMEA4IhZCFJuZetlnEf/"
+    "kYmesb7A9/2jNkEcDMB7TgDcytbLOK+BrkjE2Cb2DaAoCOXNFcTRAACLP3ArWy/pBpi+fihW"
+    "BvBjgrg8csbiD9wqMEAnkYnp6weFDRDm+/kyJ4x03RASbT/bAINEtl6RGUDW9/NlTRjpNgCv"
+    "/XoNkKUrEjF9nZgBovpun33CCEWi9VCo7vTPaz/TAJRb2XpRA3QQmRA1gKrv54vOFWDiR/RJ"
+    "IlVfK2O1n28AuXpFZoAqAhSBSTDAVH5D1QCKDABu5Rsgs57IRM9Ij9IHQSodvAdDwK1svbQa"
+    "QOdMYFLBnQlMggEuaeoQ/h5AFe4vmWLxB25jbwDg2Yc2nrFf/1b1cCg4VaGVcW66ncjG4S+O"
+    "Kn8esFLBei4QnKrQSokBpj/NfiRc5bt8K+Fr48xLQMppYgwwOhH9MwFJBO9ZAHCqyABtRDaW"
+    "N7YH/jr4mQze18XBqQqtjHNTdEUBjtw9pv3B0KSD9UAouFSlkzIDTO7orw4DktI/uFRogFai"
+    "AnWt67m/6OFGgtv7ASoFrPcDWOD9Igm4VKWTMgMArGHAbVqY936ASgDv/QC86d9T6b9VoQHq"
+    "6YoiXL21V7gY9Ho/QNLBez8Ar/gDhyo1UmqA5avbmLOCziwg8n6AJIP1fgBe7wd34FCxAVqI"
+    "Skx/qr96SRjw0g/cqdZHuQHqWtpDvSPwTL3zZxZ/lDvlBjinroWoxi5OFjiT7w/wflUEnOnQ"
+    "hhqgmajGslWt3FpAx3cG4wbedwDBFTjToY0WAwCT1/ZWhwLB1A+udOmizQAAb15A5IXRZ8KL"
+    "osGRTk2Mc1auI7rQ1Nnu+etglWwCtM3r18TAkU5NtBoA2LWzz/OHnyvVAF4/QA1udOuh3QDA"
+    "4TtGAv1UnHNu/Z47dpmI4t6B3/N7/YQcOIlCi0gMsKyhmXtVYJmANxyAeGtqFeu6DSB6frTB"
+    "S3yz6qecRGOAK9eSKNDU0eZpAl5NkAQDiIz54ABcRKVDZAYARnMdnr+nhzdpu71a7rWTTxdT"
+    "MNZ1G8Dr/IiZ9xbw4qNelIMoNYjUAMDWzV3afzha9fsJRH9AGm2Pmn9qgCYSNURMIPOn41W9"
+    "n8DPT8ifEj967o1zrqArMcDWzZ1CxKFnYRo17HyBzPcTIBbEJNLrT4nfSeLCu3E2/ScuaOxo"
+    "9SwM7UbADy0ENYKM9xPg3IhBVHi0DW2ME+exMgCwcm0zOXLXqBCh9oyg85vHOJefHm9O8dI2"
+    "oW1x45saoJHEDRdnmsjeG/uEybXPIobJCiK93Ws2zw1oC9oUR66Nsy+nKxrR1rSaHNuRJlP9"
+    "DZ7bdvW3keP35XwTbs0h4IuWeNw6SHbAPtgXx/C6lmcBsaMNujn2A60GWF6/hrx5Sx15b98p"
+    "bOnyNsHFaZoNbugLJICbKVCloxcjhduBv+GzoGKX9XoaM2KPs/hLBlhDdGFue7ooPnByul54"
+    "35VNuIcwLEUclUCMiFUnr2GgzQDphlUl4luY6s/6Ok5Xf2ssjYCYEFsYjtqaVpk86TXAx+iK"
+    "Bjh7f0kWCHC8lY1ryZ2f2yB82agCODdiQCxh+bl5OHu6U/RliS5dqAFWE9VYXrfaVXwLQ60N"
+    "gY99caqRbN3UQe7dN6hNeJwL58S5ZfCD9js52dLZQHRoo8UANw9nuAZAdpB1rpHRdrMAO7xf"
+    "3jCBY+GYOLYKfk5Mpco4QbGczq6qDAMgzfMMgMaqOndje7Mp3K7JHlPEE4eGyG8eHGTitXu7"
+    "yON7usx9sK9qbtx6vwUYQ2T/28czNGNkAxrgMrqiEEMtDVzxiymvI0tUxwLMbUt7xvL89fVa"
+    "YhGJB+KK7mvWDj7PTw1A04xCzG0rTW/v37WG/OuZcfLBXHvJ34/tSBHVsQD2eQgrnvdmykUY"
+    "askqj2X5SrHOMdWXKdvvxJR7Vk1nGnzFYNTQf1TB2cC/3dlA/vvLq8n/fnuNib8/0FLyObZX"
+    "Gc+WjtJaBCZEHIjJNILts6cowSpjASCsiAGAmfE0GaSmxD4npzn1FO1wfmJQagAEbQ/uoyeH"
+    "iuJbxNt73yRtnMp47NkIgttj+c+Lm8syAQhXGc/RHSlhA/hBKtPgwwAr6MaKYHcqer+dcAv/"
+    "eLSzuM3Ra1NEZTz29I9hyBnLh0d6HXMUdWTZle7HmuzNkJlc2vw/SCw4rlM4mBI8hTXAoU3i"
+    "PMIA8yrI3j3E7/0lPc/u3nRWifj29M8yozMjFVOq7TiDzRmzSORtI4LJ3tLzfPidDcU4nPWR"
+    "X8DognHMGy2rMwW/RKJn4CRw2rIrsy7uzpYWW5RUN8ItLN679vRYR3uVCgPY07+dbK8sYGUC"
+    "xPXUFPtyFoL6iefotaePhfY743DWR34hGE/BoMTM1qyAiN5wFlEWOegV1jYQ39lDkOZ5BkB2"
+    "sB/PKw6cD4Igy4jE7TSkvRD1ykh+et2pziAWj31fnNMtG4UZDmAwgVhmDbpxdypNBbw0ywW2"
+    "cV5COavmmVzKtUJ1a2BZ6nW6lxEHsk7pNTsl/gp+/PZ0i57FiyVMCkb7vXh0xuPW+y2gTvE6"
+    "J9qDrOWWMbx4oeg2sIgEbk9ZfsBrIIt0s/hyCX5uWz1j4qaOG7s9dbNqETv+/dOrgmcBb9JL"
+    "uPzniVFuLG5DkjWsOtviNO7uQb6uhrW88Jm6Am/DweZ04FQkQjgAIkoLq3oh8Vnbs2LnpX9W"
+    "XSIzC8AgorURMyPR/WBSt23tw4ZHxygUDUA3zoOomkszruBNPHAh2EALzgqcN6y4Fz6pstjt"
+    "vV8k/ftJv/ws4A7EKFobOeskmBL78Exsr6dOXVUxdc0b9uWR7fULNbX0Awd2DwSfrED68mOA"
+    "sJc/pgl6UsXY566uD5SNwlbiM2Mp4sYlgF5pbcfqxWFhzwKHNtW7xbFgOBe68WzrqnTJhqlU"
+    "mlv4eUE03YbtdW41gZ3ooPG4zQ7ap5FhcDfTmlng8nQZ8YPr0p5zETJgzwLmnEC5AWbdDFAz"
+    "f13dYk0tAk+bDXAjURR+0hvLvTLhJ/2X1SYzpVW786rGmXZP97x0CZ6aDM+PCMquqsysWIyD"
+    "apypMdwW1AIIcmasnik+iAQBOInZcLceQv/mt7d5Vr0h4Tf9OzMBJo94Kds+pW1hYF2KnEVJ"
+    "Bza3lw6lXtV/WJRcVe2qK8ZBkTd4C91hnkWidffM6baSsZJToQqnXYFLSxjFJH0mLVSMBjWk"
+    "r17niAXpd7K73oSfmVEZcF5VoVOfdUl63vBa6Ma1FItOEp23ct2undFLvCZ9whaDzmlc85rd"
+    "wwRuxlUBxCaSjXTF4xhOF6kJag2RhW484Qza7e6Zzt7ES+NeEzeqqu2gNYzq9M8YliYMPwvq"
+    "Ab+zeaoqWbdZL6/r36hi98wCGtK/S8fIG0EWXBqKzOWrbICfYcVt6NDZ+3nZS0f1z8hIs0aY"
+    "hRZb+SjEl1E/hKn8Q2UBzpWMZkPmDRkLPdAExWJSTACSdfd8kSygcTiCVhOGzIUesJZiPknZ"
+    "IEq41SSaCmloVGuoWpBWkpQNooR9fkTDpd+itJQvYIIailmKharQ/KEA9QCgcCJqYUmLGiOK"
+    "ZSkjFKqCa0dBW4/3YYbuJTcWqvWC9HG9sMRtt0zN/g/ug+fkRV8Q/QAAAABJRU5ErkJggg=="
+)
+
+
+if __name__ == "__main__":
+    main()
