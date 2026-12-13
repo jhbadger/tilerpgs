@@ -2713,6 +2713,10 @@ too, if you'd rather leave it until later.
 
 ### Learning
 
+If you've never played, say so when Dobromir asks, and he shows you how
+the pieces move, one at a time, on a board where nobody moves but you.
+It's under **L** whenever you want it, and doesn't count as a lesson.
+
 **L** asks Dobromir for a lesson: six of them, each two positions to
 solve, up to two lessons a day. After the second you can play him at
 odds, without his queen, then a rook, then a knight, then even. There are
@@ -2739,6 +2743,12 @@ them. Talk, play, give them things, be kind or be rude, and mind what you
 say after a game. Friends give you advice and cheer for you; enemies
 blunder half as often against you. How it ends depends on them, on how
 far you get, and on who was really playing.
+
+Each of them has a story too. Once you know somebody, go back on another
+day, and look for the out-of-town children between rounds: they may have
+something to tell you, or to ask. What you answer is remembered, in your
+notebook (**J**), by them, and at the end. Kazimir's runs all the way
+from the park to the last round of the National.
 
 ### Keys
 

@@ -829,7 +829,7 @@ PUZZLES = {
 # Dobromir's lessons, in order: (title, what he says first, puzzles, what
 # he says after).
 LESSONS = [
-    ("How they move",
+    ("What is offered",
      "'Dobro. We begin at the beginning. Each piece moves as it was born "
      "to: the rook in lines, the bishop on diagonals, the queen both, the "
      "knight in his little leap, two and one. The king one step, always "
@@ -875,6 +875,67 @@ LESSONS = [
      "'That is all I can tell you in words. The rest is in your hands, "
      "and in a great many games.'"),
 ]
+
+# For somebody who's never touched a chessman: one piece at a time, and
+# only White moves.  (rows, goal, what Dobromir says, what he says after.)
+BASICS = {
+    "B1": (["p...p", ".....", "R...p", ".....", "....."], ("take", 3),
+           "The rook. He goes in straight lines, as far as he likes, until "
+           "something's in the way. If it's an enemy, he takes it, and "
+           "stands where it stood. Take all three pawns.",
+           "'Dobro! Straight and honest. That is a rook.'"),
+    "B2": (["..p..", ".....", "p...p", ".....", "..B.."], ("take", 3),
+           "The bishop. He goes as far as he likes too, but only on the "
+           "diagonals. So he stays on one colour all his life, poor man. "
+           "Take the pawns.",
+           "'All on the dark squares, you see? He will never in his life "
+           "see a light one.'"),
+    "B3": (["p..p.", ".....", ".p..p", ".....", "Q...."], ("take", 4),
+           "The queen. Rook and bishop in one: lines and diagonals, as far "
+           "as she likes. She is worth nearly everything else together. "
+           "Take the pawns.",
+           "'Magnificent. Never lose her for nothing.'"),
+    "B4": (["..p..", "....p", "..p..", ".....", ".N..."], ("take", 3),
+           "The knight. Two squares in a line and one to the side, like a "
+           "letter L. He's the only one who jumps: nothing is ever in his "
+           "way. Take the pawns.",
+           "'My favourite. Nobody ever sees him coming.'"),
+    "B5": ([".....", ".....", "...p.", "..p..", "..K.."], ("take", 2),
+           "The king. One step, any way he likes. But he may never step "
+           "where he could be taken, and a pawn takes one step diagonally "
+           "forward. (These come down the board.) The near pawn is guarded "
+           "by the far one, so go round.",
+           "'Carefully, carefully. That is how a king walks.'"),
+    "B6": ([".....", ".....", ".pp..", ".....", "..P.."], ("promote",),
+           "The pawn. One step straight forward, never back. But he takes "
+           "diagonally, so a man in front of him blocks him. If he reaches "
+           "the far side he becomes a queen. Take him there.",
+           "'From the smallest to the greatest, in four steps.'"),
+    "B7": (["r...k", ".....", ".N...", ".....", "K.B.."], ("answer",),
+           "Now all together. Black's rook attacks your king: that is "
+           "check, and you must answer it at once. Move the king away, or "
+           "put something in between, or take the rook.",
+           None),
+}
+
+
+def lone_path(b, promote=False):
+    """The shortest way for White, moving alone, to take every Black
+    piece (or to make a queen): a list of moves, or None."""
+    seen, line = {tuple(b)}, [(b, [])]
+    while line:
+        rest = []
+        for pos, path in line:
+            for m in legal_moves(pos, 1):
+                nb = after_move(pos, m, 1)
+                if m >= 1024 if promote else min(nb[:25]) >= 0:
+                    return path + [m]
+                if tuple(nb) not in seen:
+                    seen.add(tuple(nb))
+                    rest.append((nb, path + [m]))
+        line = rest
+    return None
+
 
 # What you can read, and what's in it.
 BOOKS = {
@@ -3168,6 +3229,566 @@ LOG_TAGS = {"info": INK_DIM, "talk": TALK_C, "you": ACCENT, "bad": BAD,
             "good": GOOD, "quest": ACCENT, "ghost": GHOST_C,
             "move": "#d8c8a8", "heart": "#ff9ab8", "roll": INK_DIM}
 PAGED = ("help", "you", "journal", "story", "ending", "standings")
+# ── What happens between you and the others ──────────────────────────────────
+#
+# Each scene happens once, when you talk to who and when says so (or when
+# the game calls start_scene): a page, a question, and answers, each
+# (what you say, what comes of it, what it does).  What you chose is kept
+# in st["chose"], for later scenes, the notebook and the ending.
+
+SCENES = {
+    "milena1": {
+        "who": "milena",
+        "when": lambda g: g.knows("milena"),
+        "text": "TEN MINUTES\n\nMilena has the pieces set up before you've "
+                "even sat down. Her hand is already over a pawn.\n\n'You "
+                "want to know why I play fast?' she says, though you "
+                "didn't ask. 'We've got one table at home. My brother has "
+                "it for homework, and Mama has it for sewing. I get it "
+                "while they wash up. Ten minutes. So I learned to play a "
+                "whole game in ten minutes.'\n\nShe shrugs, as if it's "
+                "funny. It isn't, quite.",
+        "ask": "What do you say to Milena?",
+        "choices": [
+            ("'Come and play at mine. There's a desk.'",
+             "Milena opens her mouth, and for once nothing comes out. "
+             "'What, for as long as I like?' she says. 'Really?'",
+             {"like": {"milena": 14}}),
+            ("'Ten minutes? I'll race you.'",
+             "'HA!' says Milena. 'You're on.' You both play so fast that "
+             "the pieces end up in the wrong squares, and nobody wins.",
+             {"like": {"milena": 9}}),
+            ("'You'd be better if you were slower.'",
+             "'Well, obviously,' says Milena, and sweeps the pieces up.",
+             {"like": {"milena": -5}})],
+        "note": "Milena plays fast because at home she only gets the table "
+                "for ten minutes."},
+    "milena2": {
+        "who": "milena",
+        "when": lambda g: g.knows("milena") and "nation" not in
+        g.st["results"] and "region" not in g.st["results"] and
+        (g.placed("town") or 9) <= 3 and (g.placed("town", "milena") or
+                                          0) > 3,
+        "text": "THE BUTTON\n\nMilena didn't come in the top three. She's "
+                "been telling everyone she doesn't care, quite loudly, "
+                "since Saturday.\n\nShe takes hold of a button on her "
+                "coat, a red one, and pulls until the thread snaps.\n\n"
+                "'Here,' she says. 'Take it to Kamenec. Then a bit of me "
+                "went.'",
+        "ask": "Milena is holding out the button.",
+        "choices": [
+            ("Put it in your pocket, carefully",
+             "'Don't lose it,' says Milena. 'Mama'll kill me.' She does her "
+             "coat up with a safety pin, and grins.",
+             {"like": {"milena": 15},
+              "news": "Milena's red button goes to Kamenec with you."}),
+            ("'It should have been you.'",
+             "'Yes,' says Milena. 'It should.' Then she punches your arm. "
+             "'So WIN, stupid.'",
+             {"like": {"milena": 9}}),
+            ("'You should have played slower.'",
+             "Milena puts the button in her own pocket, and walks off with "
+             "her coat flapping.", {"like": {"milena": -14}})],
+        "note": "Milena didn't get to Kamenec, and minds more than she "
+                "says."},
+    "milena3": {
+        "who": "milena",
+        "when": lambda g: g.knows("milena") and "region" not in
+        g.st["results"] and (g.placed("town") or 9) <= 3 and
+        (g.placed("town", "milena") or 9) <= 3,
+        "text": "THE SAME TRAIN\n\n'We're BOTH going!' says Milena. She's "
+                "got the train times written on the back of her hand. "
+                "'I've never been on a train. Have you? Boba says you can "
+                "stick your head out.'\n\nThen she stops hopping.\n\n'If "
+                "we get paired,' she says, 'what do we do?'",
+        "ask": "What if you have to play Milena in Kamenec?",
+        "choices": [
+            ("'I'll try to beat you. You try to beat me.'",
+             "'Good,' says Milena, very relieved. 'GOOD. I thought you'd "
+             "say something soppy.'", {"like": {"milena": 13}}),
+            ("'We could agree a draw.'",
+             "Milena stares at you. 'Draws,' she says, 'are for grown-ups.'",
+             {"like": {"milena": -6}}),
+            ("'You'll lose, that's what.'",
+             "'Oh, will I?' says Milena, and her eyes light up. 'WILL I?'",
+             {"like": {"milena": 5}})],
+        "note": "Milena had never been on a train."},
+    "milena4": {
+        "who": "milena",
+        "when": lambda g: g.knows("milena") and g.st["season"] == "out",
+        "text": "THURSDAYS\n\n'So you're out,' says Milena. 'So what? So "
+                "am I. Everybody's out except Kazimir Orlov, in the end. "
+                "That's how it works.'\n\nShe's carrying the club's "
+                "oldest chess set, the one with a cotton reel for a "
+                "rook.\n\n'Thursdays,' she says. 'After school. You and "
+                "me. Every week till next October. And then we flatten "
+                "them.'",
+        "ask": "Thursdays, till next October?",
+        "choices": [
+            ("'Thursdays.' Shake on it",
+             "Milena spits in her palm first. You wish she hadn't.",
+             {"like": {"milena": 15}, "bond": 2,
+              "news": "Thursdays, with Milena, till next October."}),
+            ("'I think I'm done with chess.'",
+             "'No you're not,' says Milena. She leaves you the cotton-reel "
+             "rook, in case.", {"like": {"milena": 2}})],
+        "note": "Milena has a plan for next year, and you're in it."},
+    "boba1": {
+        "who": "boba",
+        "when": lambda g: g.knows("boba"),
+        "text": "THE LETTER\n\nBoba looks up the street, and down the "
+                "street, and then pulls you behind the bins.\n\n'You tell "
+                "anyone about this,' he says, 'and you're dead.'\n\nIt's a "
+                "letter, folded very small. It has the crest of the "
+                "brickworks at the top, and a lot of long words. It's for "
+                "his father.\n\n'He can't,' says Boba, and stops. 'And I "
+                "can do most of it, but not that bit. Or that bit. He "
+                "thinks he's getting the sack. He hasn't slept.'",
+        "ask": "Boba is holding out the letter.",
+        "choices": [
+            ("Read it out to him, quietly",
+             "It isn't the sack. It's a class: reading and writing, free, "
+             "Thursday evenings, at the House of Culture. Boba makes you "
+             "read it twice. 'Huh,' he says, and wipes his nose on his "
+             "sleeve, hard.", {"like": {"boba": 28}}),
+            ("'You start. I'll help with the long ones.'",
+             "It takes a quarter of an hour. It isn't the sack; it's a "
+             "class: reading and writing, free, on Thursdays. 'I read "
+             "that,' says Boba slowly. 'Most of that was me.'",
+             {"like": {"boba": 32}}),
+            ("'Can't he read it himself?'",
+             "Boba folds the letter up very small again. 'No,' he says. "
+             "'That's what I said.' He doesn't hit you. It would be better "
+             "if he did.", {"like": {"boba": -18}})],
+        "note": "Boba reads his father's letters to him."},
+    "boba2": {
+        "who": "boba",
+        "when": lambda g: g.knows("boba") and g.chose("boba1", 0, 1) and
+        g.day_no() >= g.st["chose"]["boba1"][1] + 4,
+        "text": "THE CHESS COLUMN\n\nBoba is sitting beside an enormous "
+                "man with brick dust in his eyebrows. The man has "
+                "Šahovnik open on his knees, and one finger under a "
+                "word.\n\n'Sos,' says the man. 'Sos-nov. Sosnovka.' He "
+                "looks up. 'It says Sosnovka!'\n\n'He's been to one "
+                "class,' says Boba. 'ONE.' He's trying to look bored. "
+                "He's never looked less bored in his life.",
+        "ask": "Boba's father is looking at you.",
+        "choices": [
+            ("Ask him to read you the next word",
+             "It's 'junior'. It takes a while. Nobody minds. 'This one's "
+             "all right,' Boba tells his father, pointing at you.",
+             {"like": {"boba": 16}}),
+            ("Shake hands",
+             "Your hand disappears completely. 'You're the one with the "
+             "letter,' says Boba's father. 'Hvala.' Boba studies the sky.",
+             {"like": {"boba": 13}}),
+            ("Leave them to it",
+             "When you look back from the corner, the finger has moved on "
+             "by two words.", {"like": {"boba": 6}})],
+        "note": "Boba's father is learning to read. The first word he read "
+                "out was 'Sosnovka'."},
+    "yara1": {
+        "who": "yara",
+        "when": lambda g: g.knows("yara") and "town" not in
+        g.st["results"] and g.day_no() < TOWN_DAY,
+        "text": "EVERYONE BREATHES\n\nYara is holding a sign-up slip for "
+                "the Junior Open. She's filled it in, rubbed it out, and "
+                "filled it in again.\n\n'It isn't the chess,' she says. "
+                "'It's the hall. The clocks, and the chairs, and everyone "
+                "breathing. Last year I was a rook up, and somebody ate an "
+                "apple, and I had to go and stand outside.'\n\nShe folds "
+                "the slip in half. 'Perhaps I'll just read about it.'",
+        "ask": "What do you say to Yara?",
+        "choices": [
+            ("'Look for me. I'll breathe quietly.'",
+             "Yara laughs, which surprises both of you. 'All right,' she "
+             "says. She unfolds the slip. 'All right.'",
+             {"like": {"yara": 15}}),
+            ("'What if you counted the squares?'",
+             "'Twenty-five,' says Yara at once. She thinks about it. 'One "
+             "for each breath. That might actually work. Can I write that "
+             "down?'", {"like": {"yara": 13}}),
+            ("'It's only an apple.'",
+             "'Yes,' says Yara. 'I know it's only an apple.'",
+             {"like": {"yara": -8}})],
+        "note": "Tournament halls are too loud for Yara. She goes anyway."},
+    "yara2": {
+        "who": "yara",
+        "when": lambda g: g.knows("yara") and g.st["found"] and
+        g.st["lessons"] >= 2 and g.aff("yara") >= 12 and
+        g.day_no() >= 2,
+        "text": "PAGE ONE HUNDRED AND SIX\n\n'Can I ask you something "
+                "odd?' says Yara. She has an old brown book open on her "
+                "knees.\n\n'You look to one side before you move. Always "
+                "the same side. And you say \"dobro\" when you take "
+                "something, and nobody's said that since my "
+                "great-grandmother. And there's this.' She turns the book "
+                "round. 'It's a game of Dobromir Sokol's, from 1791. "
+                "You've never read this book. Nobody has, the pages were "
+                "still joined up. But you set up your knights just like "
+                "him.'\n\nShe waits. She's very good at waiting.",
+        "ask": "Yara is waiting.",
+        "choices": [
+            ("Tell her about Dobromir",
+             "Yara thinks for a long time. 'That's much the simplest "
+             "explanation,' she says. Then, to the empty air on your left: "
+             "'The other master waited three days at the inn, Mr Sokol. "
+             "It's on page a hundred and six. Then he laid his king down "
+             "on the board, and went home.'",
+             {"like": {"yara": 18}, "flag": "told:yara", "bond": 10,
+              "ghost": "Dobromir has sat down, quite suddenly, on nothing. "
+                       "'He laid down his king,' he says. 'For me? He laid "
+                       "down his king.'"}),
+            ("'I had a good teacher.'",
+             "'Yes,' says Yara. 'I think you did.' She marks the page, and "
+             "doesn't ask again.", {"like": {"yara": 5}}),
+            ("'You read too much.'",
+             "Yara closes the book. 'That's what everyone says,' she says.",
+             {"like": {"yara": -10}})],
+        "note": "Yara notices everything. She's found Dobromir in a book."},
+    "nadia1": {
+        "who": "nadia",
+        "when": lambda g: g.at_tour("region"),
+        "text": "EVERYBODY SAYS SO\n\nThere's a poster of Nadia in the "
+                "window of the hall. There's another by the stairs. "
+                "KAMENEC'S OWN, it says.\n\n'My uncle printed them,' says "
+                "Nadia. 'Forty. The baker's got one. The DENTIST'S got "
+                "one.' She's shaking hands with people over your head as "
+                "she says it, and smiling, and smiling.\n\n'Everybody in "
+                "this building has told me I'm going to win,' she says, "
+                "not moving her lips. 'Say something else. Quick. "
+                "Anything.'",
+        "ask": "Say something else, to Nadia. Quick!",
+        "choices": [
+            ("'I'm going to beat you.'",
+             "'Oh, THANK you,' says Nadia. It's the first real smile she's "
+             "done all day.", {"like": {"nadia": 16}}),
+            ("'Your uncle's spelled Kamenec wrong.'",
+             "He hasn't. But Nadia looks, and by the time she's read it "
+             "three times she's laughing too hard to shake anyone's hand.",
+             {"like": {"nadia": 14}}),
+            ("'You'll win. Everybody says so.'",
+             "'Yes,' says Nadia. 'They do.' She goes back to smiling.",
+             {"like": {"nadia": -5}})],
+        "note": "All of Kamenec has told Nadia she's going to win. She "
+                "wishes they'd stop."},
+    "nadia2": {
+        "who": "nadia",
+        "when": lambda g: g.at_tour("nation"),
+        "text": "OF COURSE KAZIMIR\n\nNadia's sitting on the marble stairs "
+                "of the Hall of Columns, with her chin on her fists.\n\n"
+                "'Last year,' she says, 'I was winning. Against him. "
+                "Nobody knows that. I was a whole knight up, and I looked "
+                "at him, and I thought: but he's KAZIMIR ORLOV. And I "
+                "started playing as if I'd already lost. And then I "
+                "had.'\n\nShe looks up at you. 'You won't do that, will "
+                "you?'",
+        "ask": "What do you say to Nadia?",
+        "choices": [
+            ("'I'll look at the board, not at him.'",
+             "'Good,' says Nadia. 'He's only ever got five pawns, like "
+             "everyone else.' She writes it on her own hand, to remember.",
+             {"like": {"nadia": 14}}),
+            ("'You could beat him this year.'",
+             "Nadia sits up. 'I could, couldn't I?' she says. 'I COULD.' "
+             "An usher asks her to keep her voice down.",
+             {"like": {"nadia": 15}}),
+            ("'Nobody beats Kazimir.'",
+             "'No,' says Nadia. 'That's what I thought, too.'",
+             {"like": {"nadia": -4}})],
+        "note": "Nadia was a knight up on Kazimir once, and then she looked "
+                "at him."},
+    "teo1": {
+        "who": "teo",
+        "when": lambda g: g.at_tour("region"),
+        "text": "THE NOTEBOOK\n\nTeo is leaning on a radiator with his "
+                "hands behind his back.\n\n'Want to see a trick?' he "
+                "says, and brings out a green notebook. 'Somebody left it "
+                "in the cloakroom. Somebody called Nadia. It's all in "
+                "here. What she plays, what she's scared of, what she does "
+                "when you push the pawn.'\n\nHe flicks the pages past "
+                "your nose, too fast to read. 'One look each,' says the "
+                "Fox. 'Who's going to know?'",
+        "ask": "Teo is holding out Nadia's notebook.",
+        "choices": [
+            ("Look",
+             "You look. It's all there, in round blue handwriting, with a "
+             "drawing of a cat. 'See?' says Teo. 'Partners.' He slips it "
+             "back where he found it.",
+             {"like": {"teo": 12}, "bond": -6,
+              "ghost": "Dobromir has turned his back. 'I did not see that,' "
+                       "he says. 'I would very much like not to have seen "
+                       "that.'"}),
+            ("Take it, and give it back to Nadia",
+             "Nadia goes red, then white. 'Did you read it?' 'No.' She "
+             "believes you. Across the hall Teo shrugs. 'Worth a try,' he "
+             "calls. He doesn't look very sorry, or very surprised.",
+             {"like": {"nadia": 15, "teo": -3}, "bond": 3}),
+            ("'I know a better trick. Put it back.'",
+             "'What trick?' says Teo. 'Beating her without it,' you say. "
+             "Teo looks at the notebook for a bit. 'That IS harder,' he "
+             "says, and strolls off towards the cloakroom.",
+             {"like": {"teo": 10}, "bond": 3})],
+        "note": "Teo found Nadia's notebook in the cloakroom, and offered "
+                "you a look."},
+    "teo2": {
+        "who": "teo",
+        "when": lambda g: g.at_tour("nation"),
+        "text": "THE FOX\n\nTeo's come all the way to Svetograd, and he's "
+                "eating his sandwiches by himself behind a column.\n\n"
+                "'They used to call me the Rat,' he says, with his mouth "
+                "full. 'At school. Because of my teeth. So I started "
+                "saying it was the Fox, and I said it so much that they "
+                "forgot.' He swallows. 'That's the best trap I ever set. I "
+                "don't usually explain them.'",
+        "ask": "What do you say to Teo?",
+        "choices": [
+            ("'It suits you. Fox.'",
+             "'It does, doesn't it?' says Teo, and gives you half a "
+             "sandwich. You check it for tricks. It's cheese.",
+             {"like": {"teo": 16}}),
+            ("'Why tell me?'",
+             "'You didn't laugh at me in Kamenec,' says Teo. 'I notice "
+             "things like that. It's the ears.'", {"like": {"teo": 12}}),
+            ("'Rat's funnier.'",
+             "Teo smiles the whole time he's wrapping up his sandwiches. "
+             "Only with his mouth, though.", {"like": {"teo": -20}})],
+        "note": "Teo made up the Fox himself, so people would stop calling "
+                "him something else."},
+    "kaz2": {
+        "who": "kazimir",
+        "when": lambda g: g.knows("kazimir") and
+        g.st["kazimir"] == "ghost_win" and g.day_no() > 1,
+        "text": "THE THIRD MOVE\n\nKazimir is by himself. There's no "
+                "father, and no coach. He has a board in front of him, "
+                "and it's your game, the one in the park, stopped after "
+                "the third move.\n\n'My father thinks I'm at the dentist,' "
+                "he says. 'It's two hours on the train.'\n\nHe turns the "
+                "board round to face you. 'I've looked in every book we "
+                "have. Nobody plays this. Nobody's played like this for "
+                "two hundred years. Who taught you?'",
+        "ask": "'Who taught you?'",
+        "choices": [
+            ("'A ghost. He died in 1798.'",
+             "Kazimir doesn't laugh. He doesn't seem to know how. 'Is he "
+             "here now?' he says. You point. Kazimir stands up, and bows, "
+             "very correctly, a little to the left of where Dobromir is.",
+             {"like": {"kazimir": 22}, "flag": "told:kazimir", "bond": 8,
+              "ghost": "Dobromir sweeps off his hat and bows back, lower. "
+                       "'Finally,' he says. 'Manners.'"}),
+            ("'I can't tell you. I'm sorry.'",
+             "'But there IS someone,' says Kazimir. He nods, slowly. "
+             "'Good. I thought I was going mad.'",
+             {"like": {"kazimir": 10}}),
+            ("'Nobody. I made it up.'",
+             "'Then do it again,' says Kazimir, and sets up the pieces. You "
+             "can't, of course. He watches you not be able to, and puts "
+             "the board away.", {"like": {"kazimir": -8}})],
+        "note": "Kazimir told his father he was at the dentist, and came "
+                "two hours on the train to ask you about one move."},
+    "kaz2b": {
+        "who": "kazimir",
+        "when": lambda g: g.knows("kazimir") and g.day_no() > 1 and
+        g.st["kazimir"] not in (None, "ghost_win", "declined"),
+        "text": "THE DENTIST\n\nKazimir is by himself, at the corner "
+                "table, with his coat still on.\n\n'My father thinks I'm "
+                "at the dentist,' he says. 'It's two hours on the "
+                "train.'\n\nHe looks round at the club: the trophies in "
+                "their case, the little ones shrieking over a blunder, Pan "
+                "Hrubý asleep with his mouth open. 'In Svetograd,' he "
+                "says, 'nobody makes any noise when they lose. I'd "
+                "forgotten that they might.'",
+        "ask": "What do you say to Kazimir?",
+        "choices": [
+            ("'You came all this way to hear us lose?'",
+             "'Yes,' says Kazimir. Then he sees you're smiling, and "
+             "something happens at the corner of his mouth.",
+             {"like": {"kazimir": 16}}),
+            ("'Stay. Petr needs a partner.'",
+             "Kazimir Orlov plays Petr for an hour, gravely, and shows him "
+             "a fork. Petr will be telling people about it when he's "
+             "ninety.", {"like": {"kazimir": 18}}),
+            ("'You'd better not miss your train.'",
+             "'No,' says Kazimir. 'I'd better not.'",
+             {"like": {"kazimir": -3}})],
+        "note": "Kazimir told his father he was at the dentist, and came "
+                "two hours on the train to sit in your chess club."},
+    "kaz2c": {
+        "who": "kazimir",
+        "when": lambda g: g.day_no() > 1 and not g.st.get("tour") and
+        g.st["kazimir"] in (None, "declined"),
+        "text": "THE DENTIST\n\nA pale boy in a good coat is sitting by "
+                "himself at the corner table. You know him from the front "
+                "of Šahovnik. It's Kazimir Orlov.\n\n'My father thinks I'm "
+                "at the dentist,' he says. 'We were in your park last "
+                "week. The old men said there was a child in this town who "
+                "learned in a day and plays like a book nobody's got. And "
+                "I went home without a game.' He frowns. 'I don't like "
+                "not knowing things.'",
+        "ask": "What do you say to Kazimir?",
+        "choices": [
+            ("'I was scared to play you.'",
+             "Kazimir thinks about this. 'Everyone is,' he says. 'Nobody "
+             "ever says so.' He moves over, to make room.",
+             {"like": {"kazimir": 16}}),
+            ("'Then let's play.'",
+             "'Yes,' says Kazimir, and holds out two closed fists, to see "
+             "who'll be White. (Talk to him again for a game.)",
+             {"like": {"kazimir": 9}}),
+            ("'I'm not here for you to practise on.'",
+             "'No,' says Kazimir, and goes slightly pink. 'I put that "
+             "badly.'", {"like": {"kazimir": -4}})],
+        "note": "Kazimir told his father he was at the dentist, and came "
+                "two hours on the train to find out who you were."},
+    "kaz3": {
+        "who": "kazimir",
+        "text": "THE OTHER SIDE\n\nThere's a blank postcard of the Town "
+                "Museum in the kitchen drawer, and a stamp. You sit and "
+                "look at them.\n\n'Write to him,' says Dobromir. 'I had "
+                "a rival once. We wrote for eleven years. He was the only "
+                "one who understood my jokes.'",
+        "ask": "What do you write to Kazimir?",
+        "choices": [
+            ("A chess position, and 'White to play?'",
+             "You post it on the way to school. The answer comes by return: "
+             "'Knight. Harder next time, please.' He's underlined please.",
+             {"like": {"kazimir": 12}}),
+            ("'Do you ever do anything else?'",
+             "The answer comes by return, in very small letters, as if he "
+             "didn't want anyone to see: 'I used to have a kite.'",
+             {"like": {"kazimir": 16}}),
+            ("Nothing. Put it back in the drawer",
+             "The drawer sticks. You have to push it twice.",
+             {"like": {"kazimir": -2}})],
+        "note": "Kazimir wrote to you before the National."},
+    "kaz4": {
+        "who": "kazimir",
+        "text": "THE CORRIDOR\n\nOn the way back from brushing your teeth "
+                "you nearly fall over somebody's feet. Kazimir Orlov is "
+                "sitting on the hotel carpet in his pyjamas, with a "
+                "travelling set on his knees.\n\nThrough the door behind "
+                "him a man's voice is going on and on, low and level, "
+                "saying squares. C three. C four. D three.\n\n'He's going "
+                "over my games from today,' says Kazimir. 'He'll do it "
+                "until about two. I won them all,' he adds. 'These are the "
+                "ones I won.'",
+        "ask": "What do you do?",
+        "choices": [
+            ("Sit down. 'Play me. No clocks.'",
+             "You play until the night porter comes, and neither of you "
+             "counts who's winning. At one point you put a pawn on your "
+             "nose. Kazimir tries it too. He's terrible at it.",
+             {"like": {"kazimir": 18},
+              "news": "You played Kazimir on a hotel carpet. Nobody "
+                      "counted."}),
+            ("'Does he ever ask if you like it?'",
+             "'Like what?' says Kazimir. Then he doesn't say anything for "
+             "quite a long time. 'No,' he says. 'I do, though. I'd "
+             "forgotten that I do.'", {"like": {"kazimir": 16}}),
+            ("'Go to bed. You'll need it.'",
+             "'That's what they all hope,' says Kazimir, not unkindly, and "
+             "goes back to his board.", {"like": {"kazimir": -3}})],
+        "note": "Kazimir's father goes over every game with him, even the "
+                "ones he won."},
+    "kaz5": {
+        "who": "kazimir",
+        "text": "THE LAST ROUND\n\nThe last pairing is up, and it's you "
+                "and Kazimir Orlov. People are already standing on chairs "
+                "to see.\n\nHe finds you by the coats. 'Sometimes,' he "
+                "says, 'you play like somebody who learned three weeks "
+                "ago. And sometimes you play like somebody who's had two "
+                "hundred years to think about it.'\n\nHe's gone a bit "
+                "pink. 'The second one is better. But it's the first one "
+                "I'd like to play. Just you. Would you promise?'",
+        "ask": "'Just you. Would you promise?'",
+        "choices": [
+            ("'Just me. I promise.'",
+             "'Thank you,' says Kazimir. He shakes your hand, as if "
+             "it's the end of the game and not the beginning.",
+             {"like": {"kazimir": 10}, "flag": "promised", "bond": 4,
+              "ghost": "'He's quite right,' says Dobromir. He goes and sits "
+                       "on the windowsill, with his back to the board. "
+                       "'Call me if there's a fire.' (Asking him for a move "
+                       "in this game would break your promise.)"}),
+            ("'I can't promise that.'",
+             "'No,' says Kazimir. 'Well. Thank you for not lying.'",
+             {"like": {"kazimir": 3}}),
+            ("'I don't know what you mean.'",
+             "Kazimir looks at you, and then a little to your left. 'Yes, "
+             "you do,' he says.", {"like": {"kazimir": -6}})],
+        "note": "Kazimir asked you for one game with nobody but you."},
+}
+
+# When the National's over, and you played Kazimir in it.
+FINAL_KEPT = {
+    "win": "KAZIMIR\n\nHe's still at the board when everyone's gone to look "
+           "for their coats. Grandmaster Orlov is standing over him.\n\n"
+           "'You lost,' says the Grandmaster.\n\n'Yes,' says Kazimir. He's "
+           "looking at the last position as if it's a present. 'It was "
+           "wonderful. Did you see it? Nobody helped. It was just two "
+           "people.'\n\nHis father opens his mouth. He looks at the board, "
+           "and at his son, and at his son's face; and then he does "
+           "something you don't think he's done for years. He pulls out "
+           "your chair, and sits down in it. 'Show me,' he says.",
+    "draw": "KAZIMIR\n\n'A draw,' says Grandmaster Orlov, over the board. "
+            "'You had a better rook move.'\n\n'I know,' says Kazimir. 'I "
+            "saw it afterwards. So did they.' He's talking about you. "
+            "'We've been arguing about it. It's the best game I've ever "
+            "played.'\n\n'It's a draw,' says his father.\n\n'Yes,' says "
+            "Kazimir happily. 'Next year we'll find out.'",
+    "loss": "KAZIMIR\n\nYou lost. But he doesn't get up. He moves the "
+            "pieces back, six moves, seven, and points.\n\n'Here,' he "
+            "says. 'You had me worried here. You, not anybody else. I want "
+            "you to know that it was a real one.'\n\nHis father is "
+            "waiting, with his hat on. 'We'll be a few minutes, Papa,' "
+            "says Kazimir, without looking round. You don't think he's "
+            "ever said that before, either.",
+}
+FINAL_BROKE = (
+    "KAZIMIR\n\nHe's waiting by the coats.\n\n'Around the middle,' says "
+    "Kazimir, 'you stopped looking at the board, and you looked to the "
+    "left. And after that it was a different person.' He isn't angry. It "
+    "would be easier if he were.\n\n'You could have said no,' he says. 'I "
+    "wouldn't have minded if you'd said no.'\n\nHe puts on his gloves, one "
+    "finger at a time, and goes to find his father.")
+FINAL_PLAIN = {
+    "win": "KAZIMIR\n\nKazimir is putting the pieces back in their box, "
+           "each one in its own place. His father is talking to him, low "
+           "and level, over his head. C three. C four.\n\nHe looks up as "
+           "you go by. 'I still don't know who I was playing,' he says. "
+           "'But whoever it was: well played.'",
+    "draw": "KAZIMIR\n\n'Half a point each,' says Kazimir. He considers "
+            "you, with his head on one side. 'I wonder which half was "
+            "yours.'\n\nIt's possible that it's a joke. It might be his "
+            "first.",
+    "loss": "KAZIMIR\n\n'Thank you for the game,' says Kazimir, and shakes "
+            "your hand. His father already has him by the elbow.\n\nAt the "
+            "door he turns round. 'Next year,' he says, 'come by "
+            "yourself.'",
+}
+
+# What came of it all, under FRIENDS AND RIVALS: (scene, answers, text).
+AFTERWARDS = [
+    ("milena1", (0,), "She does it at your desk, for as long as she likes. "
+     "She's started winning the slow ones."),
+    ("milena2", (0,), "You gave her back the red button. She sewed it on "
+     "herself, in a different place, so as to remember."),
+    ("boba2", (), "His father reads the chess column out loud at "
+     "breakfast now, all of it, whether anyone's listening or not."),
+    ("yara1", (0, 1), "At the next tournament somebody ate an apple. She "
+     "counted to twenty-five, and won."),
+    ("yara2", (0,), "She's never told anyone about page a hundred and six. "
+     "She leaves an empty chair, though, when you play."),
+    ("nadia1", (0, 1), "There's still a poster of her at the dentist's. "
+     "Somebody has drawn a moustache on it. She says it was her."),
+    ("teo1", (1, 2), "The green notebook is back with Nadia. There's a "
+     "fox drawn in it, next to the cat."),
+    ("kaz2", (0,), "He always puts in a line for 'the gentleman on your "
+     "left', too."),
+    ("kaz3", (1,), "He has a new kite. His father holds the string."),
+]
+
+
 HELP = """GHOST GAMBIT
 
 Arrow keys / WASD   move; walk into people to
@@ -3177,7 +3798,8 @@ Arrow keys / WASD   move; walk into people to
 Space  wait         Z  wait a while (to the
                        evening, the morning...)
 T      talk to Dobromir (or whoever's beside you)
-L      ask Dobromir for a lesson
+L      ask Dobromir for a lesson (or how the pieces
+       move, if you've never played)
 U      use or give something
 I      you          J  your notebook: what's next
 E      who's near you
@@ -3225,7 +3847,9 @@ FRIENDS AND ENEMIES
 Talk to the chess children; play them; give them
 things; be nice, or don't. Friends cheer for you
 at tournaments, and tell you things. Enemies play
-you harder.
+you harder. Once you know them, they may have
+something to tell you: go back on another day, and
+look for them between rounds at tournaments.
 
 Gamepad: d-pad moves, A waits or chooses, B backs
 out, X a lesson, Y you, LB uses, RB talks, View
@@ -3917,7 +4541,11 @@ class Game(tilerpg.game.Game):
         if st["postcard"] is False and st["qualified"].get("nation") and \
                 self.day_no() >= REGION_DAY + 2:
             st["postcard"] = True
-            self.story(KAZIMIR_CARD)
+            played = (st["kazimir"] or "").startswith(("ghost_", "self_"))
+            self.story(KAZIMIR_CARD if played else KAZIMIR_CARD.replace(
+                "I have played our game over a hundred times.",
+                "You and I have never played. I find I mind that."),
+                ["start_scene", "kaz3"])
             self.like("kazimir", 5)
         if self.clock() >= LATE and st["late"] != self.day_no():
             st["late"] = self.day_no()
@@ -4130,6 +4758,10 @@ class Game(tilerpg.game.Game):
         if day % 7 == 0 and day // 7 < 3:
             self.say("(It's Monday: there's a new Šahovnik at the kiosk.)",
                      "info")
+        if day == 9 and not self.chose("kaz2"):
+            self.say("Pan Hrubý rang, says Mama. There's a boy from "
+                     "Svetograd asking after you. He'll be at the House of "
+                     "Culture this afternoon, from four.", "quest")
         if day == TOWN_DAY and st["signed"]:
             self.say("Today's the Sosnovka Junior Open: the House of "
                      "Culture, ten o'clock.", "quest")
@@ -4409,7 +5041,8 @@ class Game(tilerpg.game.Game):
         self.say("(Dobromir follows you now. Nobody else can see him. Talk "
                  "to him with T, or ask for a lesson with L.)", "quest")
         self.say("(Take the album down to Babička.)", "info")
-        self.ghost_say("'Shall we begin? The first lesson. Press L.'")
+        self.ghost_say("'Shall we begin? The lessons are under L.'")
+        self.ask_beginner()
 
     def grave(self):
         st = self.st
@@ -4513,6 +5146,8 @@ class Game(tilerpg.game.Game):
             self.say("There's nobody to talk to.", "info")
 
     def start_talk(self, mob):
+        if mob.role in KIDS and self.meet(mob.role):
+            return
         if mob.role in ANIMALS:
             if mob.role == "pesak":
                 self.say("Pešak, the bakery cat, opens one yellow eye, "
@@ -4543,7 +5178,11 @@ class Game(tilerpg.game.Game):
         elif role in TALK:
             if role not in self.st["met"]:
                 self.st["met"].append(role)
-            self.npc_say(mob, TALK[role][0])
+            hello = TALK[role][0]
+            if role == "orlov" and self.st["kazimir"] not in (
+                    "ghost_win", "self_win"):
+                hello = "Hm? My son is busy, child. He is always busy."
+            self.npc_say(mob, hello)
         self.talk_menu()
 
     def talk_menu(self):
@@ -4917,6 +5556,122 @@ class Game(tilerpg.game.Game):
             out.append("a ticket")
         return out
 
+    # ── What happens between you ────────────────────────────────────────
+
+    def meet(self, role):
+        """Talking to a child: True if something happens (a scene) rather
+        than the usual."""
+        st = self.st
+        if role not in st["met"]:
+            self.today("new:" + role)
+        if st.get("tour") and st["tour"]["state"] != "between" or \
+                "scene:" + role in st["today"]:
+            return False
+        for sid, sc in SCENES.items():
+            if sc["who"] == role and sc.get("when") and \
+                    sid not in st.setdefault("chose", {}) and \
+                    sc["when"](self):
+                if role not in st["met"]:
+                    st["met"].append(role)
+                self.start_scene(sid)
+                return True
+        return False
+
+    def start_scene(self, sid):
+        if sid in self.st.setdefault("chose", {}):
+            return
+        self.story(SCENES[sid]["text"], ["scene_choice", sid])
+
+    def scene_choice(self, sid):
+        sc = SCENES[sid]
+        self.open_menu(sc["ask"], [
+            (c[0], lambda i=i: self.scene_pick(sid, i))
+            for i, c in enumerate(sc["choices"])])
+        self.menu["locked"] = True
+
+    def scene_pick(self, sid, i):
+        """Your answer, and what comes of it."""
+        sc, st = SCENES[sid], self.st
+        label, reply, does = sc["choices"][i]
+        role = sc["who"]
+        st["chose"][sid] = [i, self.day_no()]
+        self.today("scene:" + role)
+        self.say(fill(reply, self.world), "talk")
+        for other, n in does.get("like", {}).items():
+            self.like(other, n)
+        if does.get("ghost"):
+            self.ghost_say(does["ghost"])
+        if does.get("bond"):
+            self.bond(does["bond"])
+        if does.get("flag"):
+            st["once"].append(does["flag"])
+        if does.get("news"):
+            self.news(does["news"])
+        if not st.get("tour"):
+            self.pass_time(10)
+        self.render()
+        self.run_pending()
+
+    def chose(self, sid, *which):
+        """Whether you gave one of these answers in scene sid (or any)."""
+        c = self.st.get("chose", {}).get(sid)
+        return c is not None and (not which or c[0] in which)
+
+    def knows(self, role):
+        """Whether you and role, at home, met before today."""
+        st = self.st
+        return role in st["met"] and "new:" + role not in st["today"] and \
+            not st.get("tour")
+
+    def at_tour(self, tid):
+        """Whether you are at tournament tid, with a round to come."""
+        tour = self.st.get("tour")
+        return bool(tour) and tour["id"] == tid
+
+    def placed(self, tid, role="you"):
+        """Where role came in tournament tid, from 1; or None."""
+        order = self.st["results"].get(tid, {}).get("standings", [])
+        return order.index(role) + 1 if role in order else None
+
+    def promise_stops(self):
+        """You told Kazimir you'd play him alone: the first time you turn
+        to Dobromir in that game, he reminds you."""
+        cg, st = self.cg, self.st
+        if cg["kind"] != "tour" or cg["opp"] != "kazimir" or \
+                "promised" not in st["once"] or "broke" in st["once"]:
+            return False
+        if not cg.get("reminded"):
+            cg["reminded"] = True
+            cg["msg"] = "You promised Kazimir: just you. (Again, if you " \
+                "mean it.)"
+            self.ghost_say("Dobromir doesn't turn round. 'You gave him your "
+                           "word, moj drug.'")
+            self.render()
+            return True
+        st["once"].append("broke")
+        self.bond(-5, "a broken promise")
+        return False
+
+    def after_final(self):
+        """Kazimir, when the National's over; then the train."""
+        how = self.st.get("kaz_final")
+        if not how:
+            self.train_home("nation")
+            return
+        result, ghost = how
+        once = self.st["once"]
+        kept = "promised" in once and "broke" not in once and not ghost
+        if "broke" in once:
+            page = FINAL_BROKE
+            self.like("kazimir", -20)
+        elif kept:
+            page = FINAL_KEPT[result]
+            self.like("kazimir", 15)
+        else:
+            page = FINAL_PLAIN[result]
+            self.like("kazimir", 3)
+        self.story(page, ["train_home", "nation"])
+
     # ── Dobromir ────────────────────────────────────────────────────────
 
     def ghost_items(self):
@@ -5069,6 +5824,10 @@ class Game(tilerpg.game.Game):
         self.end_talk()
         items = []
         day = self.day_no()
+        basics = ("How the pieces move", self.begin_basics)
+        new = not st["lessons"] and "basics" not in st["once"]
+        if new:
+            items.append(basics)
         if st["lessons"] < len(LESSONS):
             title = LESSONS[st["lessons"]][0]
             ld = st["lesson_day"]
@@ -5104,6 +5863,8 @@ class Game(tilerpg.game.Game):
             done = [p for le in LESSONS for p in le[2]]
             items.append(("Go over an old lesson", lambda: self.puzzle_run(
                 [random.choice(done)], "review")))
+        if not new:
+            items.append(basics)
         items.append(("Never mind", lambda: None))
         self.open_menu("Dobromir's lessons", items)
 
@@ -5133,18 +5894,26 @@ class Game(tilerpg.game.Game):
             self.st["puzzle_run"] = None
             return
         pid = run["ids"][0]
-        rows, goal, hint = PUZZLES[pid]
+        solo = pid in BASICS
+        rows, goal = (BASICS if solo else PUZZLES)[pid][:2]
         b = mc_from_rows(rows)
         self.start_chess("puzzle", None, "a puzzle", 0, 1, None,
                          rated=False, board=b)
         self.cg["puzzle"] = {"id": pid, "goal": list(goal),
-                             "left": goal[1] if goal[0] != "promote" else 1,
-                             "start": material(b, 1), "tries": 0}
+                             "left": goal[1] if len(goal) > 1 else 1,
+                             "start": material(b, 1), "tries": 0,
+                             "solo": solo}
+        if solo:
+            self.ghost_say("'%s'" % BASICS[pid][2])
         self.say(self.goal_text(goal) + ".", "quest")
         self.render()
 
     @staticmethod
     def goal_text(goal):
+        if goal[0] == "take":
+            return "Take all the black pawns"
+        if goal[0] == "answer":
+            return "Get your king out of check"
         if goal[0] == "mate":
             return "White to play and mate in %d" % goal[1] \
                 if goal[1] > 1 else "White to play and mate in one move"
@@ -5157,6 +5926,8 @@ class Game(tilerpg.game.Game):
         """Whether m, from b, still reaches the puzzle's goal."""
         pz = self.cg["puzzle"]
         goal, left = pz["goal"], pz["left"]
+        if pz.get("solo"):
+            return True                 # nobody's hurrying you
         nb = after_move(b, m, 1)
         replies = legal_moves(nb, -1)
         if goal[0] == "mate":
@@ -5185,10 +5956,42 @@ class Game(tilerpg.game.Game):
         return max(replies, key=lambda r: (len(legal_moves(
             after_move(b, r, -1), 1)), random.random()))
 
+    def solo_move(self):
+        """The next move of a lesson in how a piece moves."""
+        b, goal = self.cg["b"], self.cg["puzzle"]["goal"]
+        if goal[0] == "answer":
+            return legal_moves(b, 1)[0]
+        return (lone_path(b, goal[0] == "promote") or [None])[0]
+
+    def begin_basics(self):
+        if self.once("basics_talk"):
+            self.ghost_say("'Never? Not once? Wonderful! Then there is "
+                           "nothing to unlearn. One piece at a time, and "
+                           "nobody moves but you.'")
+        self.puzzle_run(list(BASICS), "basics")
+
+    def ask_beginner(self):
+        """What Dobromir wants to know before the first lesson."""
+        if self.st["lessons"] or "basics" in self.st["once"]:
+            return
+        self.open_menu("'Have you ever moved a chessman?'", [
+            ("No. Show me how they move", self.begin_basics),
+            ("Yes, I know how they move", lambda: self.ghost_say(
+                "'Good. Then press L, when you're ready, for the first "
+                "lesson.' (If you change your mind, how the pieces move is "
+                "in there too.)"))])
+
     def puzzle_done(self, solved, pid):
         st = self.st
         run = st.get("puzzle_run")
-        if solved:
+        if solved and pid in BASICS:
+            if BASICS[pid][3]:
+                self.ghost_say(BASICS[pid][3])
+            run["ids"].pop(0)
+            if not run["ids"]:
+                self.finish_run(run)
+                return
+        elif solved:
             if pid not in st["puzzles"]:
                 st["puzzles"].append(pid)
             run["ids"].pop(0)
@@ -5224,6 +6027,17 @@ class Game(tilerpg.game.Game):
                 self.say("(Now you can play Dobromir himself, at odds: L.)",
                          "info")
             self.pass_time(30)
+        elif src == "basics":
+            self.ghost_say("'And that is all of them! A pawn is worth one, "
+                           "a knight or a bishop three, a rook five, the "
+                           "queen nine; and the king everything, for when "
+                           "he cannot escape, the game is over.'")
+            if self.once("basics"):
+                self.bond(3, "you learned how they move")
+            if not st["lessons"]:
+                self.ghost_say("'Now we can begin. Press L, for the first "
+                               "real lesson.'")
+            self.pass_time(15)
         elif src.startswith("book:"):
             bid = src.split(":")[1]
             self.say("You've solved every puzzle in %s." % BOOKS[bid][0],
@@ -5373,6 +6187,27 @@ class Game(tilerpg.game.Game):
             nb = cg["b"]
             pz = cg["puzzle"]
             goal = pz["goal"]
+            if pz.get("solo"):
+                # Black never moves: it's your turn again
+                cg["turn"] = 1
+                if goal[0] == "answer":
+                    self.ghost_say(
+                        "'You took him! The best answer of all. Or the king "
+                        "steps aside, or the bishop goes in between.'"
+                        if captured else
+                        "'The king steps aside. Good. You could have put the "
+                        "bishop in between, or taken the rook with the "
+                        "knight. Always look for that first.'"
+                        if abs(nb[move_to(m)]) == KING else
+                        "'In between! Good. The king could have stepped "
+                        "aside, or the knight could have taken the rook. "
+                        "Always look for that first.'")
+                if goal[0] == "answer" or m >= 1024 or \
+                        goal[0] == "take" and min(nb[:25]) >= 0:
+                    self.puzzle_over(True)
+                    return
+                self.chess_next()
+                return
             done = (goal[0] == "mate" and not legal_moves(nb, -1) and
                     in_check(nb, -1)) or \
                 (goal[0] == "promote") or \
@@ -5458,6 +6293,14 @@ class Game(tilerpg.game.Game):
             self.review_show(False)
             return
         if cg["puzzle"]:
+            if cg["puzzle"].get("solo"):
+                m = self.solo_move()
+                if m is not None:
+                    cg["hint"] = m
+                    cg["msg"] = "Dobromir points: %s." % move_name(
+                        cg["b"], m, 1)
+                self.render()
+                return
             ok = [m for m in legal_moves(cg["b"], 1)
                   if self.puzzle_move_ok(cg["b"], m)]
             if ok:
@@ -5466,6 +6309,9 @@ class Game(tilerpg.game.Game):
                                move_name(cg["b"], ok[0], 1))
                 cg["puzzle"]["tries"] += 3
             self.render()
+            return
+        if (cg["whispers"] is None or cg["whispers"] > 0) and \
+                self.promise_stops():
             return
         if cg["whispers"] is not None:
             if cg["whispers"] <= 0:
@@ -5547,6 +6393,8 @@ class Game(tilerpg.game.Game):
                 cg["kind"] in ("odds", "replay"):
             if cg and cg["kind"] == "odds":
                 self.ghost_say("'Against myself? Ha! Ne.'")
+            return
+        if self.promise_stops():
             return
         cg["ghost"] = True
         cg["ghost_used"] = True
@@ -6107,6 +6955,8 @@ class Game(tilerpg.game.Game):
                 if not cg["puzzle"] else "Black replies..."
         if cg["msg"]:
             return cg["msg"]
+        if cg["puzzle"] and cg["puzzle"].get("solo") and not cg["moves"]:
+            return BASICS[cg["puzzle"]["id"]][2]
         if in_check(cg["b"], cg["turn"]):
             return "Check! Your move."
         if cg["sel"] is not None:
@@ -6150,7 +7000,8 @@ class Game(tilerpg.game.Game):
         y = ty
         if cg["puzzle"]:
             title = self.goal_text(cg["puzzle"]["goal"])
-            sub = "A puzzle"
+            solo = cg["puzzle"].get("solo")
+            sub = "How the pieces move" if solo else "A puzzle"
         else:
             title = cg["name"]
             sub = {"practice": "A friendly game", "tour": "Round %d of %s" % (
@@ -6564,6 +7415,10 @@ class Game(tilerpg.game.Game):
         style = dict(play_style(o["rating"]), manner=o["id"])
         if o["id"] in KIDS and self.standing(o["id"]) == "enemy":
             style["blunder"] /= 2
+        if o["id"] == "nadia" and self.chose("teo1", 0):
+            style["blunder"] += 0.06
+            self.say("You know what she's going to play: it was in her "
+                     "notebook. You can't quite look at her.", "info")
         self.say("Round %d: you sit down opposite %s. You shake hands." % (
             tour["round"] + 1, o["name"]), "quest")
         self.start_chess("tour", o["id"] if not o["id"].startswith("f")
@@ -6603,6 +7458,8 @@ class Game(tilerpg.game.Game):
             st["own_wins"] += 1
             self.bond(2, "your own win")
         oid = ps[opp]["id"]
+        if tour["id"] == "nation" and oid == "kazimir":
+            st["kaz_final"] = [result, cg["ghost_used"]]
         if oid in KIDS:
             line = KIDS[oid][{"win": "lost", "loss": "won",
                               "draw": "drew"}[result]]
@@ -6651,6 +7508,11 @@ class Game(tilerpg.game.Game):
             return
         self.pair_round()
         self.show_standings()
+        mine = self.my_pair()
+        if tour["id"] == "nation" and tour["round"] == len(
+                t["rounds"]) - 1 and mine and "kazimir" in [
+                    ps[i]["id"] for i in mine if i is not None]:
+            self.queue("start_scene", "kaz5")
 
     def standings(self):
         """The players' indices, best first: score, then the sum of their
@@ -6786,7 +7648,7 @@ class Game(tilerpg.game.Game):
                 self.out_of_season()
             self.train_home(tid)
             return
-        self.train_home(tid)
+        self.after_final()
 
     def out_of_season(self):
         self.say("(Your season is over. You can play on, in Sosnovka, "
@@ -6860,7 +7722,7 @@ class Game(tilerpg.game.Game):
                    "window, looking at the lights of the capital. 'I was "
                    "supposed to be here,' he says, 'in 1798. And now I "
                    "am.'\n\n(Walk into the bed to sleep. Tomorrow: the last "
-                   "two rounds.)")
+                   "two rounds.)", ["start_scene", "kaz4"])
 
     def hotel_sleep(self):
         st = self.st
@@ -7050,6 +7912,11 @@ class Game(tilerpg.game.Game):
             lines += ["", "How they play:", ""] + [
                 "  - %s %s." % (FIXED_NAMES[r], MANNERS[r][1])
                 for r in known]
+        told = [SCENES[c]["note"] for c in self.st.get("chose", {})
+                if SCENES[c].get("note")]
+        if told:
+            lines += ["", "What you know about them:", ""] + \
+                ["  - " + n for n in told]
         res = self.st["results"]
         if res:
             lines += ["", "Tournaments:", ""]
@@ -7247,6 +8114,9 @@ class Game(tilerpg.game.Game):
                         "Nobody believes him. Mostly.",
                         }.get(s, "Teo the Fox sets traps for new victims."),
             }[r], self.world))
+            lines += [text for sid, which, text in AFTERWARDS
+                      if SCENES[sid]["who"] == r and
+                      self.chose(sid, *which)]
             lines.append("")
         if len(lines) > 2:
             pages.append("\n".join(lines))
@@ -7555,7 +8425,9 @@ def finish_game(g, how="random"):
             g.ai_turn()
             continue
         b, s = cg["b"], cg["turn"]
-        if cg["puzzle"]:
+        if cg["puzzle"] and cg["puzzle"].get("solo"):
+            m = g.solo_move()
+        elif cg["puzzle"]:
             ok = [m for m in legal_moves(b, 1) if g.puzzle_move_ok(b, m)]
             m = ok[0]
         elif how == "random":
@@ -7847,9 +8719,154 @@ def finish_review_step(g):
         press(g, "Return")
 
 
+def test_basics():
+    """How the pieces move: every board can be done, in the moves it
+    should take, and wandering about first does no harm."""
+    for pid, (rows, goal, say, after) in BASICS.items():
+        b = mc_from_rows(rows)
+        if goal[0] == "answer":
+            assert in_check(b, 1)
+            took = {b[move_to(m)] < 0 for m in legal_moves(b, 1)}
+            kinds = {b[move_from(m)] for m in legal_moves(b, 1)}
+            assert took == {True, False} and kinds == {KING, KNIGHT, BISHOP}
+            continue
+        path = lone_path(b, goal[0] == "promote")
+        assert path, pid
+        if goal[0] == "take":
+            assert sum(1 for p in b[:25] if p < 0) == goal[1], pid
+    g = headless_game(16)
+    find_board(g)
+    g.st["once"] = [k for k in g.st["once"] if k != "basics"]
+    g.st["lessons"] = 0
+    g.ask_beginner()
+    g.menu_pick(0)
+    assert g.cg["puzzle"]["id"] == "B1"
+    n = len(g.st["puzzles"])
+    for _ in range(5):                      # up and down, taking nothing
+        m = next(m for m in legal_moves(g.cg["b"], 1)
+                 if not g.cg["b"][move_to(m)])
+        g.chess_click(move_from(m))
+        g.chess_click(move_to(m))
+        assert g.cg["state"] == "play" and g.cg["turn"] == 1
+    g.restore(json.loads(json.dumps(g.saved_game())))
+    press(g, "h")
+    assert g.cg["hint"] is not None
+    for _ in BASICS:
+        finish_game(g)
+    assert not g.cg and "basics" in g.st["once"]
+    assert len(g.st["puzzles"]) == n and g.st["lessons"] == 0
+
+
+def test_scenes():
+    """Every scene, every answer; and that each can come up."""
+    g = headless_game(17)
+    find_board(g)
+    for sid, sc in SCENES.items():
+        assert sc["who"] in KIDS and len(sc["choices"]) > 1, sid
+        for i in range(len(sc["choices"])):
+            g.st["chose"] = {}
+            g.start_scene(sid)
+            assert g.overlay == "story" and "{" not in g.overlay_text
+            g.restore(json.loads(json.dumps(g.saved_game())))
+            g.run_pending()
+            assert g.menu and g.menu["locked"], sid
+            g.menu_pick(i)
+            assert g.chose(sid, i)
+            clear(g)
+    for sid, which, text in AFTERWARDS:
+        assert all(i < len(SCENES[sid]["choices"]) for i in which), sid
+    g.journal()
+    g.overlay = None
+
+    def up(sid, **st):
+        """Whether sid is what happens, talking to them now."""
+        for k, v in st.items():
+            g.st[k] = v
+        g.st["today"] = []
+        first = next((k for k, sc in SCENES.items() if sc.get("when") and
+                      sc["who"] == SCENES[sid]["who"] and
+                      k not in g.st["chose"] and sc["when"](g)), None)
+        assert first == sid, (sid, first)
+        g.meet(SCENES[sid]["who"])
+        assert g.overlay == "story"
+        while g.overlay == "story":
+            g.close_overlay()
+        g.menu_pick(0)
+        assert not g.meet(SCENES[sid]["who"])       # one a day
+        clear(g)
+
+    def order(*ids):
+        return {"town": {"place": 1, "players": [],
+                         "standings": ["you"] + list(ids)}}
+    g.st.update(chose={}, met=list(KIDS), season="on", results={}, tour=None,
+                kazimir="ghost_win", lessons=2)
+    g.turn = turn_at(2, 900)
+    g.st["aff"]["yara"] = 20
+    for sid in ("milena1", "boba1", "yara1", "yara2", "kaz2"):
+        up(sid)
+    up("milena2", results=order("ana", "yara", "milena"))
+    g.st["chose"].pop("milena2")
+    up("milena3", results=order("milena", "yara"))
+    up("milena4", season="out")
+    g.turn = turn_at(8, 900)
+    up("boba2")
+    g.st["chose"].pop("kaz2")
+    up("kaz2b", kazimir="self_loss")
+    g.st["chose"].pop("kaz2b")
+    up("kaz2c", kazimir=None)
+    for tid, ids in (("region", ("nadia1", "teo1")),
+                     ("nation", ("nadia2", "teo2"))):
+        g.st["tour"] = {"id": tid, "round": 0, "pairs": [],
+                        "players": g.tour_field(tid), "state": "between"}
+        g.st["chose"] = {}
+        for sid in ids:
+            g.st["today"] = []
+            assert SCENES[sid]["when"](g), sid
+            g.meet(SCENES[sid]["who"])
+            assert g.st["pending"] == [["scene_choice", sid]], sid
+            g.st["pending"], g.overlay = [], None
+    # a promise to Kazimir, kept and broken, and what he says after
+    for how in ("kept", "broke", "plain"):
+        for result in ("win", "draw", "loss"):
+            g = headless_game(18)
+            find_board(g)
+            g.st["once"] = [k for k in g.st["once"] if k != "promised"] + (
+                ["promised"] if how != "plain" else [])
+            g.st["tour"] = {"id": "nation", "round": 4, "cheers": 0,
+                            "state": "playing", "pairs": [],
+                            "players": g.tour_field("nation")}
+            g.start_chess("tour", "kazimir", "Kazimir Orlov", 1720, 1,
+                          dict(FAST))
+            g.cg["whispers"] = 3
+            if how == "broke":
+                g.whisper()
+                assert g.cg["whispers"] == 3 and g.cg["hint"] is None
+                g.whisper()
+                assert g.cg["whispers"] == 2 and "broke" in g.st["once"]
+            elif how == "plain":
+                g.whisper()
+                assert g.cg["whispers"] == 2
+            g.cg = g.overlay = None
+            g.st["tour"] = None
+            g.st["results"]["nation"] = {"place": 2, "players": [],
+                                         "standings": []}
+            g.st["kaz_final"] = [result, False]
+            before = g.aff("kazimir")
+            g.after_final()
+            assert g.overlay == "story"
+            assert (g.aff("kazimir") > before) == (how != "broke")
+            clear(g)
+            while g.overlay == "story":
+                g.close_overlay()
+            assert g.st["ended"], g.st["pending"]
+            g.ending_pages()
+
+
 def play_tests():
     test_styles()
     test_review()
+    test_basics()
+    test_scenes()
     # 1. Wandering about at random for weeks: nothing breaks, and it ends.
     for seed in range(3):
         g = headless_game(seed)
