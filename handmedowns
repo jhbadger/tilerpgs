@@ -6893,6 +6893,66 @@ INVITE_LAPSED = {
 INVITE_MET = "{who}'s already there, and waves when they see you. 'You "\
     "came!'"
 MISSED_LOVE, KEPT_LOVE = 4, 2
+# Late texts, from someone you've kissed who'd like the night with you:
+# where they'll be, if it's dry (if it's not, the arcade), and what they
+# say.  Every other night at most.
+NIGHT_PLACE = {"kenji": "arcade", "yui": "park", "ren": "river",
+               "natsuki": "park", "aya": "river"}
+NIGHT_GAP, NIGHT_ODDS = 2, 1 / 6
+NIGHT_TEXT = {
+    "kenji": ("hey. {place}, {time}? and then maybe. my place? i tidied. "
+              "i hoovered. i've never hoovered before",
+              "so my flatmate's away tonight. just a fact. a fun fact. "
+              "{place} at {time}??"),
+    "yui": ("Are you still up? I can't concentrate on my book. I've read "
+            "the same page nine times. {place}, {time}? And then... you "
+            "could stay? 🌸",
+            "Professor (the cat, not Kuroda) says it's too quiet here "
+            "tonight. {place} at {time}? Bring a toothbrush. If you want! "
+            "Only if you want!"),
+    "ren": ("Can't sleep. I haven't tried. {place}, {time}. Walk home "
+            "with me after. The long way, or the short way.",
+            "I made too much dinner. I do that when I'm thinking about "
+            "you. {place}, {time}? It'll keep till breakfast."),
+    "natsuki": ("you awake? {place}. {time}. not for running",
+                "got no practice tomorrow. so i don't have to be up. so. "
+                "{place}, {time}. if you want. shut up"),
+    "aya": ("Babe. I'm bored, I'm gorgeous, and my flat is empty. {place}, "
+            "{time}. Wear something worth taking off.",
+            "U up? Obviously you're up. {place}, {time}. You're not going "
+            "home after."),
+}
+NIGHT_YES = {
+    "kenji": "ok!! ok. wow. ok. i'm going to hoover again",
+    "yui": "I'm already putting my shoes on. They're on the wrong feet. "
+           "See you soon!",
+    "ren": "Good. I'll leave the light on.",
+    "natsuki": "cool. cool. whatever. (hurry up)",
+    "aya": "Knew it. Don't rush the lipstick.",
+}
+NIGHT_NO = {
+    "kenji": "np!! sleep well! the hoovering wasn't wasted. it's good for "
+             "the carpet",
+    "yui": "That's all right! Sleep well. I'll dream about you. Oh no, I "
+           "pressed send.",
+    "ren": "Then sleep well. Offer stands.",
+    "natsuki": "fine. go to sleep. ...night",
+    "aya": "Beauty sleep. I'll allow it.",
+}
+NIGHT_LAPSED = {
+    "kenji": "asleep? asleep. good night!! ignore the hoover thing",
+    "yui": "You must be asleep. Good night! 🌙",
+    "ren": "Asleep already? Sweet dreams.",
+    "natsuki": "guess you're asleep. loser. night",
+    "aya": "Asleep? At THIS hour? Tragic, babe.",
+}
+NIGHT_MEET = (
+    "{who} is waiting for you at {place}, and has plainly been trying to "
+    "look as if it's by accident. 'You came,' says {who}. Neither of you "
+    "says anything for a second. 'So,' says {who}. 'My place?'")
+NIGHT_NOT_NOW = (
+    "'Not tonight,' you say. 'I just wanted to see you.' {who} smiles, and "
+    "walks with you a little way, and that's nice too.")
 TEXTS_A_DAY = 4
 
 ASKED_YES = {
@@ -8476,6 +8536,11 @@ class Game(tilerpg.game.Game):
         if not 9 * 60 <= m < 22 * 60:
             return
         today = self.day_no()
+        if m >= 18 * 60 and not inv and not getattr(self, "doing", False):
+            who = [r for r in NIGHT_TEXT if self.wants_night(r)]
+            if who and random.random() < NIGHT_ODDS:
+                self.invite_night(random.choice(who))
+                return
         sent = [x for x in st.get("phone", [])
                 if (x[0] + START.hour * 60) // DAY == today]
         if len(sent) >= TEXTS_A_DAY:
@@ -8531,14 +8596,61 @@ class Game(tilerpg.game.Game):
         self.say("(An invitation. P to answer it.)", "info")
         self.interrupt = True
 
+    def wants_night(self, role):
+        """Whether role might text you tonight, to meet and then not go
+        home."""
+        st, day = self.st, self.day_no()
+        return self.can_text(role) and self.can_stay(role) and \
+            day - st.get("night_text", -9) >= NIGHT_GAP and \
+            not any(d == day and b > 18 * 60 and self.ev(key) in ("yes", "on")
+                    for key, (d, a, b, site) in EVENTS.items())
+
+    def invite_night(self, role):
+        """A late text: somewhere to meet, in an hour or so (after any
+        shift), and then the night together."""
+        m = self.clock()
+        at = max(21 * 60, (m // 30 + random.randint(2, 3)) * 30)
+        where = "arcade" if self.weather() == "rain" else NIGHT_PLACE[role]
+        self.st["night_text"] = self.day_no()
+        self.st["invite"] = {"role": role, "where": where,
+                             "at": self.turn + at - m, "yes": None,
+                             "night": True}
+        self.text(role, random.choice(NIGHT_TEXT[role]).replace(
+            "{place}", PLACES[where]).replace(
+                "{time}", "%d:%02d" % divmod(at, 60)), "invite")
+        self.say("(An invitation, for the night. P to answer it.)", "info")
+
+    def meet_night(self, role, where):
+        """There you both are.  You can still say no."""
+        if self.st.get("ended") or not self.can_stay(role):
+            return
+        who = FIXED_NAMES[role]
+        self.st["hover"] = [role, [where, "1"] if where == "arcade" else
+                            ["city", where], self.turn + 20]
+        self.refresh_people()
+        mob = type("Date", (), {"role": role})()
+
+        def not_now():
+            self.say(NIGHT_NOT_NOW.replace("{who}", who), "heart")
+        self.open_menu(NIGHT_MEET.replace("{who}", who).replace(
+            "{place}", PLACES[where]), [
+                ("Spend the night", lambda: self.night_together(mob)),
+                ("Not tonight", not_now)], cancel=not_now)
+
     def invite_check(self, inv):
         """At the time, in the place: the outing.  Too late: a sad
         text."""
         st, t, role = self.st, self.turn, inv["role"]
+        night = inv.get("night")
+        if night and (role in st.get("parted", []) or
+                      self.done_today("night")):
+            st.pop("invite")                    # it's off
+            return
         if inv["yes"] is None:
             if t > inv["at"]:
                 st.pop("invite")                # never answered
-                self.text(role, INVITE_LAPSED[role])
+                self.text(role, (NIGHT_LAPSED if night else
+                                 INVITE_LAPSED)[role])
             return
         if inv["at"] - 30 <= t <= inv["at"] and not inv.get("nudged") and \
                 not self.at_place(inv["where"]):
@@ -8555,6 +8667,12 @@ class Game(tilerpg.game.Game):
                 not (self.overlay or self.menu or self.talk):
             st.pop("invite")
             self.once("kept:" + role)
+            if night:
+                self.love(role, KEPT_LOVE)
+                self.pending.append(("fn", lambda: self.meet_night(
+                    role, inv["where"])))
+                self.interrupt = True
+                return
             self.say(fill(INVITE_MET.replace("{who}", FIXED_NAMES[role]),
                           self.world), "heart")
             self.love(role, KEPT_LOVE)
@@ -8585,8 +8703,10 @@ class Game(tilerpg.game.Game):
         inv = st.get("invite")
         if inv and inv["yes"] is None:
             role = inv["role"]
-            self.open_menu("YOUR PHONE\n\n%s asks you out:\n%s" % (
-                FIXED_NAMES[role], self.invite_text(inv)), [
+            self.open_menu("YOUR PHONE\n\n%s %s:\n%s" % (
+                FIXED_NAMES[role], "wants to spend the night with you"
+                if inv.get("night") else "asks you out",
+                self.invite_text(inv)), [
                 ("'Yes!'", lambda: self.reply(True)),
                 ("'Sorry, I can't.'", lambda: self.reply(False)),
                 ("Read your texts", self.phone_page)])
@@ -8600,12 +8720,14 @@ class Game(tilerpg.game.Game):
                                          "sorry, I can't"), "you")
         if yes:
             inv["yes"] = True
-            self.text(role, INVITE_YES[role])
+            self.text(role, (NIGHT_YES if inv.get("night") else
+                             INVITE_YES)[role])
             self.say("(%s. It's in your diary.)" % self.invite_text(inv),
                      "info")
         else:
             self.st.pop("invite")
-            self.text(role, INVITE_NO[role])
+            self.text(role, (NIGHT_NO if inv.get("night") else
+                             INVITE_NO)[role])
 
     def phone_page(self):
         st = self.st
@@ -13390,6 +13512,7 @@ def selftest():
         makeup_tests()
         rain_tests()
         phone_tests()
+        night_text_tests()
         set_tests()
         underwear_tests()
         odd_tests()
@@ -14536,6 +14659,81 @@ def phone_tests():
     g.phone_tick()
     assert g.st["phone"][-1][2] == MIKA_LATE
     print("phone ok")
+
+
+def night_text_tests():
+    """Late texts from someone you've kissed: meet, and spend the night."""
+    for t in (NIGHT_TEXT, NIGHT_YES, NIGHT_NO, NIGHT_LAPSED, NIGHT_PLACE):
+        assert set(t) == set(ROMANCE)
+    g = headless_game(6)
+    clear(g)
+    dress(g)
+    st, day = g.st, 2
+    st["met"] = list(set(st["met"]) | set(ROMANCE))
+    g.world["weather"][day] = g.world["weather"][day + 2] = "sunny"
+    city = g.get_area(("city",))
+    g.enter(city, g.near_free(city, *CITY_SPOTS["quad"]))
+    clear(g)
+
+    def tick(m, d=day):
+        g.turn = turn_at(d, m)
+        keep, random.random = random.random, lambda: 0.0
+        try:
+            g.phone_tick()
+        finally:
+            random.random = keep
+        return st.get("invite")
+    st["aff"]["aya"] = 100
+    assert not (tick(19 * 60) or {}).get("night")       # no kiss yet
+    st.pop("invite", None)
+    st["kissed"] = ["aya"]
+    st["aff"]["aya"] = NIGHT_AT - 1                     # nor enough hearts
+    assert not g.wants_night("aya")
+    st["aff"]["aya"] = 100
+    assert not (tick(17 * 60 + 30) or {}).get("night")  # too early
+    st.pop("invite", None)
+    inv = tick(19 * 60)
+    assert inv["night"] and inv["role"] == "aya" and inv["where"] == \
+        "river" and inv["at"] == turn_at(day, 21 * 60), inv
+    g.show_phone()
+    assert "spend the night" in g.menu["title"]
+    g.menu_pick(0)
+    assert st["phone"][-1][2] == NIGHT_YES["aya"] and inv["yes"]
+    g.turn = inv["at"] - 5
+    g.pos = list(g.near_free(city, *DATE_SPOTS["river"]))
+    g.wait_for_minutes(5)                   # and there she is
+    assert g.menu and "My place?" in g.menu["title"], g.shell.log[-5:]
+    assert g.where("aya") == ("city", "river") and mob_of(g, "aya")
+    g.menu_pick(0)
+    assert st["nights"]["aya"] == 1 and g.area.site == "home" and \
+        g.day_no() == day + 1 and not st.get("invite")
+    past_night(g)
+    clear(g)
+    assert not g.wants_night("aya")         # not two nights running
+    dress(g)
+    g.enter(city, g.near_free(city, *CITY_SPOTS["quad"]))
+    clear(g)
+    st["aff"]["aya"] = 100
+    inv = tick(21 * 60, day + 2)            # after a shift, say
+    assert inv["night"] and inv["at"] >= turn_at(day + 2, 22 * 60)
+    g.reply(True)
+    g.turn = inv["at"]
+    g.pos = list(g.near_free(city, *DATE_SPOTS["river"]))
+    g.wait_for_minutes(1)
+    aff = st["aff"]["aya"]
+    g.menu_pick(1)                          # you can still say no
+    assert st["nights"]["aya"] == 1 and st["aff"]["aya"] == aff and \
+        g.area.kind == "city"
+    g.invite_night("aya")                   # no answer
+    g.turn = st["invite"]["at"] + 1
+    g.phone_tick()
+    assert st["phone"][-1][2] == NIGHT_LAPSED["aya"]
+    g.invite_night("aya")                   # you've parted: it's off
+    g.reply(True)
+    st["parted"] = ["aya"]
+    g.phone_tick()
+    assert not st.get("invite") and not g.wants_night("aya")
+    print("night texts ok")
 
 
 def set_tests():

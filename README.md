@@ -2631,6 +2631,15 @@ every invitation while there's time to answer, and half an hour before
 a date you've said yes to, you get a reminder and the wait stops. No one
 invites you in the middle of a shift, a lecture or an outing.
 
+Once you've kissed someone and they're at 95 hearts, they may text of an
+evening to ask for **the night**: meet them at nine or later (Kenji at
+the arcade, Ren and Aya at the river, Yui and Natsuki in the park; in the
+rain, all of them at the arcade), and go home with them from there, or
+say not tonight. It's the surest way to find Aya after dark. They ask
+from six till nine, every other night at most, and never on an evening
+you've promised to Mum. Turning up is two hearts and standing them up
+loses four, as with any invitation.
+
 ### Accomplishments
 
 Forty-nine of them, each a title and what you did to earn it: **Wrong Door**
