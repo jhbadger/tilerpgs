@@ -5121,6 +5121,7 @@ class Game(tilerpg.game.Game):
                 self.shell.after(400, self.ai_turn)
             else:
                 cg["state"] = "play"
+                self.render()
             return
         if not moves:
             if in_check(b, s):
@@ -7360,6 +7361,22 @@ def play_tests():
         g.puzzle_run([pid], "review")
         finish_game(g)
         assert pid in g.st["puzzles"], pid
+    # ...and Black's reply is on the screen without a click.
+    drawn = []
+    draw = g.draw_chess
+    g.draw_chess = lambda: (drawn.append((list(g.cg["b"]), g.cg["state"])),
+                            draw())
+    for pid, (rows, goal, hint) in PUZZLES.items():
+        if goal[0] == "promote" or goal[1] < 2:
+            continue
+        g.puzzle_run([pid], "review")
+        b = g.cg["b"]
+        m = next(m for m in legal_moves(b, 1) if g.puzzle_move_ok(b, m))
+        g.chess_click(move_from(m))
+        g.chess_click(move_to(m))
+        assert drawn[-1] == (g.cg["b"], g.cg["state"]), pid
+        assert len(g.cg["moves"]) == 2, pid
+        finish_game(g)
     # 4. Kazimir in the park, on the Tuesday.
     g = headless_game(12)
     find_board(g)
