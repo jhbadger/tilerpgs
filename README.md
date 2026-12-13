@@ -2695,6 +2695,22 @@ neither.
 - **G**: let Dobromir play for you. He's very good. But whose game is it?
 - **D** offers a draw, **R** resigns, **Escape** has it all as a menu
 
+The rivals differ in manner as well as strength, and your notebook says
+how, once you've played them. Milena charges and checks, Boba grabs and
+pushes pawns, Yara knows her openings and swaps pieces off, Nadia brings
+her queen out early, Teo leaves bait, and Ded Matvej always plays the
+same opening. Kazimir just plays the best move, unless you check him
+early: that rattles him.
+
+### Going over a game
+
+When a game's over, **L** (or the button) goes over it with Dobromir. He
+looks at every move you made yourself, picks the one or two that cost you
+most, and sets up the board there for you to find something better. Then
+he shows why it's better, and **P** plays the game on from that point, as
+practice: the real result stands. Your last game is in his lesson menu
+too, if you'd rather leave it until later.
+
 ### Learning
 
 **L** asks Dobromir for a lesson: six of them, each two positions to
