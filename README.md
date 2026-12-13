@@ -2228,12 +2228,15 @@ each thing on as you choose it:
   champagne silk (Petal Boutique), under your top. It shows at the
   midriff under a crop top, and it means a light top in the rain goes
   clingy but never see-through
-- **Tights** (once you've got some): opaque black or white (the
+- **Legs** (once you've got some): tights, opaque black or white (the
   pharmacy), sheer black (Petal Boutique) or fishnets (Second Chance).
   They count for Style under a skirt or a short dress, not under
   trousers or a long skirt. On a windy day they help hold a skirt down,
   and if a gust wins anyway, opaque tights mean the street sees
-  nothing much (no Nerve lost)
+  nothing much (no Nerve lost). Twinkle has black-and-grey striped
+  tights and the pharmacy white over-the-knee socks; Second Chance has
+  leg warmers, red ones over white socks and purple ones over stripes.
+  (Socks are no help against the wind)
 - **Top**: your old FRAG MASTER tee and hoodie; cuter tees at Second
   Chance (a pink bunny, a strawberry, a sleepy cat on the pocket, a mint
   baby tee with blossoms on the sleeves); a blouse, and at Petal Boutique
@@ -2278,6 +2281,37 @@ each thing on as you choose it:
     studs. **Double Denim**
 
   The heart set is Yui's favourite and the bow set Mika's.
+- **More clothes, from The Fitting Room**, the dress-up doll that grew
+  out of this game: a plain white tee, a camisole top, a smiling poop
+  emoji and an ironed white blouse; a houndstooth crop top and mini
+  (together, a point more); jackets with something on under them
+  (leather, varsity, a bolero, a big open beach shirt) and two coats,
+  done up, which the wind can't get under and nothing shows through;
+  sandals, flip-flops, wedges and satin shoes; sun hats and a bucket
+  hat; beads, bangles, a wristband and white gloves
+- **Six more sets**, with a line from everyone, a favourite and an
+  accomplishment each, like the others:
+  - **the wedding set** (Yui's): an ivory satin wedding dress (Second
+    Chance, ¥14,800, worn once, or nearly), a tulle veil and satin
+    shoes. Style +3. **Here Comes the Bride**
+  - **the Holstein set** (Natsuki's): a cow-print bandeau and microskirt,
+    and ears with little horns. +2. **Till the Cows Come Home**
+  - **the bunny set** (Ren's): a black satin bunny suit with a tail,
+    ears, and a collar and cuffs. It wants a strapless bra and seamless
+    knickers. +3. **Down the Rabbit Hole**
+  - **the stewardess set** (Mika's): a 1960s jacket, pencil skirt,
+    pillbox hat and flight bag, all sky blue. +3. **Cabin Crew**
+  - **the San Romero Knights set** (Kenji's): Juliet Starling's cheer
+    top and skirt from *Lollipop Chainsaw*, red leg warmers and a pink
+    scrunchie. +3. **Zombie Hunter**
+  - **the Rosalind set** (Aya's): her sister's lacy tee, tiered skirt,
+    purple leg warmers and rose bow. +3. **Little Sister**
+
+  Nobody lets a wedding dress, a cow or a bunny pass. Everyone in town,
+  from Professor Kuroda to the old lady with the dog, has something to
+  say the first time they talk to you in each; so does Dr. Ishida's
+  lecture, so does Mum, if that's what you wear to dinner, and once a
+  day so does somebody in the street
 - **Shoes**: your old sneakers (too big), canvas sneakers, running
   shoes, black high-tops, Mary Janes
   with socks; heels (court shoes, red stilettos, gold strappy sandals,
@@ -2540,7 +2574,8 @@ The last week before Sakura Night has something on most days:
 - **The Starfall cosplay contest** (Saturday, two till four, Galaxy
   Arcade). Kenji asks you, from Monday, to be his Princess Seren.
   Your costume counts (Seren's gown best, with the tiara better still;
-  the healer's robes, or Pastel Comet at a pinch), then Style for the
+  the healer's robes, or Pastel Comet at a pinch; a costume from
+  something else entirely counts a little), then Style for the
   pose and Nerve for Seren's line (easier for anime and games fans:
   though if you know it too well, Kenji wonders). First prize is
   ¥10,000. Or turn up without him and enter on your own. Agree and
@@ -2598,12 +2633,13 @@ invites you in the middle of a shift, a lecture or an outing.
 
 ### Accomplishments
 
-Forty-three of them, each a title and what you did to earn it: **Wrong Door**
+Forty-nine of them, each a title and what you did to earn it: **Wrong Door**
 (walk into the men's room out of habit), **Unhooked**, **Shark Week**,
 **Moe Moe Kyun**, **Not Today** (get the creepy regular banned),
 **Peer Reviewed**, **Hello, Mum**, **Seren Supreme**, **Heart Eyes**,
 **Gift-Wrapped** (the whole bow set), **Opera Night**, **Red Alert**,
-**Personal Best** and **Double Denim** (the other sets), **Dressed to Kill** (dress the
+**Personal Best**, **Double Denim**, **Here Comes the Bride** and **Till
+the Cows Come Home** (some of the other sets), **Dressed to Kill** (dress the
 way three different people want, on a date with each), **Drowned
 Rat**, **Borrowed Warmth** (wear somebody's jacket home in the rain,
 and give it back),
