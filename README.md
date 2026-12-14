@@ -2288,8 +2288,12 @@ each thing on as you choose it:
   (leather, varsity, a bolero, a big open beach shirt) and two coats,
   done up, which the wind can't get under and nothing shows through;
   sandals, flip-flops, wedges and satin shoes; sun hats and a bucket
-  hat; beads, bangles, a wristband and white gloves
-- **Six more sets**, with a line from everyone, a favourite and an
+  hat; beads, bangles, a wristband and white gloves; a knitted shirt
+  with gingham and hearts, and a tiered white skirt (Petal Boutique); an
+  orange ribbed crop top with a berry pleated mini and orange socks
+  (together, +2); an off-shoulder striped top with a flowered microskirt
+  (+1); and pearls with a little pink bow
+- **Seven more sets**, with a line from everyone, a favourite and an
   accomplishment each, like the others:
   - **the wedding set** (Yui's): an ivory satin wedding dress (Second
     Chance, ¥14,800, worn once, or nearly), a tulle veil and satin
@@ -2306,8 +2310,14 @@ each thing on as you choose it:
     scrunchie. +3. **Zombie Hunter**
   - **the Rosalind set** (Aya's): her sister's lacy tee, tiered skirt,
     purple leg warmers and rose bow. +3. **Little Sister**
+  - **the Snow White set** (Ren's): a blue bodice laced in red and a
+    yellow satin skirt (both Second Chance), and the big red ribbon Mika
+    gives you. It wants a strapless bra. +3. **Fairest of Them All**
+- **The Alice dress** (Second Chance, ¥8,400): pink and blue, with a
+  frilled apron, and a paw on the bow. Yui's read the book every spring
+  since she was seven. **Curiouser and Curiouser**
 
-  Nobody lets a wedding dress, a cow or a bunny pass. Everyone in town,
+  Nobody lets a wedding dress, a cow, a bunny, Alice or Snow White pass. Everyone in town,
   from Professor Kuroda to the old lady with the dog, has something to
   say the first time they talk to you in each; so does Dr. Ishida's
   lecture, so does Mum, if that's what you wear to dinner, and once a
@@ -2642,7 +2652,7 @@ loses four, as with any invitation.
 
 ### Accomplishments
 
-Forty-nine of them, each a title and what you did to earn it: **Wrong Door**
+Fifty-one of them, each a title and what you did to earn it: **Wrong Door**
 (walk into the men's room out of habit), **Unhooked**, **Shark Week**,
 **Moe Moe Kyun**, **Not Today** (get the creepy regular banned),
 **Peer Reviewed**, **Hello, Mum**, **Seren Supreme**, **Heart Eyes**,

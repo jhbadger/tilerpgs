@@ -468,6 +468,10 @@ CLOTHES = {
         "long purple leg warmers over striped tights",
         ("cool", "cute", "cosplay"), ("#7a52c8", "#2a2036"),
         "longwarmer", 1, 1600),
+    "l_orange": ("legs",
+        "orange over-the-knee socks",
+        ("bold", "cute"), ("#f47a20", "#d85c10"),
+        "overknee", 1, 800),
     "b_sports": ("bra", "grey sports bra", ("sporty",), ("#9a9aa8",
                  "#6a6a78"), "sports", 0, 0),
     "b_white": ("bra", "plain white bra", (), ("#f8f8f8", "#e0e0e8"),
@@ -601,6 +605,22 @@ CLOTHES = {
         "sky-blue 1960s stewardess jacket, with gold wings",
         ("elegant", "cosplay"), ("#7ca6d4", "#f0c850"),
         "airjacket", 2, 6800),
+    "t_heartknit": ("top",
+        "cropped pink knitted shirt: gingham, hearts and a big white collar",
+        ("cute", "casual"), ("#ee7486", "#fbf3ea"),
+        "heartknit", 2, 4600),
+    "t_orange": ("top",
+        "tight orange ribbed crop top, with a teardrop neckline",
+        ("bold", "cute"), ("#f47a20", "#d85c10"),
+        "teardrop", 2, 3200),
+    "t_serape": ("top",
+        "off-shoulder crop top, striped pink and purple, frilled",
+        ("bold", "cute"), ("#f0609c", "#8a4ab0"),
+        "gypsy", 2, 3400),
+    "t_snow": ("top",
+        "Snow White bodice: blue, laced in red, with a puff on each arm",
+        ("bold", "cosplay"), ("#2048b8", "#d81c30"),
+        "snowtop", 2, 5200),
     # dresses: tops that are bottoms too
     "d_sundress": ("top", "yellow sundress", ("cute",), ("#f8d850",
                    "#ffffff"), "sundress", 2, 0),
@@ -641,6 +661,11 @@ CLOTHES = {
         "black satin bunny suit, with a fluffy tail",
         ("bold", "cosplay"), ("#2a2632", "#fbf8f6"),
         "bunnysuit", 2, 7800),
+    "d_alice": ("top",
+        "pink-and-blue Alice dress, with a frilled apron and a paw on the "
+        "bow",
+        ("cute", "cosplay"), ("#f8b4ca", "#6cb4ec"),
+        "alice", 3, 8400),
     # bottoms
     "s_jeans": ("bottom", "your old jeans, belted tight", ("casual",
                 "boyish"), ("#3a5a8a", "#8a5a2a"), "jeans", 0, 0),
@@ -696,6 +721,22 @@ CLOTHES = {
         "sky-blue pencil skirt",
         ("elegant", "cosplay"), ("#7ca6d4", "#6288b6"),
         "pencil", 2, 3800),
+    "s_ruffle": ("bottom",
+        "white cotton skirt in two ruffled tiers",
+        ("cute", "casual"), ("#fbfafc", "#dcd8e6"),
+        "ruffleskirt", 2, 3600),
+    "s_berry": ("bottom",
+        "berry-red pleated mini with an orange ribbed waistband",
+        ("bold", "cute"), ("#b02c3c", "#f47a20"),
+        "ribskirt", 2, 3000),
+    "s_posy": ("bottom",
+        "bright blue pleated microskirt with little flowers",
+        ("bold", "cute"), ("#2474dc", "#e83040"),
+        "posyskirt", 2, 3000),
+    "s_snow": ("bottom",
+        "yellow satin skirt with red lace at the hem",
+        ("bold", "cosplay"), ("#f8dc28", "#d81c30"),
+        "snowskirt", 2, 4400),
     # shoes: (shoe, and its trim, strap, socks or sole)
     "x_sneakers": ("shoes", "your old sneakers, two sizes too big",
                    ("casual", "boyish"), ("#e8e8ec", "#3a6ad0"),
@@ -843,6 +884,10 @@ CLOTHES = {
         "short white gloves",
         ("elegant", "cute"), ("#fbfbf9", "#dcdce2"),
         "gloves", 2, 2400),
+    "j_pearlbow": ("jewel",
+        "pearls with a little pink bow",
+        ("cute", "elegant"), ("#f6eee4", "#f488ac"),
+        "pearlbow", 2, 2600),
     # earrings (all clip-ons and magnets: your ears aren't pierced)
     "e_sakura": ("ears", "tiny cherry-blossom studs", ("cute",),
                  ("#ffb8d0", "#f8e070"), "studs", 1, 1200),
@@ -899,7 +944,7 @@ CLOTHES = {
 }
 DRESSES = {k for k, v in CLOTHES.items() if v[4] in (
     "sundress", "shirtdress", "floral", "lbd", "frilly", "maid", "gown",
-    "robe", "magical", "yukata", "wedding", "bunnysuit")}
+    "robe", "magical", "yukata", "wedding", "bunnysuit", "alice")}
 NO_SKIRT = {"d_bunny"}      # one piece, like a dress, but nothing to sit on
 YUKATA = {k for k, v in CLOTHES.items() if v[4] == "yukata"}
 # Pockets: real ones, in your old jeans and track pants, hoodies and
@@ -909,22 +954,24 @@ POCKETED = {"jeans", "track", "hoodie", "crophoodie", "jacket", "blazer",
 HOOKED = {"b_white", "b_pink", "b_black", "b_bralette", "b_kitty",
           "b_strapless", "b_leopard", "b_lace_white", "b_stripes"}          # hooks!
 # Tops that leave your shoulders bare: any bra but a strapless one shows
-STRAPS_SHOW = {"offshoulder", "bandeau", "lacytee", "houndtop", "bunnysuit"}
+STRAPS_SHOW = {"offshoulder", "bandeau", "lacytee", "houndtop", "bunnysuit",
+               "gypsy", "snowtop"}
 STRAPLESS = {"b_strapless", "b_corset"}
 # Clingy things show your knickers' outline, unless they're seamless
 CLINGY = {"slacks", "lbd", "bunnysuit"}
 DONE_UP = {"trench", "woolcoat"}    # coats nothing shows through, or blows up
 SEAMLESS = {"p_seamless"}
-SOCKS = {"l_overknee", "l_slouch"}      # no help at all in a gust
+SOCKS = {"l_overknee", "l_slouch", "l_orange"}      # no help at all in a gust
 # Tights that save you in a gust
 OPAQUE_TIGHTS = {"l_black", "l_white", "l_striped", "l_warmer"}
 TROUSERS = {"jeans", "slacks", "track", "long"}  # hide whatever tights
 LIGHT = {"s_white", "d_sundress", "p_white", "s_micro_pleat", "d_healer",
-         "d_wedding", "s_micro_cow"}    # where a stain would show
+         "d_wedding", "s_micro_cow", "s_ruffle"}    # where a stain would show
 NEEDS_BRA = {"t_crop", "t_silk", "t_offshoulder", "d_black", "d_red",
              "t_tank",
              "d_sundress", "t_blouse", "t_keyhole", "t_croptee",
-             "t_blouse_white", "t_cami", "t_hound", "t_lacy"}
+             "t_blouse_white", "t_cami", "t_hound", "t_lacy", "t_orange",
+             "t_serape"}
 # Mika's old things, and yours, in the dresser on the first morning
 FIRST_WARDROBE = ["p_white", "p_bow", "p_stripes", "p_boyshorts",
                   "b_sports", "b_white", "b_pink", "t_tee", "t_hoodie",
@@ -935,9 +982,10 @@ OLD_YOU = {"t_tee", "t_hoodie", "s_jeans", "x_sneakers"}
 SKIRTS = {k for k, v in CLOTHES.items() if v[4] in (
     "pleated", "mini", "long", "micro", "micropleat", "plaidmini",
     "skater", "bowskirt", "houndskirt", "cheerskirt", "tierskirt",
-    "pencil")}
+    "pencil", "ruffleskirt", "ribskirt", "posyskirt", "snowskirt")}
 CROPPED = {"crop", "croptank", "crophoodie", "cropstripe", "bandeau",
-           "croptee", "houndtop", "cheertop"}
+           "croptee", "houndtop", "cheertop", "heartknit", "teardrop",
+           "gypsy", "snowtop"}
 # Better together: the pieces, and the Style they're worth as a set
 SETS = (({"t_plaid_blazer", "s_plaid_mini"}, 1),
         ({"t_croptee", "s_skater_heart", "e_hearts"}, 2),
@@ -952,7 +1000,10 @@ SETS = (({"t_plaid_blazer", "s_plaid_mini"}, 1),
         ({"t_airline", "s_airline", "h_airline", "g_airline"}, 3),
         ({"t_knights", "s_knights", "l_slouch", "h_scrunchie_pink"}, 3),
         ({"t_lacy", "s_tiers", "l_warmer", "h_rosebow"}, 3),
-        ({"t_hound", "s_hound"}, 1))
+        ({"t_hound", "s_hound"}, 1),
+        ({"t_orange", "s_berry", "l_orange"}, 2),
+        ({"t_serape", "s_posy"}, 1),
+        ({"t_snow", "s_snow", "h_ribbon"}, 3))
 HEART_SET = SETS[1][0]
 BOW_SET = SETS[2][0]
 PEARL_SET = SETS[3][0]      # elegant
@@ -965,6 +1016,7 @@ BUNNY_SET = SETS[9][0]
 AIRLINE_SET = SETS[10][0]
 KNIGHTS_SET = SETS[11][0]   # Juliet Starling's
 ROSALIND_SET = SETS[12][0]  # and her little sister's
+SNOW_SET = SETS[16][0]      # (the ribbon's Mika's)
 # A bra and knickers that match: nobody knows but you (Nerve +1).
 MATCHING = {("b_white", "p_white"), ("b_pink", "p_bow"),
             ("b_black", "p_lace_black"), ("b_bralette", "p_lace_lav"),
@@ -974,7 +1026,8 @@ MATCHING = {("b_white", "p_white"), ("b_pink", "p_bow"),
 # Under all that: the corset shows through, or over, nothing cropped
 CORSET_SHOWS = {"crop", "croptank", "crophoodie", "cropstripe", "bandeau",
                 "croptee", "offshoulder", "tank", "houndtop", "cheertop",
-                "lacytee", "camitop"}
+                "lacytee", "camitop", "heartknit", "teardrop", "gypsy",
+                "snowtop"}
 SOFT = {"b_bralette"}       # pretty, and holds up approximately nothing
 HEELS = {"pumps", "stiletto", "strappy", "platform", "wedge"}
 SHOE_KIND = {k: v[4] for k, v in CLOTHES.items() if v[0] == "shoes"}
@@ -1491,6 +1544,81 @@ def garment(it, peek=None, wrong=False):
     elif kind == "offshoulder":
         fill(_torso(28, 37, 1) | _arm(-1, 27, 30, 1) | _arm(1, 27, 30, 1))
         fill({(x, 28) for x in range(9, 31) if x % 2}, c2)
+    elif kind == "gypsy":                   # striped, and frilled all round
+        fill(_torso(27, 33, 1) | _arm(-1, 27, 31, 1) | _arm(1, 27, 31, 1))
+        cloth = (c2, c1, c1, "#3c3a78", "#58c8a8", "#3c3a78", c1)
+        for (x, y) in px:
+            px[(x, y)] = cloth[(y - 27) % 7]
+        fill({(x, y) for (x, y) in px if x % 2 and (
+            y == 27 or y == (33 if 12 <= x < 28 else 31))}, "#d83048")
+        fill({(19, 28), (20, 28)}, "#e02840")
+    elif kind == "heartknit":
+        fill(_torso(24, 34) | _arm(-1, 24, 30, 1) | _arm(1, 24, 30, 1))
+        for (x, y) in px:                   # plain, gingham and hearts
+            i, a = divmod(x - 2, 5)
+            j, b = divmod(y - 23, 5)
+            if (i + j) % 2:
+                px[(x, y)] = c2 if a % 2 and b % 2 else mix(
+                    c1, c2, 0.4) if a % 2 or b % 2 else c1
+            else:
+                px[(x, y)] = c1 if (a, b) in (
+                    (1, 1), (3, 1), (1, 2), (2, 2), (3, 2), (2, 3)) else c2
+        fill({(x, y) for (x, y) in px if y > 32 or
+              y > 28 and (x < 12 or x > 27)}, c2)           # ribbing
+        fill({(x, 34) for x in range(13, 27) if x % 2}, shade(c2, 0.85))
+        fill({(x, y) for y in (23, 24, 25, 26) for x in range(14, 26)
+              if abs(x - 19.5) > (y - 23) * 0.9 and
+              (y < 26 or 2 < abs(x - 19.5) < 5)}, c2)       # the collar
+        fill({(19, 24), (20, 24)}, "_skin")
+    elif kind == "teardrop":
+        fill(_torso(24, 34) | _arm(-1, 24, 42) | _arm(1, 24, 42))
+        fill({(x, y) for (x, y) in px if x % 3 == 0}, shade(c1, 0.88))
+        fill({(x, y) for (x, y) in px if y in (34, 42)} |
+             {(x, 24) for x in range(16, 24)}, c2)
+        fill({(19, 26), (20, 26)} | {(x, y) for y in (27, 28, 29)
+                                     for x in range(18, 22)} |
+             {(19, 30), (20, 30)}, "_skin")
+    elif kind == "snowtop":
+        body = _torso(27, 35) - {(19, 27), (20, 27)}
+        fill(body)
+        fill({(x, y) for y in (24, 25, 26) for x in (15, 24)} |
+             {(x, 27) for x in range(13, 27) if x not in (19, 20)} |
+             {(19, 28), (20, 28)} | {(x, 35) for x in range(13, 27)}, c2)
+        fill({(x, y) for y in range(30, 35) for x in (17, 22)} |
+             {(18 + (y % 2) * 3, y) for y in range(30, 35)} |
+             {(19, y) for y in (30, 32, 34)} |
+             {(20, y) for y in (31, 33)}, c2)               # the laces
+        puffs = _arm(-1, 27, 31, 1) | _arm(1, 27, 31, 1)
+        fill(puffs)
+        fill({(x, y) for (x, y) in puffs if x % 2 and y in (28, 29, 30)},
+             mix(c1, "#ffffff", 0.2))
+    elif kind == "alice":
+        white, crease = "#fcfafc", "#dedbe8"
+        sleeves = _arm(-1, 24, 30, 1) | _arm(1, 24, 30, 1)
+        skirt = set() if peek == "panties" else _flare(37, 51, 6, 12)
+        fill(_torso(24, 37) | sleeves | skirt)
+        fill({(x, y) for (x, y) in skirt if y in (48, 49) or
+              y == 50 and x % 3}, c2)                       # two flounces
+        fill({(x, y) for (x, y) in sleeves if y in (24, 25, 30) or
+              y == 26 and x % 2}, white)                    # frills
+        fill({(x, y) for y in range(26, 35) for x in (15, 24)}, white)
+        apron = {(x, y) for (x, y) in skirt if y < 47 and
+                 abs(x - 19.5) < 8 * (1 - ((y - 37) / 10) ** 2) ** 0.5 + 1}
+        fill(apron | {(x, y) for y in (34, 35, 36, 37)
+                      for x in range(13, 27)}, white)
+        fill({(x, y) for (x, y) in apron if y > 38 and (
+            (x - 1, y) not in apron or (x + 1, y) not in apron or
+            y == 46 and x % 2)} | {(x, 37) for x in range(13, 27)}, crease)
+        fill({(x, y) for x in (17, 22) for y in (34, 36)}, shade(c2, 0.8))
+        fill({(x, y) for y in (23, 24, 25) for x in range(14, 26)
+              if abs(x - 19.5) > (y - 23) * 1.4}, white)    # the collar
+        fill({(x, y) for y in range(26, 31) for x in range(15, 25)
+              if abs(y - 28) <= abs(x - 19.5) * 0.4 + 0.4} |
+             {(18, 30), (18, 31), (17, 31), (17, 32), (16, 32), (21, 30),
+              (21, 31), (22, 31), (22, 32), (23, 32)}, c2)  # the bow
+        fill({(x, y) for y in (27, 28, 29) for x in (18, 19, 20, 21)
+              if y < 29 or 18 < x < 21}, "#fbe6ee")         # and a paw
+        fill({(19, 28), (20, 28)}, "#ee7a9c")
     elif kind in ("sundress", "shirtdress", "floral", "lbd", "frilly",
                   "maid", "gown", "robe", "magical"):
         long = {"sundress": 52, "shirtdress": 54, "floral": 53, "lbd": 48,
@@ -1698,6 +1826,38 @@ def garment(it, peek=None, wrong=False):
         fill(sk)
         fill({(x, 38) for x in range(13, 27)}, c2)
         fill({(19, y) for y in range(47, 54)}, c2)
+    elif kind == "ruffleskirt":
+        sk = _flare(38, 48, 7, 12)
+        fill(sk)
+        fill({(x, y) for (x, y) in sk if y == 42 and x % 3 or y == 43 or
+              y == 48 and x % 3}, c2)               # the ruffles' edges
+        fill({(x, 38) for x in range(13, 27) if x % 2}, c2)
+    elif kind == "ribskirt":
+        sk = _flare(38, 47, 7, 10)
+        fill(sk)
+        fill({(x, y) for (x, y) in sk if y > 41 and x % 3 == 0},
+             shade(c1, 0.8))
+        fill({(x, y) for (x, y) in sk if y < 41}, c2)
+        fill({(x, y) for (x, y) in sk if y < 41 and x % 3 == 0},
+             shade(c2, 0.88))
+    elif kind == "posyskirt":
+        sk = _flare(38, 45, 7, 10)
+        fill(sk)
+        for (x, y) in sk:                   # little flowers, all over
+            n = (x * 5 + y * 8) % 17
+            if n in (0, 6):
+                px[(x, y)] = (c2, "#f8d840", "#fbf6f4", "#f890b0")[
+                    (x + y // 2) % 4]
+            elif n == 5:
+                px[(x, y)] = "#58b0a0"
+    elif kind == "snowskirt":
+        sk = _flare(38, 48, 7, 11)
+        fill(sk)
+        fill({(x, y) for (x, y) in sk if y > 40 and x in (15, 24)},
+             shade(c1, 0.88))
+        fill({(x, y) for y in range(40, 46) for x in (18, 19)},
+             mix(c1, "#ffffff", 0.45))              # satin
+        fill({(x, y) for (x, y) in sk if y == 47 or y == 48 and x % 2}, c2)
     elif kind == "plaidmini":
         sk = _flare(38, 47, 7, 10)
         fill(sk)
@@ -1800,6 +1960,11 @@ def garment(it, peek=None, wrong=False):
         for i, q in enumerate(((16, 22), (17, 23), (18, 24), (19, 24),
                                (20, 24), (21, 24), (22, 23), (23, 22))):
             px[q] = c1 if i % 2 == 0 else c2
+    elif kind == "pearlbow":
+        for i, q in enumerate(((16, 22), (17, 23), (18, 24), (21, 24),
+                               (22, 23), (23, 22))):
+            px[q] = c1 if i % 2 == 0 else shade(c1, 0.8)
+        fill({(19, 24), (20, 24), (18, 25), (21, 25)}, c2)
     elif kind == "tiara":
         fill({(x, 4) for x in range(15, 25)} | {(16, 3), (18, 3), (21, 3),
                                                   (23, 3), (19, 2),
@@ -2080,7 +2245,7 @@ def tights_pixels(it, skin):
             px[(x, y)] = hi if y // 2 % 2 else lo
         elif kind in ("overknee", "slouch") and y > 48:
             px[(x, y)] = (c1 if kind == "overknee" else c2) if y > 49 \
-                else "#dcd8e0"
+                else c2 if kind == "overknee" else "#dcd8e0"
     if kind in ("slouch", "longwarmer"):    # warmers, over all that
         top = 54 if kind == "slouch" else 50
         for (x, y) in _legs(top, 58, 1):
@@ -2227,13 +2392,15 @@ def player_rows(p, wear, dressed):
                 "....kkkkkkkk...." if crop else "....cccccccc...."]
         if bk in ("pleated", "mini", "micro", "micropleat", "plaidmini",
                   "skater", "bowskirt", "houndskirt", "cheerskirt",
-                  "tierskirt", "pencil"):
+                  "tierskirt", "pencil", "ruffleskirt", "ribskirt",
+                  "posyskirt", "snowskirt"):
             body += ["...pppppppppp...", "..pppppppppppp..",
                      ".....kk..kk.....", ".....ss..ss....."]
             if bk in ("mini", "plaidmini", "skater", "bowskirt",
-                      "houndskirt", "cheerskirt", "pencil"):
+                      "houndskirt", "cheerskirt", "pencil",
+                      "ruffleskirt", "ribskirt", "snowskirt"):
                 body[5] = "...pppppppppp..."
-            if bk in ("micro", "micropleat"):
+            if bk in ("micro", "micropleat", "posyskirt"):
                 body[5] = "....kkkkkkkk...."
         elif bk == "long":
             body += ["...pppppppppp...", "..pppppppppppp..",
@@ -3769,7 +3936,8 @@ WEAR_SHOP = {
                 "p_seamless", "b_leopard", "p_leopard", "b_lace_white",
                 "p_lace_white", "c_silk", "l_sheer", "t_blouse_white",
                 "t_hound", "s_hound", "t_bolero", "t_trench", "t_wool",
-                "x_wedge", "x_satin", "h_floppy", "j_gloves"),
+                "x_wedge", "x_satin", "h_floppy", "j_gloves", "t_heartknit",
+                "s_ruffle"),
     "goro": ("s_bow", "s_skater_heart", "e_cherries", "e_black", "g_backpack", "d_princess", "d_healer", "d_magical", "t_cardigan", "t_tank", "t_jacket", "d_floral", "s_black",
              "s_track", "h_cap", "x_maryjane_red", "x_platform",
              "x_ankleboot", "s_micro_denim", "s_micro_pleat",
@@ -3781,12 +3949,13 @@ WEAR_SHOP = {
              "t_varsity", "t_biker", "x_trainers", "x_sandal", "x_flipflop",
              "t_knights", "s_knights", "l_slouch", "t_lacy", "s_tiers",
              "l_warmer", "t_airline", "s_airline", "h_airline", "g_airline",
-             "t_bandeau_cow", "s_micro_cow", "d_bunny", "d_wedding"),
+             "t_bandeau_cow", "s_micro_cow", "d_bunny", "d_wedding", "d_alice",
+             "t_snow", "s_snow", "t_orange", "s_berry", "t_serape", "s_posy"),
     "kiki": ("e_ruby", "h_bow", "j_bow", "b_kitty", "p_kitty", "e_hearts", "e_sakura", "e_hoops", "e_stars", "g_cross", "g_clutch", "x_strappy", "h_tiara", "h_catears", "h_star", "h_scrunchie", "h_headband", "h_flower", "j_heart",
              "j_pearls", "j_choker", "j_beads", "f_sakura", "h_scrunchie_pink",
              "h_rosebow", "h_straw", "h_bucket", "h_cowears", "h_bunnyears",
              "j_bunnycollar", "h_veil", "j_ropes", "j_bangles", "j_band",
-             "l_striped"),
+             "l_striped", "l_orange", "j_pearlbow"),
     "sato": ("p_period", "f_citrus", "l_black", "l_white", "l_overknee"),
 }
 ITEM_TEXT = {
@@ -4914,6 +5083,8 @@ FIRST_LOOK = {      # a good first impression (a Style roll)
 # How much a gust likes each skirt (by shape): not there, it can't
 WIND_RISK = {"micro": 4, "micropleat": 4, "skater": 3, "magical": 3,
              "bowskirt": 3, "houndskirt": 3, "cheerskirt": 3, "tierskirt": 2,
+             "posyskirt": 4, "ruffleskirt": 3, "ribskirt": 3,
+             "snowskirt": 2, "alice": 2,
              "mini": 2, "plaidmini": 2, "sundress": 2, "lbd": 2,
              "frilly": 2, "pleated": 1, "floral": 1, "maid": 1,
              "shirtdress": 1}
@@ -5095,6 +5266,12 @@ ACCOMPLISHMENTS = [
      "Wear the Rosalind set: the lacy tee, the tiered skirt, the purple leg "
      "warmers and the rose bow.",
      lambda g: g.p["dressed"] and ROSALIND_SET <= set(g.p["wear"].values())),
+    ("alice", "Curiouser and Curiouser", "Wear the Alice dress.",
+     lambda g: g.p["dressed"] and g.p["wear"].get("top") == "d_alice"),
+    ("snow", "Fairest of Them All",
+     "Wear the Snow White set: the laced bodice, the yellow skirt, and "
+     "Mika's big red ribbon.",
+     lambda g: g.p["dressed"] and SNOW_SET <= set(g.p["wear"].values())),
     ("soaked", "Drowned Rat", "Get caught in the rain without an "
      "umbrella.", _once("soaked")),
     ("jacket", "Borrowed Warmth", "Wear somebody's jacket home in the "
@@ -5320,7 +5497,7 @@ CONTEST_NO_COSTUME = (
     "a civilian. That's. Okay! Civilians are canon.' It is not okay. He "
     "rallies, though, and holds out his arm.")
 CONTEST_OTHER = {"d_bunny", "t_bandeau_cow", "t_airline", "t_knights",
-                 "t_lacy"}              # costumes, but not from Starfall
+                 "t_lacy", "d_alice", "t_snow"}     # but not from Starfall
 CONTEST_WRONG_GAME = (
     "He takes in the costume. 'That's... not Seren,' he says. 'That's not "
     "even Starfall.' He thinks about it. 'Crossover event,' he decides, "
@@ -5712,6 +5889,37 @@ ROSALIND_REACT = {
         "You got that out of MY wardrobe? No? I don't own that? Then who "
         "raised you? ...I did. Oh, I did SO well.",
 }
+SNOW_REACT = {
+    "mika":
+        "Is that my RIBBON? That's my ribbon! I wore it to be Snow White "
+        "in the school play! I was six! You were a mushroom! Oh, {girl}, "
+        "you've been PROMOTED!",
+    "yui":
+        "Oh! Are you... you are! I always thought she ought to have had "
+        "more lines. And a better plan than sleeping. What would you like "
+        "to say? I'll write it down.",
+    "ren":
+        "'I'm told there's a part for me in this one,' says Ren, 'but she "
+        "has to be asleep for it, and I'd sooner you were awake and said "
+        "yes.' He goes pink. 'That came out better than I meant it to.'",
+    "kenji":
+        "Seven people in your party and not ONE healer. That's why it goes "
+        "wrong. I'd have rolled a cleric. I'd have checked the apple.",
+    "natsuki":
+        "You let a stranger in, ate what she gave you, and passed out? "
+        "Three times? ...I'm walking you home. Every day. Starting now.",
+    "aya":
+        "Red, blue and yellow, and it doesn't look like a box of crayons. "
+        "Do you know how HARD that is? The mirror can shut up, babe. I'm "
+        "telling you. It's you.",
+    "chouchou":
+        "Honey, the cats want to know if they're the dwarfs now. I've "
+        "told them yes. That one's already Grumpy.",
+    "kanzaki":
+        "Primary colours are for flags and children. And now, it seems, "
+        "for you. Hm. I asked my own mirror this morning. I shan't be "
+        "asking it again today.",
+}
 SET_TALK = (    # a whole set, the first time somebody sees you in it
     ("hearts", HEART_SET, HEART_REACT, "All those hearts! Somebody's in a "
      "good mood."),
@@ -5735,12 +5943,14 @@ SET_TALK = (    # a whole set, the first time somebody sees you in it
      "Go, team! Which team?"),
     ("rosalind", ROSALIND_SET, ROSALIND_REACT,
      "What a lot of outfit! I like it."),
+    ("snow", SNOW_SET, SNOW_REACT,
+     "Snow White! Mind the apples."),
 )
 # Whose favourite each set is: more hearts from them, the first time.
 SET_FAVE = {"hearts": "yui", "bows": "mika", "pearls": "ren", "red": "aya",
             "team": "natsuki", "denim": "kenji", "wedding": "yui",
             "cow": "natsuki", "bunny": "ren", "airline": "mika",
-            "knights": "kenji", "rosalind": "aya"}
+            "knights": "kenji", "rosalind": "aya", "snow": "ren"}
 SET_LOVE, SET_FAVE_LOVE = 2, 5
 ITEM_LOVE = {("kenji", "d_princess"): 6, ("kenji", "d_healer"): 5,
              ("kenji", "h_tiara"): 2, ("yui", "d_magical"): 6,
@@ -5750,7 +5960,8 @@ ITEM_LOVE = {("kenji", "d_princess"): 6, ("kenji", "d_healer"): 5,
              ("yui", "d_wedding"): 3, ("ren", "d_wedding"): 3,
              ("ren", "d_bunny"): 2, ("natsuki", "t_tee_poop"): 2,
              ("kenji", "t_knights"): 3, ("kenji", "t_lacy"): 3,
-             ("kenji", "h_bunnyears"): 2}
+             ("kenji", "h_bunnyears"): 2, ("yui", "d_alice"): 5,
+             ("mika", "d_alice"): 2, ("ren", "t_snow"): 2}
 REACT = {
     "kenji": ("You look... wow. I mean. Comfortable. You look comfortable. "
               "I like... comfortable.",
@@ -5788,11 +5999,12 @@ REACT = {
                 "Mm.",
                 "Please stand further from the window."),
 }
-# Things nobody lets pass: a wedding dress, a cow, a bunny.  The people
-# who aren't close to you each say something once; now and then so does
-# somebody in the street.
+# Things nobody lets pass: a wedding dress, a cow, a bunny, Alice and Snow
+# White.  The people who aren't close to you each say something once; now
+# and then so does somebody in the street.
 ODD = (("wedding", {"d_wedding"}), ("cow", {"t_bandeau_cow", "s_micro_cow"}),
-       ("bunny", {"d_bunny"}))
+       ("bunny", {"d_bunny"}), ("alice", {"d_alice"}),
+       ("snow", {"t_snow"}))
 
 
 def odd_look(wear):
@@ -5960,6 +6172,122 @@ ODD_REACT = {
             "There's a rabbit in the moon, miss. I'd always wondered what "
             "it did on its days off.",
     },
+    "alice": {
+        "kuroda":
+            "Professor Kuroda moves an unlabelled bottle out of your reach. "
+            "'You of all people,' he says, 'know better than to drink "
+            "that.'",
+        "ishida":
+            "You're late. No, you're not. You're on time. I beg your "
+            "pardon: I seem to have taken the rabbit's part.",
+        "nurse":
+            "Have you eaten anything with a label on it, dear? Drunk "
+            "anything? Any taller than yesterday? Stand against the chart.",
+        "tanaka":
+            "Mr. Tanaka looks at you, and then, with growing alarm, at the "
+            "little cakes by the till. 'They are ordinary size,' he says. "
+            "'They will KEEP you ordinary size. SunnyMart guarantees it.'",
+        "hino":
+            "That's a proper apron, that is. Frills, but a proper apron. "
+            "You can come and wear it in my kitchen. Mushroom soup's on. "
+            "Oh. ...Both sides are the same, love, I promise.",
+        "chouchou":
+            "An apron! A bow! And a PAW on the bow! Honey, you've come as "
+            "Wonderland and my café at once. The cats are grinning. They've "
+            "never done that before.",
+        "kanzaki":
+            "Pink, and a blue ruffle, and a white apron over the lot. It "
+            "ought to be a disaster. The straps cross at the right place. "
+            "I'm quite cross about it.",
+        "goro":
+            "You found it! It was at the back, down behind the wardrobe. I "
+            "had to go in after it head first. I was gone an hour. It felt "
+            "like a week.",
+        "kiki":
+            "ALICE! It's ALICE! Do you need a headband? A watch? A FLAMINGO? "
+            "I haven't got a flamingo. I'm going to ORDER a flamingo!",
+        "sato":
+            "'This one makes you larger,' says old Mrs. Sato, touching a "
+            "box, 'and this one makes you smaller. I'm joking, dear. "
+            "They're both for hay fever.'",
+        "momo":
+            "Oh, it's a tea party! I do coffee. It's a coffee shop. Wait. "
+            "Wait, I've got one teapot. Sit anywhere. Then we'll all move "
+            "round one.",
+        "student":
+            "The student turns his book round to show you. There are no "
+            "pictures in it, and no conversations. 'I know,' he says "
+            "sadly.",
+        "student2":
+            "Was there a hole? Did you fall down it? Is it quicker than "
+            "the bus?",
+        "salaryman":
+            "The salaryman has a waistcoat and a watch, and he's running. "
+            "He sees you. He slows down. 'Please,' he says, 'don't follow "
+            "me. It's only accounts.'",
+        "granny":
+            "I had that book when I was small, and the dog ate the Cheshire "
+            "Cat. All but the last bit. He's been smiling ever since.",
+        "lantern":
+            "Write your wish small and it goes up big, miss. Or is it the "
+            "other way round? You'd know.",
+    },
+    "snow": {
+        "kuroda":
+            "'Apple pips,' says Professor Kuroda, 'contain a compound that "
+            "becomes cyanide. You'd need about two hundred, chewed. I only "
+            "mention it. Nobody ever asks a chemist until afterwards.'",
+        "ishida":
+            "Dr. Ishida counts the people who've come in behind you. 'Only "
+            "four,' he says. 'The rest of them are late, I take it.'",
+        "nurse":
+            "You're very pale, dear. Oh, it's the costume? Sit down anyway. "
+            "Who did your bodice up? You've got to be able to BREATHE in "
+            "it. That's how she got you the first time.",
+        "tanaka":
+            "Mr. Tanaka takes the apples off the counter, one by one, and "
+            "puts out bananas. 'For your peace of mind,' he says, and bows.",
+        "hino":
+            "Cooking and cleaning for seven, and not one of them paid her a "
+            "wage. You sit down. You're not washing up a thing today.",
+        "chouchou":
+            "Skin like snow, lips like roses, honey, and a skirt like "
+            "custard! Stay for a song. Everyone helps with the washing-up "
+            "when there's a song.",
+        "kanzaki":
+            "The lacing is real, at least. Pull it in and stand up. No one "
+            "ever told her to stand up straight, and look what happened.",
+        "goro":
+            "It came with seven little hats. I sold the hats. I sold them "
+            "to ONE MAN. I didn't ask.",
+        "kiki":
+            "You're a PRINCESS! Do birds land on you? Have you TRIED? Hold "
+            "out your finger! Hold it out! ...Give it a minute!",
+        "sato":
+            "Somebody came in asking for a sleeping draught you could paint "
+            "on fruit. I sold her cough sweets. You're welcome, dear.",
+        "momo":
+            "It's apple cake today. I baked it at six this morning and now "
+            "I can't possibly... I'll have the first slice. Watch. See? "
+            "It's fine! It's only cake!",
+        "student":
+            "The student yawns, looks at you, and stops yawning. 'A "
+            "hundred years?' he says, with longing. You tell him that's the "
+            "other one.",
+        "student2":
+            "Which dwarf would I be? Be honest. ...It's Dopey, isn't it. "
+            "Everyone says Dopey.",
+        "salaryman":
+            "'Heigh,' says the salaryman, under his breath, shouldering his "
+            "briefcase. He looks at his watch. He doesn't manage the 'ho'.",
+        "granny":
+            "The old lady takes an apple out of her bag, and sees your "
+            "face, and laughs till the dog barks. 'It's a Fuji,' she says. "
+            "'From my sister's. Go on. I'm not that sort of old lady.'",
+        "lantern":
+            "I'd a customer ask for a lantern that tells you who's the "
+            "fairest. I said, miss, that's a mirror. Mine only float.",
+    },
 }
 ODD_STREET = {
     "wedding": (
@@ -5991,6 +6319,22 @@ ODD_STREET = {
         "A pigeon lands by your foot, looks at your tail, and leaves. It's "
         "a long way to the next street.",
     ),
+    "alice": (
+        "A large white cat on a wall watches you go by. You look back, and "
+        "there's only the wall. You're nearly sure it was smiling.",
+        "'You're late!' calls a man at the bus stop, delighted, and then "
+        "his bus goes without him.",
+        "A small girl looks at you, and at the drain cover you're standing "
+        "on. 'You're meant to go DOWN it,' she says, kindly.",
+    ),
+    "snow": (
+        "An old woman with a basket says, 'Apple, dear?' The whole "
+        "queue at the crossing says, 'NO!'",
+        "A sparrow lands on your sleeve, thinks about it, and stays for "
+        "half the street. You walk very carefully.",
+        "A nursery class goes by on a rope. 'One, two, three, four, five, "
+        "six, seven,' counts the last one, and looks up at you, amazed.",
+    ),
 }
 ODD_CLASS = {
     "wedding":
@@ -6006,6 +6350,14 @@ ODD_CLASS = {
         "The room goes so quiet you can hear your ears. Dr. Ishida gives "
         "the whole lecture to the fire exit. Someone asks if this will be "
         "in the exam.",
+    "alice":
+        "Dr. Ishida looks at the apron, the bow, the paw. 'Begin at the "
+        "beginning,' he tells himself, 'and when you come to the end, "
+        "stop.' It's the clearest lecture he's given all week.",
+    "snow":
+        "Somebody has left an apple on Dr. Ishida's desk. He looks at you. "
+        "He looks at the apple. He moves it, with a ruler, to the very "
+        "edge, and begins.",
 }
 ODD_MUM = {
     "wedding":
@@ -6019,12 +6371,27 @@ ODD_MUM = {
         "Mum looks at the bunny suit, and gets up, and fetches a blanket, "
         "and tucks it round you, and sits down again. 'There,' she says. "
         "'Now. Where did you two meet?'",
+    "alice":
+        "'Oh, it's Alice!' says Mum. 'I read that to my two till it fell to "
+        "bits. {me} used to get under the table for the tea party.' You "
+        "remember the table. You say it sounds lovely.",
+    "snow":
+        "Mum cuts an apple into rabbits, the way she always has, and gets "
+        "as far as your plate. She looks at the red laces. She eats the "
+        "first one herself, quite solemnly. 'Perfectly safe,' she says, and "
+        "gives you the rest.",
 }
 ODD_BUY = {
     "d_wedding":
         "Goro folds it as if it were asleep. 'Worn once,' he says. 'Or "
         "nearly once. She changed her mind at the door, and came straight "
         "here, and bought a surfboard.'",
+    "d_alice":
+        "Goro looks in the apron pocket first. 'You never know,' he says, "
+        "and finds a biscuit, and reads it carefully, and throws it away.",
+    "t_snow":
+        "Pull the laces evenly, mind, or you go round in circles. That's "
+        "what the last one told me. She went round in circles.",
     "d_bunny":
         "Goro puts it in a bag, and puts the bag in another bag. 'Fancy "
         "dress,' he says loudly, to the empty shop.",
@@ -6343,6 +6710,61 @@ ITEM_REACT = {
     ("ren", "h_veil"):
         "Is that a veil? ...Nobody told me there'd be a veil. I'd have "
         "combed my hair.",
+    ("mika", "d_alice"):
+        "ALICE! With the apron and everything! There's a PAW! I'm the Queen "
+        "of Hearts. I've decided. Off with your... no. No, keep it on. It's "
+        "a lovely head.",
+    ("kenji", "d_alice"):
+        "You followed an NPC down a hole with no save point, and you drank "
+        "the first potion you found. That's how I play, too. You look... "
+        "it's a really good dress.",
+    ("yui", "d_alice"):
+        "Yui drops her book. It's that book. It's actually that book. 'I've "
+        "read it every spring since I was seven,' she says. 'I never "
+        "thought she'd come and say hello.'",
+    ("ren", "d_alice"):
+        "'Am I the Hatter or the Hare?' says Ren. 'I'd hoped for the "
+        "Knight. He falls off his horse all the time, but he does see you "
+        "to the end of the wood.'",
+    ("natsuki", "d_alice"):
+        "Isn't there a race in that one where everyone runs in a circle and "
+        "everyone wins? Worst race I've ever heard of. ...Cute apron. Want "
+        "to run in a circle?",
+    ("aya", "d_alice"):
+        "Two flounces, an apron, a sailor collar, crossed straps AND a bow "
+        "with a paw on it. I should hate it. I've looked for the bit I "
+        "hate. Turn round. No. It's perfect, babe. I'm furious.",
+    ("mika", "t_snow"):
+        "It's Snow White! Half of her, anyway! Where's the bow? She always "
+        "has a big red bow. You'd look so good in a big red bow.",
+    ("kenji", "t_snow"):
+        "Is that... laced? By hand? With LACES? I'm, um. I'm going to count "
+        "the dwarfs. One. Two. I'll just keep going.",
+    ("yui", "t_snow"):
+        "In the old version they dance in red-hot shoes at the end. You "
+        "look much too nice for the old version. Let's have the one with "
+        "the birds.",
+    ("ren", "t_snow"):
+        "I had an apple in my bag for lunch. I'd like you to know I've "
+        "given it away.",
+    ("natsuki", "t_snow"):
+        "Can you breathe in that? Do a big breath. ...Okay. Okay! That's "
+        "enough breathing. I believe you.",
+    ("aya", "t_snow"):
+        "Lacing down the front and a puff on each arm. Fairy tale, but she "
+        "pays her own rent. Yes.",
+    ("aya", "t_orange"):
+        "Orange! Nobody's brave enough for orange! And the little teardrop! "
+        "You look like the best sweet in the bag.",
+    ("natsuki", "l_orange"):
+        "Orange socks. I could see you from the far side of the track. "
+        "That's not a complaint.",
+    ("yui", "t_heartknit"):
+        "Every other square's a heart. I keep finding more. Is it rude to "
+        "count? I've got to eleven.",
+    ("mika", "t_serape"):
+        "Pink AND purple AND blue AND frills! It's like a party that got "
+        "dressed! ...Is it meant to be off BOTH shoulders?",
     ("aya", "h_flower"): "The cherry-blossom pin! You got one! I'm so "
                          "jealous I could scream.",
     ("yui", "h_flower"): "Oh, a sakura hairpin. It's perfect for this "
@@ -9557,7 +9979,8 @@ class Game(tilerpg.game.Game):
                                                       "d_sundress")],
                           self.world), "sister")
             self.love("mika", 5)
-        for it in ("d_wedding", "t_bandeau_cow", "d_bunny"):
+        for it in ("d_wedding", "t_bandeau_cow", "d_bunny", "d_alice",
+                   "t_snow"):
             if m and self.wearing(it) and self.once("seen:mika:" + it):
                 self.npc_say(m, ITEM_REACT[("mika", it)])
 
@@ -14759,7 +15182,7 @@ def set_tests():
                         ("wedding", WEDDING_SET), ("cow", COW_SET),
                         ("bunny", BUNNY_SET), ("airline", AIRLINE_SET),
                         ("knights", KNIGHTS_SET),
-                        ("rosalind", ROSALIND_SET)):
+                        ("rosalind", ROSALIND_SET), ("snow", SNOW_SET)):
         for it in pieces:
             if it not in g.p["wardrobe"]:
                 g.p["wardrobe"].append(it)
@@ -14780,8 +15203,9 @@ def set_tests():
 
 
 def odd_tests():
-    """A wedding dress, a cow and a bunny: everybody has something to say,
-    once; and the rest of the new things do what they should."""
+    """A wedding dress, a cow, a bunny, Alice and Snow White: everybody has
+    something to say, once; and the rest of the new things do what they
+    should."""
     for key, pieces in ODD:
         assert key in ODD_STREET and key in ODD_CLASS and key in ODD_MUM
         for role in ("mika", "kenji", "yui", "ren", "natsuki", "aya"):
@@ -14794,7 +15218,8 @@ def odd_tests():
     g = headless_game(8)
     clear(g)
     for key, st in (("wedding", WEDDING_SET), ("cow", COW_SET),
-                    ("bunny", BUNNY_SET)):
+                    ("bunny", BUNNY_SET), ("alice", {"d_alice"}),
+                    ("snow", SNOW_SET)):
         g.p["wardrobe"] += sorted(st)
         dress(g, {CLOTHES[it][0]: it for it in sorted(
             st, key=lambda it: SLOTS.index(CLOTHES[it][0]))})
@@ -14803,7 +15228,7 @@ def odd_tests():
             mob = type("M", (), {"role": role, "known": True})()
             n = len(g.shell.log)
             g.outfit_react(mob)
-            if role in REACT:               # (the set's line, instead)
+            if role in REACT and key in SET_FAVE:   # (the set's, instead)
                 line = {k: v for k, p_, v, o in SET_TALK}[key][role]
             assert sum(line[:30] in t for t in g.shell.log[n:]) == 1, role
             n = len(g.shell.log)
@@ -14831,6 +15256,17 @@ def odd_tests():
     g.p["wear"] = {"top": "t_tee_white", "bottom": "s_micro_cow"}
     assert g.skirt_risk() == 4
     assert hidden("legs", {"top": "d_wedding", "legs": "l_striped"})
+    g.p["wear"] = {"top": "d_alice"}
+    g.check_feats()
+    assert "alice" in g.feats and g.skirt_risk() == 2 and \
+        g.contest_costume() == 1
+    assert straps_show({"top": "t_snow", "bra": "b_white"})
+    for (a, b), n in ((("t_orange", "s_berry"), 0), (("t_serape", "s_posy"),
+                                                     1)):
+        look = {"top": a, "bottom": b}
+        assert outfit_style(look) == 2 + 2 + 1 + n, look
+    assert outfit_style({"top": "t_orange", "bottom": "s_berry",
+                         "legs": "l_orange"}) == 8
     g.p["wear"] = {"top": "t_knights", "bottom": "s_knights"}
     assert g.contest_costume() == 1
     print("odd ok")
